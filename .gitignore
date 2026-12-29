@@ -1,0 +1,5 @@
+.godot/
+.vscode/
+build/
+export_credentials.cfg
+*.tmp
