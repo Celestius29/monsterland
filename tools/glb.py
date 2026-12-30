@@ -32,7 +32,7 @@ class Glb:
         self.doc["materials"].append({"name": name, **extra})
         return len(self.doc["materials"]) - 1
 
-    def primitive(self, material, positions, normals, faces, uvs=None, colors=None, joints=None, weights=None, uvs2=None):
+    def primitive(self, material, positions, normals, faces, uvs=None, colors=None, joints=None, weights=None, uvs2=None, tangents=None, custom=None):
         f32 = lambda a: np.ascontiguousarray(a, dtype=np.float32)
         attributes = {"POSITION": self.accessor(f32(positions), "VEC3", 5126, 34962, True),
                       "NORMAL": self.accessor(f32(normals), "VEC3", 5126, 34962)}
@@ -40,6 +40,12 @@ class Glb:
             attributes["TEXCOORD_0"] = self.accessor(f32(uvs), "VEC2", 5126, 34962)
         if uvs2 is not None:
             attributes["TEXCOORD_1"] = self.accessor(f32(uvs2), "VEC2", 5126, 34962)
+        if tangents is not None:
+            attributes["TANGENT"] = self.accessor(f32(tangents), "VEC4", 5126, 34962)
+        if custom is not None:  # Godot reads the third and fourth layouts as CUSTOM0.
+            custom = f32(custom)
+            attributes["TEXCOORD_2"] = self.accessor(f32(custom[:, :2]), "VEC2", 5126, 34962)
+            attributes["TEXCOORD_3"] = self.accessor(f32(custom[:, 2:]), "VEC2", 5126, 34962)
         if colors is not None:
             attributes["COLOR_0"] = self.accessor(f32(colors), "VEC4", 5126, 34962)
         if joints is not None:

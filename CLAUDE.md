@@ -178,7 +178,8 @@ Never delete user-created assets.
 
 ## 9. Current Development Stage
 
-Stage: Single-player expansion, ten milestones.
+Stage: Single-player expansion, ten milestones. Nine elements (Ember, Verdant, Tide,
+Gale, Terra, Frost, Tempest, Umbral, Astral), 27 species of 3 to 5 forms.
 
 FEATURE_CHECKLIST.md lists every requested feature and its state.
 DEVELOPMENT_LOG.md records what was done, decided, tested and left open.

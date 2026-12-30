@@ -129,6 +129,8 @@ func evolve(state: CreatureState) -> bool:
 	if is_out(state):
 		active.refresh()
 		active.combatant.vitals.restore()
+		active.rejoice(4.0)
+		active.spend_time(BodyAnimator.Pose.CELEBRATE, 2.5)
 		context.effects.shock_wave(active.global_position, 4.0, Elements.COLORS[state.get_definition().element], 1.2)
 		context.effects.burst(active.combatant.get_aim_point(), Color(1.0, 0.95, 0.75), 60, 5.0)
 	if context.sounds:

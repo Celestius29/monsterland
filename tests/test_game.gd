@@ -231,7 +231,7 @@ func test_feeding_wins_a_friend() -> void:
 	_player.select(0)
 	var before := _context.party.members.size() + _context.party.resting.size()
 	for i in 6:
-		if not is_instance_valid(creature) or creature.is_queued_for_deletion():
+		if not is_instance_valid(creature) or creature.is_queued_for_deletion() or creature.is_leaving:
 			break
 		_look_at(creature.combatant.get_aim_point())
 		await _ticks(3)
@@ -239,6 +239,37 @@ func test_feeding_wins_a_friend() -> void:
 		await _ticks(52)
 	_check_equal(_context.party.members.size() + _context.party.resting.size(), before + 1, "it joins after a few berries")
 	_check(_player.inventory.count(&"sunberry") < 20, "berries are used up")
+
+
+func test_creatures_sleep_and_wake() -> void:
+	_context.cycle.time_of_day = 0.5
+	var creature := await _spawn(&"pebblit", 2, 7.0, CreatureState.Personality.GENTLE)
+	var brain := creature.brain as WildBrain
+	for i in 40:  # Whether it settles is left to chance.
+		brain._rest()
+		if creature.is_doing(BodyAnimator.Pose.SLEEP):
+			break
+	await _ticks(40)
+	_check(creature.is_doing(BodyAnimator.Pose.SLEEP), "a day creature sleeps at night")
+	_check(creature.model.animator.get_weight(BodyAnimator.Pose.SLEEP) > 0.9, "and lies down to do so")
+	creature.combatant.take_hit(Hit.create(1.0, Elements.Id.NONE, _player.combatant))
+	await _ticks(10)
+	_check(not creature.is_doing(BodyAnimator.Pose.SLEEP), "being hit wakes it")
+
+
+func test_feet_meet_the_ground() -> void:
+	var creature := await _spawn(&"cindlet", 2, 3.0, CreatureState.Personality.BOLD)
+	creature.brain = CreatureBrain.new()
+	creature.brain.creature = creature
+	var spot := creature.global_position
+	_context.world.raise(Vector3(spot.x + 0.55, _ground(spot), spot.z), 0.8, TerrainMaterial.Id.DIRT)
+	await _ticks(50)
+	var lowest := 9.0
+	var highest := -9.0
+	for offset: float in creature.model.animator.foot_offsets:
+		lowest = minf(lowest, offset)
+		highest = maxf(highest, offset)
+	_check(highest - lowest > 0.02, "feet stand at different heights on a slope (%.3f)" % (highest - lowest))
 
 
 func test_charm_bonds() -> void:
@@ -249,7 +280,7 @@ func test_charm_bonds() -> void:
 	_give(&"bond_charm", 0, 5)
 	var before := _context.party.members.size() + _context.party.resting.size()
 	for i in 4:
-		if not is_instance_valid(creature) or creature.is_queued_for_deletion():
+		if not is_instance_valid(creature) or creature.is_queued_for_deletion() or creature.is_leaving:
 			break
 		_look_at(creature.combatant.get_aim_point())
 		await _ticks(3)

@@ -9,6 +9,7 @@ const TELEPORT_DISTANCE: float = 38.0
 var is_staying: bool = false
 
 var _post: Vector3
+var _idle_time: float = 0.0
 
 
 func start() -> void:
@@ -33,7 +34,9 @@ func think() -> void:
 		_catch_up()
 
 
-func steer(_delta: float) -> void:
+func steer(delta: float) -> void:
+	_idle_time = 0.0 if target or creature.wish_speed > 0.0 else _idle_time + delta
+	_settle_down()
 	if target:
 		fight(1.1)
 		return
@@ -53,6 +56,18 @@ func steer(_delta: float) -> void:
 	# Match the player's pace when close, and hurry when far behind.
 	var pace := clampf(distance / 5.0, 0.55, 1.5) * maxf(creature.state.get_speed(), 5.0)
 	go_to(place, pace, gap)
+
+
+## A companion that has nothing to do sits, then lies down, and naps in the end.
+func _settle_down() -> void:
+	if creature.model.animator.pose not in [BodyAnimator.Pose.NONE, BodyAnimator.Pose.SIT, BodyAnimator.Pose.LIE, BodyAnimator.Pose.SLEEP]:
+		return
+	if _idle_time > 45.0:
+		creature.spend_time(BodyAnimator.Pose.SLEEP, 1.0)
+	elif _idle_time > 18.0:
+		creature.spend_time(BodyAnimator.Pose.LIE, 1.0)
+	elif _idle_time > 5.0:
+		creature.spend_time(BodyAnimator.Pose.SIT, 1.0)
 
 
 func on_hit(hit: Hit) -> void:

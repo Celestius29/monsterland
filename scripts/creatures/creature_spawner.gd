@@ -30,7 +30,7 @@ func _physics_process(delta: float) -> void:
 func get_wild() -> Array[Creature]:
 	var wild: Array[Creature] = []
 	for child: Node in get_children():
-		if child is Creature and not child.is_queued_for_deletion():
+		if child is Creature and not child.is_queued_for_deletion() and not (child as Creature).is_leaving:
 			wild.append(child)
 	return wild
 
@@ -72,7 +72,7 @@ func bond(creature: Creature) -> void:
 	context.party.add(creature.state)
 	context.objectives.notify(&"bond")
 	context.player.progress.gain_experience(creature.state.get_definition().experience_reward)
-	creature.queue_free()
+	creature.leave_happily()
 
 
 func feed(creature: Creature, item: ItemDefinition) -> void:
@@ -81,6 +81,8 @@ func feed(creature: Creature, item: ItemDefinition) -> void:
 	(creature.brain as WildBrain).calm()
 	context.effects.burst(creature.combatant.get_aim_point(), Color(1.0, 0.55, 0.45), 10, 1.5)
 	creature.call_out(-8.0)
+	creature.spend_time(BodyAnimator.Pose.EAT, 2.5)
+	creature.rejoice(4.0)
 	if BondRules.joins_freely(creature.state):
 		bond(creature)
 	else:

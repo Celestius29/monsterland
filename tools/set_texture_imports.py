@@ -31,5 +31,9 @@ configure("textures/bark", "*", compress__high_quality="true")
 configure("textures/foliage", "*", **packed, compress__high_quality="true",
           mipmaps__preserve_alpha_test_coverage="true", mipmaps__alpha_test_threshold=0.4)
 configure("textures/foliage", "*_normal.png", mipmaps__preserve_alpha_test_coverage="false", compress__normal_map=1)
+configure("textures/creatures", "*", **packed, compress__high_quality="true")
+for name, coverage in (("hair", .36), ("feather", .36), ("frond", .36)):
+    configure("textures/creatures", name + ".png", mipmaps__preserve_alpha_test_coverage="true", mipmaps__alpha_test_threshold=coverage)
+configure("textures/creatures", "feather_normal.png", compress__normal_map=1)
 configure("models/nature", "*_nor_gl_*", compress__normal_map=1)
 print(changed, "import files changed")

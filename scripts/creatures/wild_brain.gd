@@ -7,6 +7,8 @@ enum Mode { REST, WANDER, FLEE, FIGHT, RETURN }
 
 const HOME_RANGE: float = 14.0
 const CHASE_RANGE: float = 30.0
+## A sleeper wakes when someone is this close, or runs within the second distance.
+const WAKE_DISTANCES := Vector2(2.4, 8.0)
 
 var mode: Mode = Mode.REST
 var home: Vector3
@@ -35,6 +37,10 @@ func think() -> void:
 	if not player or not player.combatant.is_alive():
 		return
 	var distance := creature.combatant.get_distance_to(player.combatant)
+	if creature.is_doing(BodyAnimator.Pose.SLEEP):
+		if distance > (WAKE_DISTANCES.y if player.controller.is_sprinting else WAKE_DISTANCES.x):
+			return
+		_rest(false)
 	creature.focus_point = player.combatant.get_aim_point() if distance < 9.0 else Vector3.INF
 	match creature.state.get_definition().temperament:
 		CreatureDefinition.Temperament.HOSTILE:
@@ -112,9 +118,47 @@ func _flee_from(danger: Vector3) -> void:
 	mode = Mode.FLEE
 
 
-func _rest() -> void:
+func _rest(may_settle: bool = true) -> void:
 	mode = Mode.REST
 	_mode_time_left = randf_range(1.5, 6.0)
+	creature.spend_time(BodyAnimator.Pose.NONE, 0.0)
+	if may_settle and randf() < 0.65:
+		_settle()
+
+
+## Chooses something to do on the spot. What a creature likes depends on the hour and on
+## its personality.
+func _settle() -> void:
+	var state := creature.state
+	var cycle := creature.context.cycle
+	var is_bedtime := cycle != null and cycle.is_night() != state.get_definition().is_nocturnal
+	if is_bedtime and randf() < 0.8:
+		_mode_time_left = randf_range(25.0, 60.0)
+		creature.spend_time(BodyAnimator.Pose.SLEEP, _mode_time_left)
+		return
+	var likes: Dictionary[BodyAnimator.Pose, float] = {
+		BodyAnimator.Pose.EAT: 3.0, BodyAnimator.Pose.SIT: 2.0, BodyAnimator.Pose.LIE: 1.5,
+		BodyAnimator.Pose.SHAKE: 0.7, BodyAnimator.Pose.CALL: 0.5, BodyAnimator.Pose.PLAY: 0.6,
+	}
+	match state.personality:
+		CreatureState.Personality.CURIOUS, CreatureState.Personality.BOLD:
+			likes[BodyAnimator.Pose.PLAY] = 2.5
+		CreatureState.Personality.TIMID:
+			likes[BodyAnimator.Pose.LIE] = 3.0
+			likes[BodyAnimator.Pose.CALL] = 0.1
+		CreatureState.Personality.FIERCE:
+			likes[BodyAnimator.Pose.CALL] = 1.6
+	var poses := likes.keys()
+	var pick := randf() * float(likes.values().reduce(func(sum: float, value: float) -> float: return sum + value))
+	for pose: BodyAnimator.Pose in poses:
+		pick -= likes[pose]
+		if pick <= 0.0:
+			var is_brief := pose in [BodyAnimator.Pose.SHAKE, BodyAnimator.Pose.CALL]
+			_mode_time_left = randf_range(0.9, 1.4) if is_brief else randf_range(4.0, 12.0)
+			creature.spend_time(pose, _mode_time_left)
+			if pose == BodyAnimator.Pose.CALL:
+				creature.call_out(-9.0)
+			return
 
 
 func _wander() -> void:

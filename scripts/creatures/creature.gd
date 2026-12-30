@@ -8,6 +8,8 @@ signal fainted(creature: Creature, killer: Combatant)
 const GRAVITY: float = 22.0
 const ACCELERATION: float = 22.0
 const TURN_RESPONSE: float = 7.0
+## Feet are only fitted to the ground where it can be seen.
+const FOOTING_DISTANCE: float = 14.0
 
 var context: GameContext
 var state: CreatureState
@@ -20,6 +22,8 @@ var wish_direction: Vector3
 var wish_speed: float = 0.0
 ## The point the creature turns and looks at while standing, or INF for none.
 var focus_point: Vector3 = Vector3.INF
+## Set once it has been befriended and is about to go.
+var is_leaving: bool = false
 
 var _collider := CollisionShape3D.new()
 var _cooldowns: Array[float] = []
@@ -28,6 +32,10 @@ var _cast_time_left: float = 0.0
 var _cast_target: Combatant
 var _name_plate := Label3D.new()
 var _is_fainting: bool = false
+var _pastime_left: float = 0.0
+var _joy_left: float = 0.0
+var _feet: PackedVector3Array
+var _last_yaw: float = 0.0
 
 
 static func create(new_state: CreatureState, new_context: GameContext, new_brain: CreatureBrain) -> Creature:
@@ -66,6 +74,7 @@ func _ready() -> void:
 func refresh() -> void:
 	var definition := state.get_definition()
 	model.setup(state)
+	_feet = model.animator.get_rest_feet()
 	var shape := CapsuleShape3D.new()
 	shape.radius = definition.collision_radius * state.size
 	shape.height = maxf(definition.collision_height * state.size, shape.radius * 2.0)
@@ -118,6 +127,40 @@ func use_ability(index: int, target: Combatant) -> bool:
 	if _casting.kind == AbilityDefinition.Kind.BURST and combatant.team != Combatant.Team.PLAYER:
 		context.effects.warn(global_position, _casting.radius, _casting.wind_up)
 	return true
+
+
+## Sits, eats, plays or sleeps for a while. Moving or fighting ends it.
+func spend_time(pose: BodyAnimator.Pose, seconds: float) -> void:
+	model.animator.pose = pose
+	_pastime_left = seconds
+
+
+func is_doing(pose: BodyAnimator.Pose) -> bool:
+	return model.animator.pose == pose
+
+
+## Shows delight, with narrowed eyes and a wagging tail.
+func rejoice(seconds: float) -> void:
+	_joy_left = maxf(_joy_left, seconds)
+
+
+## A creature that has just been befriended celebrates, then goes into its charm. It no
+## longer takes part in the world while it does.
+func leave_happily() -> void:
+	combatant.remove_from_group(Combatant.GROUP)
+	brain = CreatureBrain.new()
+	brain.creature = self
+	wish_speed = 0.0
+	focus_point = context.player.combatant.get_aim_point()
+	collision_layer = 0
+	_name_plate.hide()
+	is_leaving = true
+	rejoice(3.0)
+	spend_time(BodyAnimator.Pose.CELEBRATE, 3.0)
+	var tween := create_tween()
+	tween.tween_interval(1.6)
+	tween.tween_property(model, "scale", Vector3.ONE * 0.01, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.tween_callback(queue_free)
 
 
 func call_out(volume: float = -4.0) -> void:
@@ -186,7 +229,38 @@ func _animate(delta: float) -> void:
 		look.y = clampf(atan2(local.y, Vector2(local.x, local.z).length()), -0.5, 0.6)
 	var speed := Vector2(velocity.x, velocity.z).length()
 	var is_airborne := not is_on_floor() and not state.get_definition().hovers and absf(velocity.y) > 2.5
-	model.animator.update(delta, speed, is_airborne, look)
+	var animator := model.animator
+	_pastime_left -= delta
+	if _pastime_left <= 0.0 or wish_speed > 0.0 or is_casting():
+		animator.pose = BodyAnimator.Pose.NONE
+	if is_doing(BodyAnimator.Pose.SLEEP):
+		look = Vector2.ZERO
+	_joy_left = maxf(_joy_left - delta, 0.0)
+	animator.joy = move_toward(animator.joy, 1.0 if _joy_left > 0.0 else 0.0, delta * 3.0)
+	animator.alarm = move_toward(animator.alarm, 1.0 if brain.target else 0.0, delta * 3.0)
+	model.excitement = move_toward(model.excitement, 1.0 if is_casting() else (0.35 if brain.target else 0.0), delta * 3.0)
+	var turn := wrapf(model.rotation.y - _last_yaw, -PI, PI) / delta
+	_last_yaw = model.rotation.y
+	animator.lean = lerpf(animator.lean, clampf(turn * 0.06 * minf(speed / 4.0, 1.0), -0.35, 0.35), 1.0 - exp(-6.0 * delta))
+	_find_footing(delta, camera != null and is_on_floor()
+			and camera.global_position.distance_squared_to(global_position) < FOOTING_DISTANCE * FOOTING_DISTANCE)
+	animator.update(delta, speed, is_airborne, look)
+
+
+## Measures how far the ground under each foot is above or below the body's own height.
+func _find_footing(delta: float, is_near: bool) -> void:
+	var space := get_world_3d().direct_space_state
+	for i in _feet.size():
+		var offset := 0.0
+		if is_near:
+			var at := model.to_global(_feet[i])
+			at.y = global_position.y
+			var reach := combatant.aim_height * 1.6
+			var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * reach, at + Vector3.DOWN * reach * 0.6, PhysicsLayers.SOLID)
+			var found := space.intersect_ray(ray)
+			if not found.is_empty():
+				offset = (found.position.y - at.y) / state.size
+		model.animator.foot_offsets[i] = lerpf(model.animator.foot_offsets[i], offset, 1.0 - exp(-14.0 * delta))
 
 
 func _on_hit_taken(amount: float, hit: Hit) -> void:

@@ -18,7 +18,7 @@ var _look: Vector2
 func _ready() -> void:
 	for node: Node in find_children("*", "MeshInstance3D"):
 		var mesh := node as MeshInstance3D
-		CreatureMaterials.apply(mesh, true)
+		CreatureMaterials.apply(mesh, CreatureMaterials.Coat.BARE)
 		mesh.set_instance_shader_parameter(&"genes", Vector4(0.0, 1.0, 1.0, 0.0))
 	var skeleton: Skeleton3D = find_children("*", "Skeleton3D")[0]
 	animator = BodyAnimator.new(skeleton, LEG_LENGTH)
