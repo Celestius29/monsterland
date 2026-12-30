@@ -7,6 +7,8 @@ enum Mode { REST, WANDER, FLEE, FIGHT, RETURN }
 
 const HOME_RANGE: float = 14.0
 const CHASE_RANGE: float = 30.0
+## Seconds it keeps trying to reach a target it cannot see, or its home.
+const PERSISTENCE: float = 7.0
 ## A sleeper wakes when someone is this close, or runs within the second distance.
 const WAKE_DISTANCES := Vector2(2.4, 8.0)
 
@@ -15,6 +17,7 @@ var home: Vector3
 
 var _destination: Vector3
 var _mode_time_left: float = 0.0
+var _out_of_reach: float = 0.0
 
 
 func start() -> void:
@@ -28,9 +31,9 @@ func think() -> void:
 		return
 	var player := creature.context.player
 	if mode == Mode.FIGHT:
-		if not target or creature.global_position.distance_to(home) > CHASE_RANGE:
+		if not target or creature.global_position.distance_to(home) > CHASE_RANGE or _is_shut_out():
 			target = null
-			mode = Mode.RETURN
+			_go_home()
 		elif _wants_to_escape():
 			_flee_from(target.body.global_position)
 		return
@@ -77,6 +80,9 @@ func steer(delta: float) -> void:
 			creature.combatant.vitals.heal(creature.combatant.vitals.max_health * 0.15 * delta)
 			if go_to(home, creature.state.get_speed() * 0.7, 2.0):
 				_rest()
+			elif _mode_time_left <= 0.0:
+				home = creature.global_position
+				_rest()
 
 
 func on_hit(hit: Hit) -> void:
@@ -99,7 +105,22 @@ func calm() -> void:
 	_rest()
 
 
+func _go_home() -> void:
+	mode = Mode.RETURN
+	_mode_time_left = PERSISTENCE * 2.0
+
+
+## True once something solid has stood between it and its target for a while.
+func _is_shut_out() -> bool:
+	if creature.combatant.get_distance_to(target) < 3.5 or has_clear_shot():
+		_out_of_reach = 0.0
+		return false
+	_out_of_reach += THINK_INTERVAL
+	return _out_of_reach > PERSISTENCE
+
+
 func _attack(enemy: Combatant) -> void:
+	_out_of_reach = 0.0
 	if mode != Mode.FIGHT:
 		creature.call_out()
 	target = enemy

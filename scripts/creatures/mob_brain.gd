@@ -203,7 +203,7 @@ func _rouse(enemy: Combatant) -> void:
 
 func _reconsider() -> void:
 	var is_lost := not target or creature.global_position.distance_to(target.body.global_position) > profile.sight * 2.0 + 6.0
-	if is_lost or creature.global_position.distance_to(home) > LEAVE_RANGE:
+	if is_lost or creature.global_position.distance_to(home) > LEAVE_RANGE or _is_shut_out():
 		_give_up()
 	elif creature.combatant.vitals.get_health_share() < profile.retreat_share:
 		if profile.tactic == MobProfile.Tactic.PACK:
@@ -220,7 +220,7 @@ func _reconsider() -> void:
 
 func _give_up() -> void:
 	target = null
-	mode = Mode.RETURN
+	_go_home()
 	creature.focus_point = Vector3.INF
 	creature.set_team(Combatant.Team.WILD)
 	if profile.tactic == MobProfile.Tactic.AMBUSH:

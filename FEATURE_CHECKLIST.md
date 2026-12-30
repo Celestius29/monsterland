@@ -24,7 +24,7 @@ Detailed, realistic 3D fantasy. Never voxels or blocks. RTX 5070 8 GB laptop, 10
 | Mushrooms, reeds, glowing plants, fossils | Open |
 | Waterfalls, mountain lakes, coast detail, arches, crystal caverns | Open |
 | Physically based materials, water, sky, clouds, day and night moods, mist, soft shadows | Done |
-| Creatures: fur, feathers, wet skin, stone, bark, ice, living eyes, natural anatomy | Done for the present 14; new species follow |
+| Creatures: fur, feathers, wet skin, stone, bark, ice, living eyes, natural anatomy | Done for all 35 bodies in the game; new species follow |
 | Creature animation: idle, walk, run, attack, hurt, sleep, eat, play, celebrate, incapacitated, foot placement | Done, except climbing and swimming strokes |
 | Graphics presets Low, Medium, High, Ultra | Part: Fast, Balanced, Sharp |
 
@@ -50,33 +50,40 @@ a line; the last step may branch into forms that play differently, not only look
 
 | Feature | State |
 | --- | --- |
-| Nine elements everywhere (data, combat, interface, effects, sound), with old saves migrated | Open |
-| Data-driven advantage table with neutral pairs, explained in the interface | Open |
-| Status effects | Open |
-| 27 species with own silhouette, habitat, behaviour, stats, growth, active and passive abilities, loot, capture difficulty, rarity | Part: 6 families of 2 forms |
-| Evolution data: level, bond, items, surroundings, quests, exposure, stones; choice of branch | Part: level only |
-| Nine stones: Emberstone, Verdantstone, Tidalstone, Galestone, Terrastone, Froststone, Tempeststone, Umbralstone, Astralstone. They skip the level, never the eligibility, and add no stats | Open |
-| Stones from rare sources at 0.5 to 1 %, configurable; also temples, treasure, legendaries, merchants, quests | Open |
+| Nine elements everywhere (data, combat, interface, effects), with old saves migrated | Done; own sounds are open |
+| Data-driven advantage table with neutral pairs, explained in the interface | Done |
+| Status effects, wards, passives, lingering ground | Done |
+| 27 species with own silhouette, habitat, behaviour, stats, growth, active and passive abilities, loot, capture difficulty, rarity | Part: 18 of 90 forms, in 8 of 27 families. Two families are complete: Sproutfawn, Thornkin, Bramblehart and Snowcalf, Drifthorn, Rimehorn. The other 72 are designed in `tools/creature_catalogue.py` and need models |
+| Evolution data: level, bond, items, surroundings, quests, exposure, stones; choice of branch | Part: level, bond, stones, place, hour and branches work; quests are open |
+| Nine stones: Emberstone, Verdantstone, Tidalstone, Galestone, Terrastone, Froststone, Tempeststone, Umbralstone, Astralstone. They skip the level, never the eligibility, and add no stats | Done; Astralstone and Tempeststone have no source until their creatures arrive |
+| Stones from rare sources at 0.5 to 1 %, configurable; also temples, treasure, legendaries, merchants, quests | Part: creature drops |
 | Bestiary with rotating models, habitats and progress | Open |
 
 ## 4. Capture, loot and ecology
 
 | Feature | State |
 | --- | --- |
-| Several ways to capture; chance from condition, status, rarity, level and method; never certain | Part: food and charms |
+| Several ways to capture; chance from condition, status, rarity, level and method; never certain | Part: food and charms, with chance from health, level and difficulty; status does not count yet |
 | Trust, personalities, commands, following, fighting | Done |
 | Companions never die for good: incapacitated, carried or recalled, healed by rest or sanctuary | Part: check and extend |
-| Loot tables per species by rarity, with bonus drops, no guaranteed rares, no farming exploit | Part: fixed drops |
-| Roaming, feeding, sleeping, socialising, fleeing, hunting, territory, guarding young, weather and time | Part |
-| Spawning by habitat, population limits | Part |
+| Loot tables per species by rarity, with bonus drops, no guaranteed rares, no farming exploit | Done: rolled tables, and overhunted land yields less until it recovers |
+| Roaming, feeding, sleeping, socialising, fleeing, hunting, territory, guarding young, weather and time | Part: all but guarding young and weather |
+| Spawning by habitat, shore, rock and hour, with population limits, on firm ground only | Done |
+| Enemies: Feral Boar, Razor Wolf, Sporeling, Rock Golemlet, Void Wraith, Ember Wasp, Mire Ooze; each with its own tactic | Done |
+| Storm Elemental | Part: model and behaviour made; it appears once there is weather |
+| Wildlife: red deer, fallow does, two hares, turtle, crow, grouse | Done; fish are open |
+| Hazards: Thornvine, Crystal Crust | Open |
+| Bosses: Ruin Sentinel, Blight Treant, Abyss Leviathan, beside the Hollow Warden | Open |
 | Legendary creatures: own models, abilities, lore, places, hard to win | Open |
 
 ## 5. Villages and people
 
 | Feature | State |
 | --- | --- |
-| Villages by climate, 10 to 25 people each | Open |
-| Professions: merchant, blacksmith, farmer, hunter, fisher, cook, alchemist, researcher, builder, guard, healer, creature handler, travelling trader | Open |
+| Villages by climate, 10 to 25 people each: Greenvale Hamlet, Redpine Outpost, Frostfell Refuge first | Open |
+| Ten core professions, each with own look, work, talk and service: Village Elder, Merchant, Blacksmith, Herbalist, Culinarian, Creature Breeder, Farmer, Hunter, Guard, Researcher; then fisher, builder, healer | Open |
+| Dress and customs by region: Forestfolk, Highlanders, Coastfolk, Nomads, Northern settlers | Open |
+| Travelling Merchant, Explorers' Guild, Umbral Conclave, Astral Order, with reputation | Open |
 | Names, personalities, schedules, utility decisions, navigation, talk, arguments, reactions to weather, danger and the player | Open |
 | Simple simulation when far away | Open |
 
@@ -131,9 +138,9 @@ a line; the last step may branch into forms that play differently, not only look
 
 | Feature | State |
 | --- | --- |
-| Versioned saves with migration, checks, backup and recovery | Part: backup and recovery |
+| Versioned saves with migration, checks, backup and recovery | Done: older worlds are converted step by step |
 | Tests for creatures, evolution, loot, people, economy, crafting, building, saves | With each milestone |
-| Performance measured in villages, forests and fights | Open |
+| Performance measured in villages, forests and fights | Part: meadow with 20 creatures, 95 FPS on Balanced, 75 to 85 on Sharp |
 | New Windows build | Open |
 
 Afterwards: co-op with an authoritative host.

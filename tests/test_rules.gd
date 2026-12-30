@@ -550,6 +550,25 @@ func test_old_worlds_keep_their_ground() -> void:
 		_check(not prop.definition.id in [&"crag", &"great_boulder", &"cliff_shelf"], "no new rocks in old worlds")
 
 
+func test_boulders_rest_on_the_ground() -> void:
+	var generator := TerrainGenerator.new(7, TerrainGenerator.LATEST_VERSION)
+	var big := 0
+	var hanging := 0
+	for step in 40:
+		var chunk := generator.generate(Vector2i(step * 5 - 100, step * 3 - 60))
+		for prop: PlacedProp in chunk.props:
+			var reach := prop.definition.collision_radius * prop.transform.basis.get_scale().x
+			if not prop.definition.tilt_with_ground or reach < 1.0:
+				continue
+			big += 1
+			for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+				var edge := prop.transform.origin + prop.transform.basis.orthonormalized() * side * reach
+				if edge.y > generator.height_at(edge.x, edge.z) + 0.4:
+					hanging += 1
+	_check(big > 10, "there are large boulders to look at (%d)" % big)
+	_check_equal(hanging, 0, "no large boulder hangs over empty air")
+
+
 func test_terrain_version_is_remembered() -> void:
 	var root := "user://test_versions"
 	var save := WorldSave.create("Version", 5, root)

@@ -436,7 +436,7 @@ func _place_undergrowth(chunk: ChunkData, origin: Vector2i,
 				var prop := _make_prop(id, ground, normal, world_x, world_z, 2)
 				if prop.definition.is_decoration():
 					_add_decoration(chunk, id, prop.transform)
-				else:
+				elif version == 1 or _settle(prop, ground):
 					chunk.props.append(prop)
 			if (biome.grass_density > 0.0 and height < SNOW_LINE - 8.0 and normal.y > 0.78
 					and surface_material(world_x, world_z, height, 0.0, biome) == biome.surface):
@@ -493,6 +493,36 @@ func _make_prop(id: StringName, position: Vector3, normal: Vector3,
 	prop.transform = Transform3D(basis.scaled(Vector3.ONE * size),
 			position - Vector3.UP * definition.sink * size)
 	return prop
+
+
+## Beds a solid prop into the ground under its whole footprint, so that no side of
+## it hangs in the air. False where the ground is too steep or broken to hold it.
+func _settle(prop: PlacedProp, ground: Vector3) -> bool:
+	var definition := prop.definition
+	var size := prop.transform.basis.get_scale().x
+	var reach := maxf(definition.collision_radius,
+			maxf(definition.collision_box.x, definition.collision_box.z) * 0.5) * size
+	if reach < 0.7:
+		return true
+	var east := height_at(ground.x + reach, ground.z)
+	var west := height_at(ground.x - reach, ground.z)
+	var south := height_at(ground.x, ground.z + reach)
+	var north := height_at(ground.x, ground.z - reach)
+	var normal := Vector3(west - east, 2.0 * reach, north - south).normalized()
+	if normal.y < 0.76:
+		return false
+	# How far the ground bends away from the plane the prop stands on.
+	var gap := maxf(maxf(ground.y - (east + west) * 0.5, ground.y - (south + north) * 0.5), 0.0)
+	if gap > definition.collision_height * size * 0.5:
+		return false
+	if definition.tilt_with_ground:
+		var turn := Basis(Vector3.UP, (prop.variant >> 2 & 255) / 255.0 * TAU)
+		prop.transform.basis = (Basis(Quaternion(Vector3.UP, normal)) * turn).scaled(Vector3.ONE * size)
+	else:
+		# Upright things show their lower side, so they stand on the lowest edge.
+		gap = maxf(gap, ground.y - minf(minf(east, west), minf(south, north)))
+	prop.transform.origin.y -= gap
+	return true
 
 
 ## False where a cave has opened at the surface.

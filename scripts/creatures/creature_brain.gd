@@ -4,12 +4,19 @@ extends RefCounted
 ## companions have in common: picking abilities and closing in on a target.
 
 const THINK_INTERVAL: float = 0.25
+## How often it looks at the ground ahead, and which ways round it tries.
+const LOOK_INTERVAL: float = 0.12
+const DETOURS: Array[float] = [0.0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]
+## Metres it will jump down. A deeper drop is a pit or a cliff.
+const SAFE_DROP: float = 2.8
 const RANGED: Array[AbilityDefinition.Kind] = [AbilityDefinition.Kind.PROJECTILE, AbilityDefinition.Kind.VOLLEY]
 
 var creature: Creature
 var target: Combatant
 
 var _think_time_left: float = randf() * THINK_INTERVAL
+var _look_time_left: float = 0.0
+var _detour: float = 0.0
 
 
 ## Called once the creature is in the world.
@@ -35,6 +42,7 @@ func update(delta: float) -> void:
 	if target and (not is_instance_valid(target) or not target.is_alive()):
 		target = null
 	_think_time_left -= delta
+	_look_time_left -= delta
 	if _think_time_left <= 0.0:
 		_think_time_left = THINK_INTERVAL
 		think()
@@ -51,7 +59,7 @@ func go_to(point: Vector3, speed: float, arrive_within: float = 0.5) -> bool:
 	if offset.length() <= arrive_within:
 		stop()
 		return true
-	creature.wish_direction = _avoid_water(offset.normalized())
+	creature.wish_direction = _find_way(offset.normalized())
 	creature.wish_speed = speed
 	return false
 
@@ -73,7 +81,7 @@ func fight(delta_speed: float = 1.0) -> void:
 	if distance > preferred + 0.4:
 		go_to(target.body.global_position, speed, 0.1)
 	elif distance < preferred - 1.5:
-		creature.wish_direction = _avoid_water((creature.global_position - target.body.global_position).normalized())
+		creature.wish_direction = _find_way((creature.global_position - target.body.global_position).normalized())
 		creature.wish_speed = speed * 0.6
 	else:
 		var around := (target.body.global_position - creature.global_position).cross(Vector3.UP).normalized()
@@ -124,17 +132,28 @@ func _is_help_needed(radius: float) -> bool:
 	return false
 
 
-## Land creatures turn along the shore instead of wading into deep water.
-func _avoid_water(direction: Vector3) -> Vector3:
-	if creature.state.get_definition().element == Elements.Id.TIDE or creature.state.get_definition().hovers:
+## Turns aside from deep water, pits and cliffs. Looked up a few times a second only.
+func _find_way(direction: Vector3) -> Vector3:
+	var definition := creature.state.get_definition()
+	if definition.hovers or creature.flight_height > 0.0:
 		return direction
+	if _look_time_left > 0.0:
+		return direction.rotated(Vector3.UP, _detour)
+	_look_time_left = LOOK_INTERVAL
+	_detour = 0.0
 	var world := creature.context.world
-	if world.is_in_water(creature.global_position + Vector3.UP * 0.2):
+	var at := creature.global_position
+	var surface := world.ground_height(at.x, at.z)
+	var is_wading := definition.element == Elements.Id.TIDE or world.is_in_water(at + Vector3.UP * 0.2)
+	# Heights are those of the open land, so they say nothing inside a cave.
+	var is_below := not is_nan(surface) and at.y < surface - 2.0
+	if is_below:
 		return direction
-	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4]:
-		var candidate := direction.rotated(Vector3.UP, turn)
-		var ahead := creature.global_position + candidate * 1.8
+	for turn: float in DETOURS:
+		var ahead := at + direction.rotated(Vector3.UP, turn) * 1.8
 		var ground := world.ground_height(ahead.x, ahead.z)
-		if is_nan(ground) or ground > ChunkBuild.WATER_HEIGHT - 0.5:
-			return candidate
+		if is_nan(ground) or (ground > at.y - SAFE_DROP and (is_wading or ground > ChunkBuild.WATER_HEIGHT - 0.5)):
+			_detour = turn
+			return direction.rotated(Vector3.UP, turn)
+	_detour = PI
 	return -direction

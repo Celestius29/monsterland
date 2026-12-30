@@ -430,7 +430,10 @@ func test_boar_warns_before_it_charges() -> void:
 func test_wolves_hunt_together() -> void:
 	var spot := await _find_open_ground(12.0)
 	await _go_to(spot + Vector3.UP * 0.2)
-	var pack := _context.spawner.spawn_group(&"razor_wolf", 2, _on_ground(spot + Vector3(0, 0, -12)), 4)
+	var place := _find_firm_ground(spot, 12.0)
+	var pack := _context.spawner.spawn_group(&"razor_wolf", 2, place, 4)
+	await _ticks(30)
+	_check(pack.all(func(wolf: Creature) -> bool: return wolf.global_position.y > place.y - 4.0), "none of them falls into a pit")
 	_check(pack.size() >= 3, "a pack arrives (%d)" % pack.size())
 	await _until(func() -> bool: return pack.all(func(wolf: Creature) -> bool: return (wolf.brain as MobBrain).mode == WildBrain.Mode.FIGHT), 8.0)
 	_check(pack.all(func(wolf: Creature) -> bool: return (wolf.brain as MobBrain).mode == WildBrain.Mode.FIGHT), "one finds you, all of them come")
@@ -734,6 +737,16 @@ func _on_ground(point: Vector3) -> Vector3:
 ## A flat spot near the start without plants or buildings.
 ## A gentle, empty spot. Nothing stands on or rises between it and `reach` metres to
 ## the north, where creatures are placed.
+## A place some way from a point where the spawner could put something.
+func _find_firm_ground(from: Vector3, distance: float) -> Vector3:
+	for i in 24:
+		var at := _on_ground(from + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 24.0) * distance)
+		if _context.spawner.is_firm(at) and absf(at.y - from.y) < 3.0 and not _context.world.is_in_water(at):
+			return at
+	_check(false, "found firm ground")
+	return from
+
+
 func _find_open_ground(reach: float = 5.0) -> Vector3:
 	await _go_to(_home)
 	for radius in range(3, 46):

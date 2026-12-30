@@ -39,6 +39,7 @@ var _pastime_left: float = 0.0
 var _joy_left: float = 0.0
 var _feet: PackedVector3Array
 var _last_yaw: float = 0.0
+var _unposed_time: float = 0.0
 var _rush: Vector3
 var _rush_left: float = 0.0
 
@@ -256,7 +257,15 @@ func _move(delta: float) -> void:
 
 func _animate(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
-	model.update_look(delta, camera.global_position.distance_to(global_position) if camera else 0.0)
+	var distance := camera.global_position.distance_to(global_position) if camera else 0.0
+	# Movement far away is too small to see, so distant bodies are posed less often.
+	var pace := 1 if distance < 16.0 else (2 if distance < 30.0 else 4)
+	_unposed_time += delta
+	if (Engine.get_physics_frames() + get_instance_id()) % pace != 0:
+		return
+	delta = _unposed_time
+	_unposed_time = 0.0
+	model.update_look(delta, distance)
 	var look := Vector2.ZERO
 	if focus_point.is_finite():
 		var local := model.global_basis.inverse() * (focus_point - combatant.get_aim_point())

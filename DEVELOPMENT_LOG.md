@@ -2,6 +2,43 @@
 
 Newest first. The state of every feature is in [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).
 
+## Milestone 3, part 1: elements, evolution, mobs and wildlife (2026-12-30)
+
+**Elements and combat.** Nine elements replace seven. `Stone` is now `Terra`. The advantage table, status effects, passives
+and abilities are data. New ability kinds: dash, cone, volley, ward, lingering zone.
+
+**Evolution and loot.** `EvolutionPath` holds a form's level, bond, stone, place and hour. Stones skip the
+level only. `LootEntry` tables roll by rarity. Hunting one kind in one place lowers what it yields until
+the land recovers.
+
+**Creatures.** `tools/creature_catalogue.py` is the single source for all 90 planned forms. 18 are in the
+game. New: Mossback, Sproutfawn, Thornkin, Hoarfen, Snowcalf, Drifthorn. Bramblehart now follows
+Thornkin, and Rimehorn follows Drifthorn, to match the plan of the families.
+
+**Mobs and wildlife.** `MobProfile` (data) and `MobBrain` give seven enemies and seven kinds of animals their
+habits: warnings, packs, ambushes, guarding, swarms, trails, herds. They can never be bonded.
+
+**Saves.** `SaveMigration` brings older worlds up to date in numbered steps.
+
+**Fixed**
+- Creatures ran into cave shafts and stayed there. They now look ahead, appear only on firm ground, and give
+  up on what they cannot reach.
+- Boulders hung in the air on steep ground (terrain version 2 only; version 1 is unchanged).
+- Dying to an attacker that had already gone left the player stuck.
+
+**Measured** on an RTX 5070 laptop, 1920 x 1200, meadow. A shadow map of 6144 took a third of the frame rate
+and looked the same as 4096, so Sharp now uses 4096: 45 to about 80 FPS. Distant bodies are posed
+less often: with 21 to 23 creatures, Balanced went from 84 to about 94 FPS.
+
+**Tests.** 1,499 checks, 0 failed. New: elements, statuses, evolution, loot, migration, each mob's habits, boulders,
+spawning clear of pits.
+
+**Open.** Weather, and with it the Storm Elemental. Nine items have no source yet: Abyss Scale, Ancient
+Fragment, Blight Sap, Star Dust, Halo Fragment, Astralstone, Static Tuft, Storm Crystal, Tempeststone.
+Nobody has played this version by hand.
+
+**Next.** People: definitions, modular bodies, professions, schedules and talk, then Greenvale Hamlet.
+
 ## Milestone 2, part 1: creatures rebuilt (2026-12-30)
 
 **Changed.** All 14 creatures, the traveller and the Warden have new bodies.

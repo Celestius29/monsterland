@@ -119,13 +119,25 @@ func spawn_group(species: StringName, level: int, at: Vector3, count: int) -> Ar
 			var spread := 0.0 if i == 0 else (1.4 + count * 0.3) / (1.0 + attempt)
 			place = at + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / count) * spread
 			ground = context.world.ground_height(place.x, place.z)
-			if not is_nan(ground) and absf(ground - at.y) < 3.0:
+			if not is_nan(ground) and absf(ground - at.y) < 3.0 and is_firm(Vector3(place.x, ground, place.z), 1.6):
 				break
+			ground = NAN
 		var brain := MobBrain.new()
 		brain.group = group
 		group.append(brain)
-		members.append(spawn(species, maxi(level + context.random.randi_range(-1, 1), 1), Vector3(place.x, (at.y if is_nan(ground) else ground) + 0.4, place.z), brain))
+		members.append(spawn(species, maxi(level + context.random.randi_range(-1, 1), 1), (at if is_nan(ground) else Vector3(place.x, ground, place.z)) + Vector3.UP * 0.4, brain))
 	return members
+
+
+## False beside a pit, a cave mouth or a cliff, where whatever appears would fall.
+func is_firm(at: Vector3, reach: float = 3.2) -> bool:
+	for distance: float in [reach * 0.5, reach]:
+		for i in 8:
+			var side := at + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0) * distance
+			var ground := context.world.ground_height(side.x, side.z)
+			if is_nan(ground) or ground < at.y - 1.0 - distance * 0.8:
+				return false
+	return true
 
 
 func pass_hour() -> void:
@@ -172,7 +184,7 @@ func _find_spot(peace: float) -> Vector3:
 		return Vector3.INF
 	if context.world.generator.is_near_shrine(at.x, at.z, 8.0) or context.settlement.get_distance_to_nearest(at) < peace:
 		return Vector3.INF
-	return at
+	return at if is_firm(at) else Vector3.INF
 
 
 func _try_spawn_mobs(is_wildlife: bool) -> void:
