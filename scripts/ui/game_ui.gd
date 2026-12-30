@@ -146,10 +146,27 @@ func _show_pause_home() -> void:
 	var resume := UiTheme.make_button("Resume", close)
 	column.add_child(resume)
 	resume.grab_focus.call_deferred()
+	column.add_child(UiTheme.make_button("Appearance", _show_appearance))
 	column.add_child(UiTheme.make_button("Settings", _show_settings.bind(SettingsPanel.Page.SOUND)))
 	column.add_child(UiTheme.make_button("Controls", _show_settings.bind(SettingsPanel.Page.CONTROLS)))
 	column.add_child(UiTheme.make_button("Save and leave", func() -> void: menu_requested.emit()))
 	column.add_child(UiTheme.make_button("Save and quit", func() -> void: quit_requested.emit()))
+
+
+## Changing clothes, hair or face later on.
+func _show_appearance() -> void:
+	var player := game.context.player
+	var creator := CharacterCreator.new()
+	_root.add_child(creator)
+	creator.setup(player.appearance, "Done", "Cancel")
+	pause_menu.hide()
+	creator.confirmed.connect(func(look: Appearance) -> void:
+		player.wear(look)
+		creator.queue_free()
+		pause_menu.show())
+	creator.cancelled.connect(func() -> void:
+		creator.queue_free()
+		pause_menu.show())
 
 
 func _show_settings(page: SettingsPanel.Page) -> void:

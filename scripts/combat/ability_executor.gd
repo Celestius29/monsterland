@@ -3,26 +3,31 @@ extends RefCounted
 ## Carries out abilities once their wind-up is over.
 
 ## Strikes reach targets within this angle of the aim direction.
-const STRIKE_ANGLE: float = deg_to_rad(65.0)
+const STRIKE_ANGLE: float = deg_to_rad(48.0)
+## What a strike can still touch, against the reach it is started from. The body closes
+## the rest of the gap.
+const CONTACT_SHARE: float = 0.62
 const CONE_ANGLE: float = deg_to_rad(34.0)
-const DASH_WIDTH: float = 0.9
 ## Angle between the projectiles of a volley.
 const VOLLEY_STEP: float = 0.13
 
 
 static func execute(ability: AbilityDefinition, user: Combatant, aim: Vector3, effects: CombatEffects,
-		target_point: Vector3 = Vector3.INF) -> void:
+		target_point: Vector3 = Vector3.INF, muzzle: Vector3 = Vector3.INF) -> void:
+	# Where shots leave from: the end of a staff, or else the middle of the body.
+	if not muzzle.is_finite():
+		muzzle = user.get_aim_point() + _flat(aim) * user.radius
 	var color := Elements.get_color(ability.element)
 	match ability.kind:
 		AbilityDefinition.Kind.STRIKE:
-			var target := find_strike_target(user, aim, ability.reach)
+			var target := find_strike_target(user, aim, ability.reach * CONTACT_SHARE + 0.15)
 			if target:
 				var blow := Hit.create(ability.power, ability.element, user, _flat(aim) * 4.0, ability.status_chance)
 				blow.is_close = true
 				target.take_hit(blow)
 				effects.burst(target.get_aim_point(), color, 8, 2.5, ability.element != Elements.Id.NONE)
 		AbilityDefinition.Kind.PROJECTILE:
-			effects.launch(ability, user, user.get_aim_point() + _flat(aim) * user.radius, aim)
+			effects.launch(ability, user, muzzle, aim)
 		AbilityDefinition.Kind.BURST:
 			effects.shock_wave(user.body.global_position, ability.radius, color)
 			effects.burst(user.get_aim_point(), color, 40, 7.0)
@@ -51,7 +56,7 @@ static func execute(ability: AbilityDefinition, user: Combatant, aim: Vector3, e
 		AbilityDefinition.Kind.VOLLEY:
 			for i in ability.count:
 				var turn := (i - (ability.count - 1) * 0.5) * VOLLEY_STEP
-				effects.launch(ability, user, user.get_aim_point() + _flat(aim) * user.radius, aim.rotated(Vector3.UP, turn))
+				effects.launch(ability, user, muzzle, aim.rotated(Vector3.UP, turn))
 		AbilityDefinition.Kind.WARD:
 			user.raise_ward(ability.power * (1.0 + user.defence / 40.0), ability.seconds)
 			effects.shroud(user, color, ability.seconds)
@@ -65,30 +70,23 @@ static func has_line_of_sight(from: Combatant, to: Combatant) -> bool:
 	return from.body.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
-## The hits land along the whole path at once, and the body follows. That way a rush
-## that is cut short by a rock still did what it looked like it did up to there.
+## Only starts the rush. The body then moves, and hits whoever it runs into.
 static func _dash(ability: AbilityDefinition, user: Combatant, aim: Vector3, effects: CombatEffects) -> void:
-	var start := user.body.global_position
 	var distance := ability.reach
 	var path := PhysicsRayQueryParameters3D.create(user.get_aim_point(), user.get_aim_point() + aim * distance, PhysicsLayers.SOLID)
 	var wall := user.body.get_world_3d().direct_space_state.intersect_ray(path)
 	if not wall.is_empty():
-		distance = start.distance_to(wall.position)
-	user.rushed.emit(aim * distance)
-	effects.context.play(&"swing", start, 0.7, 0.0)
-	var color := Elements.get_color(ability.element)
-	for enemy: Combatant in user.get_enemies_within(distance + 1.0):
-		var offset := enemy.body.global_position - start
-		var along := clampf(offset.dot(aim), 0.0, distance)
-		offset -= aim * along
-		offset.y = 0.0
-		if offset.length() <= DASH_WIDTH + user.radius + enemy.radius:
-			var blow := Hit.create(ability.power, ability.element, user, aim * 6.0 + Vector3.UP * 2.0, ability.status_chance)
-			blow.is_close = true
-			enemy.take_hit(blow)
-			effects.burst(enemy.get_aim_point(), color, 14, 4.0)
-	for i in 5:
-		effects.burst(start + aim * distance * i / 4.0 + Vector3.UP * user.aim_height * 0.6, color, 7, 1.6)
+		distance = maxf(user.get_aim_point().distance_to(wall.position) - user.radius, 0.0)
+	user.rushed.emit(aim * distance, ability)
+	effects.context.play(&"swing", user.body.global_position, 0.7, 0.0)
+
+
+## Someone the user has run into in the course of a dash.
+static func collide(ability: AbilityDefinition, user: Combatant, enemy: Combatant, way: Vector3, effects: CombatEffects) -> void:
+	var blow := Hit.create(ability.power, ability.element, user, way * 6.0 + Vector3.UP * 2.0, ability.status_chance)
+	blow.is_close = true
+	enemy.take_hit(blow)
+	effects.burst(enemy.get_aim_point(), Elements.get_color(ability.element), 14, 4.0, ability.element != Elements.Id.NONE)
 
 
 static func find_strike_target(user: Combatant, aim: Vector3, reach: float) -> Combatant:

@@ -11,7 +11,7 @@ var _voices: int = 0
 
 
 func play_at(sound: StringName, position: Vector3, pitch: float = 1.0, volume: float = 0.0) -> void:
-	if _voices >= MAX_VOICES:
+	if _voices >= MAX_VOICES or not _has(sound):
 		return
 	var player := AudioStreamPlayer3D.new()
 	player.unit_size = 6.0
@@ -28,6 +28,8 @@ func play_at(sound: StringName, position: Vector3, pitch: float = 1.0, volume: f
 
 
 func play(sound: StringName, volume: float = 0.0) -> void:
+	if not _has(sound):
+		return
 	var player := AudioStreamPlayer.new()
 	player.bus = &"Effects"
 	player.stream = _get_stream(sound)
@@ -69,6 +71,10 @@ func _track(player: Node, finished: Signal) -> void:
 	finished.connect(func() -> void:
 		_voices -= 1
 		player.queue_free())
+
+
+func _has(sound: StringName) -> bool:
+	return _streams.has(sound) or ResourceLoader.exists(FOLDER + sound + ".wav")
 
 
 func _get_stream(sound: StringName) -> AudioStream:

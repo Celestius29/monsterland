@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"flint_dagger"
+display_name = "Flint Dagger"
+description = "Quick, and gone before they turn round."
+category = 2
+model = "res://assets/models/items/flint_dagger.glb"
+max_stack = 1
+rarity = 0
+value = 8
+style = &"dagger"
+damage = 9.0
+stamina_cost = 4.0
+ingredients = Dictionary[StringName, int]({&"wood": 1, &"stone": 2, &"fibre": 1})

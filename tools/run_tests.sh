@@ -12,10 +12,11 @@ run() {
 for i in 1 2; do run rules $i 2 & done
 for i in 1 2 3; do run player_foundation $i 3 & done
 for i in 1 2 3 4 5; do run game $i 5 & done
+for i in 1 2 3 4; do run fighting $i 4 & done
 wait
 cd "$L" || exit 1
-grep -H "checks,\|^exit" rules_*.txt player_foundation_*.txt game_*.txt
-grep -h "WARNING" rules_*.txt player_foundation_*.txt game_*.txt | sort | uniq -c
-if grep -h "FAIL\|ERROR" rules_*.txt player_foundation_*.txt game_*.txt; then exit 1; fi
-if grep -l "^exit [1-9]" rules_*.txt player_foundation_*.txt game_*.txt; then exit 1; fi
+grep -H "checks,\|^exit" rules_*.txt player_foundation_*.txt game_*.txt fighting_*.txt
+grep -h "WARNING" rules_*.txt player_foundation_*.txt game_*.txt fighting_*.txt | sort | uniq -c
+if grep -h "FAIL\|ERROR" rules_*.txt player_foundation_*.txt game_*.txt fighting_*.txt; then exit 1; fi
+if grep -l "^exit [1-9]" rules_*.txt player_foundation_*.txt game_*.txt fighting_*.txt; then exit 1; fi
 echo "All tests passed. Warnings about a damaged file, an unknown species and a newer save are expected."

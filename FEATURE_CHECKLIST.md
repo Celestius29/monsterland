@@ -6,6 +6,28 @@ The plan for the expansion, by milestone. **Done** means built, connected to the
 The loop everything serves: explore, discover, capture, bond, train, evolve, craft, build, trade,
 explore further.
 
+## First: the opening
+
+Takes priority over everything below. The first five minutes must be a pleasure. A new player makes a
+traveller, meets a mentor, chooses a starter, learns to move and fight, befriends a wild creature, gathers,
+cooks, visits a village and sets out.
+
+| Part | Feature | State |
+| --- | --- | --- |
+| 1 | Audit | Done |
+| 2 | Traveller: body, face, hair, clothes, hands; creation screen; saved | Done |
+| 2 | Movement: walk, jog, sprint, crouch, jump, land, roll, swim, foot placement, blending | Done, except climbing and carrying |
+| 2 | Barber and tailor | Part: change your look from the pause menu; people for it come with villages |
+| 3 | Light, heavy, combination, running and retreating blows; dodge, guard, parry, stagger, knockback | Done, except finishers |
+| 3 | Weapon sets: blade, dagger, axe, hammer, staff, bow, fists. Hits follow the weapon | Done |
+| 3 | Creature attacks by body and element, wind-up, commitment, recovery | Done |
+| 4 | Senses, aggression profiles, pursuit limits, searching, turn-taking, wolf variants, regional levels | Done |
+| 5 | Mentor; starter choice of Cindlet, Mossling or Rillet; first capture with a safeguard; fairer odds | Open |
+| 6 | Tutorial in nine stages: pause, skip, review, saved | Open |
+| 7 | Recorded sound by biome, surface, water and creature; water that differs by place | Open |
+| 8 | Ingredients, stations, recipes, cooking, effects, treats | Open |
+| 9 | Testing and polish, performance | Open |
+
 ## 1. Audit and foundation
 
 | Feature | State |
@@ -24,7 +46,7 @@ Detailed, realistic 3D fantasy. Never voxels or blocks. RTX 5070 8 GB laptop, 10
 | Mushrooms, reeds, glowing plants, fossils | Open |
 | Waterfalls, mountain lakes, coast detail, arches, crystal caverns | Open |
 | Physically based materials, water, sky, clouds, day and night moods, mist, soft shadows | Done |
-| Creatures: fur, feathers, wet skin, stone, bark, ice, living eyes, natural anatomy | Done for all 35 bodies in the game; new species follow |
+| Creatures: fur, feathers, wet skin, stone, bark, ice, living eyes, natural anatomy | Done for all 38 bodies in the game; new species follow |
 | Creature animation: idle, walk, run, attack, hurt, sleep, eat, play, celebrate, incapacitated, foot placement | Done, except climbing and swimming strokes |
 | Graphics presets Low, Medium, High, Ultra | Part: Fast, Balanced, Sharp |
 

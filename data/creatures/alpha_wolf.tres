@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/pounce.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/rake.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/big_heart.tres" id="9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+item = &"sharp_fang"
+chance = 1.0
+least = 2
+most = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"beast_hide"
+chance = 0.9
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"raw_meat"
+chance = 0.5
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+kind = 1
+tactic = 2
+aggression = 5
+fewest = 3
+most = 4
+sight = 22.0
+patience = 14.0
+view = 75.0
+hearing = 1.2
+pursuit = 34.0
+least_level = 8
+company = &"razor_wolf"
+retreat_share = 0.12
+
+[resource]
+script = ExtResource("1")
+id = &"alpha_wolf"
+display_name = "Alpha Wolf"
+description = "Every scar is a wolf that wanted its place. You hear it long before you see it, and that is on purpose."
+element = 0
+temperament = 3
+stage = 2
+rarity = 1
+is_regular = false
+lineage = &""
+is_nocturnal = false
+model = "res://assets/models/creatures/alpha_wolf.glb"
+collision_radius = 0.38
+collision_height = 1.35
+hovers = false
+voice = 1
+voice_pitch = 0.46
+health = 118
+attack = 12
+defence = 13
+move_speed = 6.2
+evolutions = Array[ExtResource("7")]([])
+bond_difficulty = 1.0
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("9")
+experience_reward = 90
+loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
+mob = SubResource("s4")

@@ -36,6 +36,8 @@ extends Resource
 @export var added_undergrowth: Dictionary[StringName, float] = {}
 
 @export_group("Life")
+## Levels that what lives here is above the usual for its distance.
+@export_range(0.0, 10.0, 0.5) var danger: float = 0.0
 ## Youngest form of each family that lives here, to relative spawn weight.
 @export var creatures: Dictionary[StringName, float] = {}
 ## The same for families that keep to the water's edge.

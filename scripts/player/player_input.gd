@@ -22,7 +22,7 @@ signal action_requested(action: StringName)
 
 const OTHER_ACTIONS: Array[StringName] = [
 	&"inventory", &"companions", &"rotate_piece", &"dismantle", &"summon",
-	&"command_attack", &"companion_ability", &"companion_stay"]
+	&"command_attack", &"companion_ability", &"companion_stay", &"dodge", &"crouch"]
 
 @export var capture_mouse_on_start: bool = true
 ## Whether clicking takes the mouse back. Off while menus manage it.
@@ -52,6 +52,14 @@ var is_jump_held: bool:
 var is_primary_held: bool:
 	get:
 		return is_mouse_captured and Input.is_action_pressed(&"primary_action")
+
+var is_secondary_held: bool:
+	get:
+		return is_mouse_captured and Input.is_action_pressed(&"secondary_action")
+
+var is_walk_held: bool:
+	get:
+		return is_mouse_captured and Input.is_action_pressed(&"walk")
 
 ## While false the player has the cursor, and gameplay input is ignored.
 var is_mouse_captured: bool = false

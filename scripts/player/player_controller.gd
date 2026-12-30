@@ -13,8 +13,11 @@ signal landed(impact_speed: float)
 @export_group("Ground Movement")
 @export_range(0.0, 20.0, 0.1, "suffix:m/s") var walk_speed: float = 4.5
 @export_range(0.0, 30.0, 0.1, "suffix:m/s") var sprint_speed: float = 7.5
-@export_range(0.0, 200.0, 1.0, "suffix:m/s²") var ground_acceleration: float = 45.0
-@export_range(0.0, 200.0, 1.0, "suffix:m/s²") var ground_deceleration: float = 60.0
+## While the walk key is held, and while crouching.
+@export_range(0.0, 20.0, 0.1, "suffix:m/s") var stroll_speed: float = 1.9
+@export_range(0.0, 20.0, 0.1, "suffix:m/s") var crouch_speed: float = 2.1
+@export_range(0.0, 200.0, 1.0, "suffix:m/s²") var ground_acceleration: float = 32.0
+@export_range(0.0, 200.0, 1.0, "suffix:m/s²") var ground_deceleration: float = 42.0
 
 @export_group("Air Movement")
 ## Steering strength in the air. Set to 0 to disable air control.
@@ -41,10 +44,15 @@ signal landed(impact_speed: float)
 
 var is_sprinting: bool = false
 var is_swimming: bool = false
+var is_crouching: bool = false
 ## Cleared while the player is out of breath.
 var is_sprint_allowed: bool = true
 ## Slows the player down while something holds or chills them.
 var speed_factor: float = 1.0
+## Slows the player down while they strike or hold up a guard.
+var action_factor: float = 1.0
+## Keeps the body turned the way the camera looks, as behind a guard.
+var is_facing_camera: bool = false
 ## Tells whether a point is in water: func(point: Vector3) -> bool. Worlds without
 ## water leave it unset.
 var water_test: Callable
@@ -52,6 +60,11 @@ var water_test: Callable
 var _coyote_time_left: float = 0.0
 var _jump_buffer_left: float = 0.0
 var _face_camera_time_left: float = 0.0
+var _facing: float = NAN
+var _lunge: Vector3
+var _lunge_length: float = 0.0
+var _lunge_left: float = 0.0
+var _is_lunge_eased: bool = false
 
 
 func _ready() -> void:
@@ -73,8 +86,29 @@ func _physics_process(delta: float) -> void:
 	_apply_horizontal_movement(direction, delta)
 	_move_and_report_landing()
 	_turn_model(direction, delta)
-	model.set_motion(get_horizontal_velocity().length(), not is_on_floor() and not is_swimming,
-			is_swimming, camera_controller.yaw, camera_controller.pitch)
+	model.set_motion(velocity, not is_on_floor() and not is_swimming, is_swimming, is_crouching, camera_controller.yaw, camera_controller.pitch)
+
+
+## Carries the body along `path` in the given time: a step into a blow, or a roll. An
+## eased lunge starts fast and runs out.
+func lunge(path: Vector3, seconds: float, is_eased: bool = true) -> void:
+	_lunge = path * Vector3(1.0, 0.0, 1.0)
+	_lunge_length = maxf(seconds, 0.05)
+	_lunge_left = _lunge_length
+	_is_lunge_eased = is_eased
+
+
+func end_lunge() -> void:
+	_lunge_left = 0.0
+
+
+## Which way the player wants to go, or no way at all.
+func get_wish() -> Vector3:
+	return _get_move_direction()
+
+
+func get_facing() -> Vector3:
+	return -model.global_basis.z
 
 
 func is_moving() -> bool:
@@ -101,8 +135,12 @@ func _get_move_direction() -> Vector3:
 func _update_sprint(direction: Vector3) -> void:
 	# Only changes on the ground, so a jump keeps the speed it started with.
 	if is_on_floor():
-		is_sprinting = (input.is_sprint_held and is_sprint_allowed
+		is_sprinting = (input.is_sprint_held and is_sprint_allowed and action_factor >= 1.0
 				and not direction.is_zero_approx())
+		if is_sprinting:
+			is_crouching = false
+	if is_swimming:
+		is_crouching = false
 
 
 func _apply_gravity(delta: float) -> void:
@@ -129,15 +167,28 @@ func _update_jump(delta: float) -> void:
 		velocity.y = sqrt(2.0 * gravity * jump_height) - gravity * delta * 0.5
 		_coyote_time_left = 0.0
 		_jump_buffer_left = 0.0
+		is_crouching = false
 		jumped.emit()
 	_jump_buffer_left -= delta
 
 
 func _apply_horizontal_movement(direction: Vector3, delta: float) -> void:
+	if _lunge_left > 0.0:
+		# The speed falls off, but the whole path is still covered.
+		var share := _lunge_left / _lunge_length
+		var pace := 2.0 * share if _is_lunge_eased else 1.0
+		_lunge_left -= delta
+		velocity.x = _lunge.x / _lunge_length * pace
+		velocity.z = _lunge.z / _lunge_length * pace
+		return
 	var speed := sprint_speed if is_sprinting else walk_speed
 	if is_swimming:
 		speed = swim_speed
-	var target_velocity := direction * speed * speed_factor
+	elif is_crouching:
+		speed = crouch_speed
+	elif input.is_walk_held and not is_sprinting:
+		speed = stroll_speed
+	var target_velocity := direction * speed * speed_factor * action_factor
 	var rate: float
 	if is_on_floor() or is_swimming:
 		rate = ground_deceleration if direction.is_zero_approx() else ground_acceleration
@@ -158,7 +209,15 @@ func _move_and_report_landing() -> void:
 
 ## Turns the body to face the way the camera looks, to act on what is ahead.
 func face_camera() -> void:
+	_facing = NAN
 	_face_camera_time_left = 0.6
+
+
+## Turns the body towards a direction for a while.
+func face(direction: Vector3, seconds: float = 0.6) -> void:
+	if Vector2(direction.x, direction.z).length_squared() > 0.0001:
+		_facing = atan2(-direction.x, -direction.z)
+		_face_camera_time_left = seconds
 
 
 func _turn_model(direction: Vector3, delta: float) -> void:
@@ -166,9 +225,12 @@ func _turn_model(direction: Vector3, delta: float) -> void:
 	var is_first_person := camera_controller.mode == CameraController.Mode.FIRST_PERSON
 	if is_first_person:
 		model.rotation.y = camera_controller.yaw
-	elif not direction.is_zero_approx() or _face_camera_time_left > 0.0:
+	elif not direction.is_zero_approx() or _face_camera_time_left > 0.0 or is_facing_camera:
 		var goal := atan2(-direction.x, -direction.z)
-		if _face_camera_time_left > 0.0:
+		if _face_camera_time_left > 0.0 and not is_nan(_facing):
+			goal = _facing
+			delta *= 1.8
+		elif _face_camera_time_left > 0.0 or is_facing_camera:
 			goal = camera_controller.yaw
 		model.rotation.y = lerp_angle(
 				model.rotation.y, goal, 1.0 - exp(-turn_response * delta))

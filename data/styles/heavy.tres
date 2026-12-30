@@ -1,0 +1,115 @@
+[gd_resource type="Resource" script_class="WeaponStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_style.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/attack_move.gd" id="2"]
+
+[sub_resource type="Resource" id="1"]
+script = ExtResource("2")
+clip = &"Sword_Heavy_Combo"
+from = 0.18
+hit_from = 0.38
+hit_to = 0.56
+to = 0.74
+wind_up = 0.3
+strike = 0.16
+recovery = 0.36
+push = 6
+stagger = 0.6
+step = 0.8
+swing_pitch = 0.82
+
+[sub_resource type="Resource" id="2"]
+script = ExtResource("2")
+clip = &"Sword_Heavy_Combo"
+from = 0.82
+hit_from = 1.11
+hit_to = 1.27
+to = 1.44
+wind_up = 0.3
+strike = 0.16
+recovery = 0.38
+power = 1.1
+push = 6
+stagger = 0.6
+step = 0.7
+swing_pitch = 0.8
+
+[sub_resource type="Resource" id="3"]
+script = ExtResource("2")
+clip = &"Sword_Heavy_Combo"
+from = 1.52
+hit_from = 1.74
+hit_to = 1.93
+to = 2.08
+wind_up = 0.32
+strike = 0.17
+recovery = 0.5
+power = 1.4
+push = 9
+stagger = 0.9
+step = 1
+swing_pitch = 0.76
+
+[sub_resource type="Resource" id="4"]
+script = ExtResource("2")
+clip = &"Sword_Heavy_Combo"
+from = 2.24
+hit_from = 2.53
+hit_to = 2.7
+to = 3.3
+wind_up = 0.58
+strike = 0.14
+recovery = 0.7
+power = 2.5
+stamina = 2.2
+push = 10
+stagger = 1.5
+step = 1
+slam_radius = 2.1
+swing_pitch = 0.66
+
+[sub_resource type="Resource" id="5"]
+script = ExtResource("2")
+clip = &"Sword_Heavy_Combo"
+from = 1.52
+hit_from = 1.74
+hit_to = 1.93
+to = 2.08
+wind_up = 0.28
+strike = 0.17
+recovery = 0.52
+power = 1.6
+stamina = 1.4
+push = 9
+stagger = 0.9
+step = 2.2
+swing_pitch = 0.76
+
+[sub_resource type="Resource" id="6"]
+script = ExtResource("2")
+clip = &"Sword_Heavy_Combo"
+from = 0.18
+hit_from = 0.38
+hit_to = 0.56
+to = 0.74
+wind_up = 0.28
+strike = 0.16
+recovery = 0.36
+push = 8
+stagger = 0.6
+step = -1.1
+swing_pitch = 0.82
+
+[resource]
+script = ExtResource("1")
+id = &"heavy"
+display_name = "Heavy weapon"
+kind = 0
+combo = Array[ExtResource("2")]([SubResource("1"), SubResource("2"), SubResource("3")])
+heavy = SubResource("4")
+dash = SubResource("5")
+retreat = SubResource("6")
+block_share = 0.6
+parry_window = 0
+block_cost = 0.7
+bare_length = 0.12

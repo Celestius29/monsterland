@@ -10,6 +10,7 @@ description = "Balanced, and very sharp."
 category = 2
 model = "res://assets/models/items/iron_sword.glb"
 max_stack = 1
+style = &"blade"
 damage = 31.0
 reach = 3.0
 cooldown = 0.48

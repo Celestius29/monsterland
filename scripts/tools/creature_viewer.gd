@@ -19,6 +19,7 @@ var _height: float = 0.5
 var _speed: float = 0.0
 var _air: float = 0.0
 var _hour: int = 0
+var _ability: int = -1
 var _random := RandomNumberGenerator.new()
 
 
@@ -67,6 +68,13 @@ func _show(index: int) -> void:
 	add_child(_model)
 	_model.setup(_state)
 	_update_title()
+
+
+## Steps through what the creature on show can do.
+func _get_next_ability() -> AbilityDefinition:
+	var abilities := _state.get_definition().abilities
+	_ability = (_ability + 1) % abilities.size()
+	return abilities[_ability]
 
 
 func _update_title() -> void:
@@ -119,7 +127,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_model.animator.pose = BodyAnimator.Pose.NONE
 			_speed = 1.6 if _speed == 0.0 else (5.5 if _speed < 3.0 else 0.0)
 		KEY_A:
-			_model.animator.strike(0.5)
+			_model.animator.strike(_get_next_ability())
 		KEY_F:
 			_air = 1.0
 		KEY_R:

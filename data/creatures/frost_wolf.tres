@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/ice_lunge.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/frost_breath.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/unmoved.tres" id="9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+item = &"sharp_fang"
+chance = 0.5
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"frost_gland"
+chance = 0.3
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"beast_hide"
+chance = 0.45
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+kind = 1
+tactic = 2
+aggression = 4
+fewest = 2
+most = 3
+sight = 20.0
+patience = 12.0
+view = 75.0
+hearing = 1.2
+pursuit = 30.0
+least_level = 6
+retreat_share = 0.25
+
+[resource]
+script = ExtResource("1")
+id = &"frost_wolf"
+display_name = "Frost Wolf"
+description = "Sleeps under the snow. Look for the breath holes."
+element = 6
+temperament = 3
+stage = 2
+rarity = 0
+is_regular = false
+lineage = &""
+is_nocturnal = false
+model = "res://assets/models/creatures/frost_wolf.glb"
+collision_radius = 0.31
+collision_height = 1.1
+hovers = false
+voice = 1
+voice_pitch = 0.56
+health = 56
+attack = 10
+defence = 12
+move_speed = 5.9
+evolutions = Array[ExtResource("7")]([])
+bond_difficulty = 1.0
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("9")
+experience_reward = 42
+loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
+mob = SubResource("s4")

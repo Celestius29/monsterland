@@ -40,6 +40,8 @@ enum Temperament {
 @export var attack: float = 10.0
 @export var defence: float = 10.0
 @export var move_speed: float = 4.5
+## How much it takes to make it stagger. Zero works it out from its size.
+@export var toughness: float = 0.0
 
 @export_group("Growth")
 ## Ways it can change into another form. More than one gives the player a choice.

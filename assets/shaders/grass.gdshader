@@ -23,6 +23,8 @@ void vertex() {
 	world += across * (UV.x - 0.5) * (1.0 - height * 0.8) * clamp(view_distance - 7.0, 0.0, 60.0) * 0.0009;
 	// Shrink into the ground with distance rather than popping out of view.
 	float shown = 1.0 - smoothstep(fade_start, fade_end, view_distance + random * 12.0);
+	// Blades right before the camera would fill the view.
+	shown *= mix(0.12, 1.0, smoothstep(0.5, 2.4, view_distance));
 	world.y = mix(origin.y - 0.02, world.y, shown);
 	world += wind_offset(origin + VERTEX * 0.5, height * height, 0.30);
 	// Bend away from the player's feet.

@@ -10,6 +10,10 @@ var push: Vector3
 var status_chance: float = 0.0
 ## Close blows can be answered by thorns.
 var is_close: bool = false
+## Wears down the balance of whoever it hits.
+var stagger: float = 0.0
+## Where it struck, or INF if that is not known.
+var point: Vector3 = Vector3.INF
 
 
 static func create(new_power: float, new_element: Elements.Id, new_source: Combatant, new_push: Vector3 = Vector3.ZERO,

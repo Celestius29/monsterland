@@ -3,10 +3,16 @@ extends CreatureBrain
 ## Behaviour of untamed creatures. Species set the temperament, and the
 ## individual's personality bends it.
 
-enum Mode { REST, WANDER, FLEE, FIGHT, RETURN }
+enum Mode { REST, WANDER, FLEE, FIGHT, RETURN, SEARCH }
 
 const HOME_RANGE: float = 14.0
-const CHASE_RANGE: float = 30.0
+const CHASE_RANGE: float = 26.0
+const SIGHT: float = 13.0
+## Seconds after losing sight of someone before it goes to look, and how long it looks.
+const LOSE_SECONDS: float = 3.0
+const SEARCH_SECONDS: float = 7.0
+## Having given up on someone, it leaves them be for a while.
+const TRUCE_SECONDS: float = 14.0
 ## Seconds it keeps trying to reach a target it cannot see, or its home.
 const PERSISTENCE: float = 7.0
 ## A sleeper wakes when someone is this close, or runs within the second distance.
@@ -14,14 +20,18 @@ const WAKE_DISTANCES := Vector2(2.4, 8.0)
 
 var mode: Mode = Mode.REST
 var home: Vector3
+var senses: Senses
 
 var _destination: Vector3
 var _mode_time_left: float = 0.0
 var _out_of_reach: float = 0.0
+var _truce_left: float = 0.0
 
 
 func start() -> void:
 	home = creature.global_position
+	senses = Senses.new(creature)
+	senses.sight = SIGHT
 	creature.set_team(Combatant.Team.HOSTILE if _is_hostile() else Combatant.Team.WILD)
 	_rest()
 
@@ -31,13 +41,22 @@ func think() -> void:
 		return
 	var player := creature.context.player
 	if mode == Mode.FIGHT:
+		if target:
+			senses.observe(target, THINK_INTERVAL, true)
 		if not target or creature.global_position.distance_to(home) > CHASE_RANGE or _is_shut_out():
 			target = null
 			_go_home()
 		elif _wants_to_escape():
 			_flee_from(target.body.global_position)
+		elif senses.unnoticed > LOSE_SECONDS:
+			_search()
 		return
 	if not player or not player.combatant.is_alive():
+		return
+	senses.observe(player.combatant, THINK_INTERVAL, mode == Mode.SEARCH)
+	if mode == Mode.SEARCH:
+		if senses.unnoticed < 0.1:
+			_attack(player.combatant)
 		return
 	var distance := creature.combatant.get_distance_to(player.combatant)
 	if creature.is_doing(BodyAnimator.Pose.SLEEP):
@@ -47,10 +66,10 @@ func think() -> void:
 	creature.focus_point = player.combatant.get_aim_point() if distance < 9.0 else Vector3.INF
 	match creature.state.get_definition().temperament:
 		CreatureDefinition.Temperament.HOSTILE:
-			if distance < 18.0:
+			if senses.is_aware and _truce_left <= 0.0:
 				_attack(player.combatant)
 		CreatureDefinition.Temperament.TERRITORIAL:
-			if distance < _get_territory() and not _is_trusting():
+			if distance < _get_territory() and senses.is_aware and _truce_left <= 0.0 and not _is_trusting():
 				_attack(player.combatant)
 		CreatureDefinition.Temperament.SKITTISH:
 			# Walking up slowly works. Running does not.
@@ -61,6 +80,7 @@ func think() -> void:
 
 func steer(delta: float) -> void:
 	_mode_time_left -= delta
+	_truce_left -= delta
 	match mode:
 		Mode.REST:
 			stop()
@@ -76,6 +96,8 @@ func steer(delta: float) -> void:
 		Mode.FIGHT:
 			if target:
 				fight()
+		Mode.SEARCH:
+			_look_for_them()
 		Mode.RETURN:
 			creature.combatant.vitals.heal(creature.combatant.vitals.max_health * 0.15 * delta)
 			if go_to(home, creature.state.get_speed() * 0.7, 2.0):
@@ -105,7 +127,27 @@ func calm() -> void:
 	_rest()
 
 
+## Goes to where they were last, and looks about.
+func _search() -> void:
+	target = null
+	mode = Mode.SEARCH
+	_mode_time_left = SEARCH_SECONDS
+	_destination = senses.last_known
+	creature.show_mark("?", Color(1.0, 0.86, 0.45))
+
+
+func _look_for_them() -> void:
+	if go_to(_destination, creature.state.get_speed() * 0.6, 1.5):
+		var angle := creature.model.rotation.y + sin(_mode_time_left * 1.7) * 1.4
+		creature.focus_point = creature.combatant.get_aim_point() + Vector3.FORWARD.rotated(Vector3.UP, angle) * 4.0
+	if _mode_time_left <= 0.0:
+		_go_home()
+
+
 func _go_home() -> void:
+	senses.forget()
+	_truce_left = TRUCE_SECONDS
+	creature.focus_point = Vector3.INF
 	mode = Mode.RETURN
 	_mode_time_left = PERSISTENCE * 2.0
 
@@ -121,8 +163,11 @@ func _is_shut_out() -> bool:
 
 func _attack(enemy: Combatant) -> void:
 	_out_of_reach = 0.0
+	senses.alert(enemy.body.global_position)
 	if mode != Mode.FIGHT:
 		creature.call_out()
+		if enemy.team == Combatant.Team.PLAYER:
+			creature.show_mark("!", Color(1.0, 0.42, 0.30))
 	target = enemy
 	mode = Mode.FIGHT
 

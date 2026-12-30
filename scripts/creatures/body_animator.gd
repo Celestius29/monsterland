@@ -39,10 +39,11 @@ var _time: float = randf() * 10.0
 var _gait: float = 0.0
 var _run: float = 0.0
 var _air: float = 0.0
-var _strike: float = 0.0
-var _strike_length: float = 0.4
+var _strike: StrikePose
 var _look: Vector2 = Vector2.ZERO
 var _hurt: float = 0.0
+var _reel: float = 0.0
+var _reel_length: float = 1.0
 var _blink: float = 0.0
 var _until_blink: float = randf_range(1.0, 4.0)
 var _weights: PackedFloat32Array
@@ -57,6 +58,7 @@ func _init(new_skeleton: Skeleton3D, leg_length: float) -> void:
 		_rests[bone] = skeleton.get_bone_rest(i).basis.get_rotation_quaternion()
 	_root_rest = skeleton.get_bone_rest(_bones["root"]).origin
 	is_biped = not _bones.has("front_l_upper")
+	_strike = StrikePose.new(skeleton)
 	stride = maxf(leg_length * 2.4, 0.4)
 	_weights.resize(Pose.size())
 
@@ -72,13 +74,23 @@ func get_rest_feet() -> PackedVector3Array:
 	return feet
 
 
-func strike(seconds: float) -> void:
-	_strike_length = maxf(seconds, 0.1)
-	_strike = 1.0
+func strike(ability: AbilityDefinition) -> void:
+	_strike.begin(ability)
+
+
+func stop_strike() -> void:
+	_strike.stop()
 
 
 func flinch() -> void:
 	_hurt = 1.0
+
+
+## Loses its footing for a while.
+func reel(seconds: float) -> void:
+	_strike.stop()
+	_reel = 1.0
+	_reel_length = maxf(seconds, 0.1)
 
 
 ## How strongly a pose shows right now, from 0 to 1.
@@ -93,8 +105,9 @@ func update(delta: float, speed: float, is_airborne: bool, look: Vector2) -> voi
 	_run = lerpf(_run, smoothstep(2.6, 4.6, speed), 1.0 - exp(-5.0 * delta))
 	_air = lerpf(_air, 1.0 if is_airborne else 0.0, 1.0 - exp(-12.0 * delta))
 	_phase = wrapf(_phase + speed / (stride * (1.0 + 0.5 * _run)) * TAU * delta, 0.0, TAU)
-	_strike = maxf(_strike - delta / _strike_length, 0.0)
+	_strike.update(delta)
 	_hurt = maxf(_hurt - delta * 3.0, 0.0)
+	_reel = maxf(_reel - delta / _reel_length, 0.0)
 	_look = _look.lerp(look, 1.0 - exp(-8.0 * delta))
 	for i in _weights.size():
 		# Nothing keeps sitting while it walks away.
@@ -172,24 +185,24 @@ func _pose_torso() -> void:
 	var bob := absf(sin(_phase)) * 0.028 * _gait * _root_rest.y
 	bob += absf(sin(_time * 7.0)) * 0.16 * cheer * _root_rest.y
 	var gallop := sin(_phase) * _run * _gait
-	var lunge := sin(_strike * PI)
 	var flinching := sin(_hurt * PI) * 0.8
 	var height := _root_rest.y
-	var drop := lying * height * 0.62 + sitting * height * 0.47
+	var reeling := smoothstep(0.0, 0.25, _reel)
+	var drop := lying * height * 0.62 + sitting * height * 0.47 + reeling * height * 0.16
 	var lowest := minf(minf(foot_offsets[0], foot_offsets[1]), minf(foot_offsets[2], foot_offsets[3]))
 	drop -= clampf(lowest, -0.12 * height, 0.0) * (1.0 - lying)
 	skeleton.set_bone_pose_position(_bones["root"], _root_rest + Vector3(0, bob + breath * 0.004 * height - drop,
-			(0.0 if is_biped else (flinching - lunge) * height * 0.45)))
-	_turn("root", Vector3(-lunge * 0.10 + gallop * 0.10 + sitting * 0.50 - playing * 0.30, shaking * 0.05,
-			sin(_phase) * 0.03 * _gait - lean * 0.5 + shaking * 0.10))
-	_turn("spine", Vector3(breath * 0.014 - (0.10 * _gait if is_biped else gallop * 0.16) - lunge * 0.12 - playing * 0.10,
+			(0.0 if is_biped else flinching * height * 0.45)) + _strike.shift * height)
+	_turn("root", Vector3(gallop * 0.10 + sitting * 0.50 - playing * 0.30, shaking * 0.05,
+			sin(_phase) * 0.03 * _gait - lean * 0.5 + shaking * 0.10 + reeling * (0.13 + 0.10 * sin(_time * 9.0))))
+	_turn("spine", Vector3(breath * 0.014 - (0.10 * _gait if is_biped else gallop * 0.16) - playing * 0.10,
 			sin(_phase) * 0.07 * _gait * (1.0 - _run) + lean * 0.3, shaking * 0.12 - lean * 0.2))
 	# A curled sleeper tucks its head against its flank.
 	var nod := sin(_time * 5.2) * 0.10 * eating
-	_turn("neck", Vector3(_look.y * 0.4 - lunge * 0.3 + sin(_phase * 2.0) * 0.03 * _gait - gallop * 0.08
-			- sitting * 0.42 - eating * (0.35 if is_biped else 0.95) - sleeping * 0.55 + calling * 0.55 + playing * 0.25 + flinching * 0.3,
+	_turn("neck", Vector3(_look.y * 0.4 + sin(_phase * 2.0) * 0.03 * _gait - gallop * 0.08
+			- sitting * 0.42 - reeling * 0.45 - eating * (0.35 if is_biped else 0.95) - sleeping * 0.55 + calling * 0.55 + playing * 0.25 + flinching * 0.3,
 			_look.x * 0.45 * (1.0 - sleeping) + sleeping * 0.75 - lean * 0.3, 0))
-	_turn("head", Vector3(_look.y * 0.5 + breath * 0.02 + lunge * 0.15 - sitting * 0.12 - eating * 0.15 + nod
+	_turn("head", Vector3(_look.y * 0.5 + breath * 0.02 - sitting * 0.12 - eating * 0.15 + nod
 			- sleeping * 0.25 + calling * 0.35 + playing * 0.15,
 			_look.x * 0.5 * (1.0 - sleeping) + sleeping * 0.35, sin(_time * 0.7) * 0.04 + shaking * 0.25 + joy * 0.16 * sin(_time * 1.3)))
 
@@ -202,12 +215,6 @@ func _pose_arms() -> void:
 		var swing := -sin(_phase + (0.0 if side == "l" else PI)) * 0.55 * _gait
 		var outward := direction * (0.07 + _air * 0.5)
 		var bend := 0.22 + 0.55 * _gait
-		if side == "r" and _strike > 0.0:
-			# Raise quickly, then bring the arm down across the body.
-			var t := 1.0 - _strike
-			swing = lerpf(0.4, 2.7, smoothstep(0.0, 0.35, t)) - 2.6 * smoothstep(0.35, 0.65, t)
-			outward += 0.35 * sin(t * PI)
-			bend = 0.3 + 0.6 * sin(t * PI)
 		_turn("arm_%s_upper" % side, Vector3(swing, 0, outward))
 		_turn("arm_%s_lower" % side, Vector3(bend, 0, 0))
 
@@ -217,7 +224,7 @@ func _pose_arms() -> void:
 func _pose_wings(delta: float) -> void:
 	if not _bones.has("wing_l"):
 		return
-	var wanted := maxf(maxf(_air, sin(_strike * PI)), maxf(_eased(Pose.CELEBRATE), _eased(Pose.PLAY) * 0.6))
+	var wanted := maxf(maxf(_air, _strike.wings), maxf(_eased(Pose.CELEBRATE), _eased(Pose.PLAY) * 0.6))
 	_wing_spread = lerpf(_wing_spread, wanted, 1.0 - exp(-14.0 * delta))
 	var closed := 1.0 - _wing_spread
 	var beat := sin(_time * 19.0)
@@ -264,18 +271,19 @@ func _pose_face() -> void:
 	closed = maxf(closed, _eased(Pose.SLEEP))
 	closed = maxf(closed, maxf(joy, _eased(Pose.CELEBRATE)) * 0.55)
 	closed = maxf(closed, sin(_hurt * PI) * 0.8)
-	closed = maxf(closed, sin(_strike * PI) * 0.30) - alarm * 0.10
+	closed = maxf(closed, _strike.get_effort() * 0.30) - alarm * 0.10
 	for side: String in ["l", "r"]:
 		_turn("lid_" + side, Vector3(closed * 1.02, 0, 0))
 		# Eyes lead the head: they move first and furthest.
 		_turn("eye_" + side, Vector3(clampf(-_look.y * 0.35, -0.25, 0.25), clampf(_look.x * 0.45, -0.32, 0.32), 0))
-	var open := sin(_strike * PI) * 0.55 + sin(_hurt * PI) * 0.35 + _eased(Pose.CALL) * 0.38
+	var open := _strike.jaw + sin(_hurt * PI) * 0.35 + _eased(Pose.CALL) * 0.38
 	open += _eased(Pose.EAT) * (0.16 + 0.16 * sin(_time * 10.4)) + joy * 0.12 + _run * 0.12 * (0.5 + 0.5 * sin(_time * 8.0))
 	_turn("jaw", Vector3(-open, 0, 0))
 
 
 func _turn(bone: String, angles: Vector3) -> void:
 	if _bones.has(bone):
+		angles += _strike.turns.get(bone, Vector3.ZERO)
 		skeleton.set_bone_pose_rotation(_bones[bone], _rests[bone] * Quaternion.from_euler(angles))
 
 

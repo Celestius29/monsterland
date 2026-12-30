@@ -125,7 +125,8 @@ func spawn_group(species: StringName, level: int, at: Vector3, count: int) -> Ar
 		var brain := MobBrain.new()
 		brain.group = group
 		group.append(brain)
-		members.append(spawn(species, maxi(level + context.random.randi_range(-1, 1), 1), (at if is_nan(ground) else Vector3(place.x, ground, place.z)) + Vector3.UP * 0.4, brain))
+		var company := Definitions.creatures[species].mob.company
+		members.append(spawn(species if i == 0 or company.is_empty() else company, maxi(level + context.random.randi_range(-1, 1), 1), (at if is_nan(ground) else Vector3(place.x, ground, place.z)) + Vector3.UP * 0.4, brain))
 	return members
 
 
@@ -195,16 +196,19 @@ func _try_spawn_mobs(is_wildlife: bool) -> void:
 	var table := biome.mobs
 	if _is_shore(at) and not biome.shore_mobs.is_empty() and context.random.randf() < 0.7:
 		table = biome.shore_mobs
+	var level := _pick_level(at)
 	var choices: Dictionary[StringName, float] = {}
 	for species: StringName in table:
 		var definition := Definitions.creatures[species]
-		if (definition.mob.kind == MobProfile.Kind.WILDLIFE) == is_wildlife and _can_live_now(definition, at):
+		if (definition.mob.kind == MobProfile.Kind.WILDLIFE) == is_wildlife and definition.mob.least_level <= level and _can_live_now(definition, at):
 			choices[species] = table[species]
 	var species := _pick(choices)
 	if species.is_empty():
 		return
 	var mob := Definitions.creatures[species].mob
-	spawn_group(species, _pick_level(at), at, context.random.randi_range(mob.fewest, mob.most))
+	# Packs near where a journey starts are small.
+	var most := mob.most if is_wildlife else clampi(1 + level / 2, mob.fewest, mob.most)
+	spawn_group(species, level, at, context.random.randi_range(mob.fewest, most))
 
 
 func _can_live_now(definition: CreatureDefinition, at: Vector3) -> bool:
@@ -280,10 +284,19 @@ func _is_shore(at: Vector3) -> bool:
 	return false
 
 
-## The land gets wilder further from where the player first woke.
-func _pick_level(at: Vector3) -> int:
+## The usual level of what lives here. The land gets wilder further from where the player
+## first woke, and some climates are harsher than others.
+func get_danger(at: Vector3) -> float:
 	var distance := Vector2(at.x, at.z).distance_to(context.player.start_position)
-	var level := 2.0 + distance / 55.0 + context.random.randf_range(-1.5, 2.0)
+	var harshness := context.world.generator.biome_at(at.x, at.z).danger
+	return 1.0 + distance / 65.0 + harshness * clampf(distance / 160.0, 0.0, 1.0)
+
+
+func _pick_level(at: Vector3) -> int:
+	var level := get_danger(at) + context.random.randf_range(-1.2, 1.4)
+	# Someone who walks far on the first day meets strong creatures, but not hopeless odds.
+	var distance := Vector2(at.x, at.z).distance_to(context.player.start_position)
+	level = minf(level, context.player.progress.level + 4.0 + distance / 160.0)
 	return clampi(roundi(level), 1, HIGHEST_LEVEL)
 
 

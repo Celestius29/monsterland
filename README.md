@@ -99,8 +99,10 @@ sensitivity. **Settings > Sound** has separate volumes for music, nature and eff
 | Key | Action |
 | --- | --- |
 | W A S D, Shift, Space | Move, sprint, jump or swim up |
-| Left click | Strike, gather, dig, build |
-| Right click | Eat, feed a creature, throw a bond charm, raise ground |
+| Alt, Z | Walk slowly, crouch. Animals notice you later |
+| Left click | Strike, gather, dig, build. Hold for a heavy blow, or to draw a bow |
+| Right click | Guard with a weapon or tool, or eat, feed a creature, throw a bond charm, raise ground |
+| Ctrl | Roll out of the way |
 | 1 to 8 | Choose from the bar |
 | E | Use a hearth, workbench, nest or the altar |
 | Tab, B | Bag and crafting, companions |

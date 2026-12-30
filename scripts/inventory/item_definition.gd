@@ -30,6 +30,8 @@ const RARITY_COLORS: Array[Color] = [
 @export var work_speed: float = 1.0
 
 @export_group("Weapon")
+## How it is swung. One of the styles in data/styles, or empty for bare hands.
+@export var style: StringName
 @export var damage: float = 0.0
 @export var reach: float = 2.6
 @export var cooldown: float = 0.55

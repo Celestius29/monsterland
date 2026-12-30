@@ -10,6 +10,7 @@ description = "Knapped to an edge."
 category = 2
 model = "res://assets/models/items/stone_blade.glb"
 max_stack = 1
+style = &"blade"
 damage = 19.0
 reach = 2.7
 cooldown = 0.5

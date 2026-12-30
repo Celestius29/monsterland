@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LookPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/people/look_part.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sweater"
+display_name = "Fisher's sweater"
+slot = 3
+model = "sweater"
+order = 1
+cover = 1
+is_starting = true
+fabric = &"wool"
+weave_scale = 9.0
+roughness = 0.96
+sheen = 0.15
+color = Color(0.26, 0.31, 0.33, 1)
+fold_strength = 1.0
+dyes = PackedColorArray(0.56, 0.5, 0.4, 1, 0.3, 0.35, 0.22, 1, 0.16, 0.24, 0.34, 1, 0.42, 0.15, 0.11, 1, 0.5, 0.36, 0.14, 1, 0.17, 0.15, 0.14, 1, 0.33, 0.22, 0.33, 1, 0.62, 0.6, 0.55, 1)

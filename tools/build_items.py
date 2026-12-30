@@ -152,6 +152,37 @@ def weapons():
         m.box("bronze" if metal == "iron" else "timber", (.20, .028, .036), (0, .075, 0))
         m.blade(metal, [(-width, .09), (width, .09), (width * .92, length * .8), (0, length + .06), (-width * .92, length * .8)], .020)
         m.save()
+    for name, metal, length, width in (("flint_dagger", "flint", .24, .026), ("iron_dagger", "iron", .29, .022)):
+        m = Model(name)
+        m.rod("leather", (0, -.09, 0), (0, .05, 0), .014, .015); m.lump("bronze" if metal == "iron" else "timber", (0, -.10, 0), .019, rough=.04)
+        m.box("bronze" if metal == "iron" else "timber", (.085, .018, .026), (0, .06, 0))
+        m.blade(metal, [(-width, .07), (width, .07), (width * .85, length * .72), (0, length + .05), (-width * .85, length * .72)], .014)
+        m.save()
+    for name, metal in (("stone_hammer", "stone"), ("iron_hammer", "iron")):
+        m = Model(name)
+        m.rod("timber", (0, -.16, 0), (0, .72, 0), .019, .023); m.rod("leather", (0, -.14, 0), (0, .12, 0), .025, .025)
+        if metal == "iron":
+            m.box("iron", (.27, .125, .125), (0, .70, 0), bevel=.022); m.box("bronze", (.030, .140, .140), (.085, .70, 0), bevel=.006); m.box("bronze", (.030, .140, .140), (-.085, .70, 0), bevel=.006)
+            m.rod("iron", (0, .76, 0), (0, .84, 0), .022, .004, 8)
+        else:
+            m.lump("stone", (0, .70, 0), .095, (1.45, .85, .85), rough=.10)
+            for x in (-.045, 0, .045): m.rod("leather", (x - .02, .625, .05), (x + .02, .775, .05), .010, .010, 6); m.rod("leather", (x - .02, .775, -.05), (x + .02, .625, -.05), .010, .010, 6)
+            m.rod("leather", (0, .60, 0), (0, .635, 0), .031, .031)
+        m.save()
+    m = Model("hunting_bow")
+    # The string hangs on +Z, towards the archer.
+    curve = [(0, -.62, .13), (0, -.50, .035), (0, -.30, -.045), (0, -.10, -.02), (0, .10, -.02), (0, .30, -.045), (0, .50, .035), (0, .62, .13)]
+    thick = [.007, .011, .015, .017, .017, .015, .011, .007]
+    for i in range(7): m.rod("timber", curve[i], curve[i + 1], thick[i], thick[i + 1], 10, 1.0)
+    m.rod("leather", (0, -.085, -.02), (0, .085, -.02), .0205, .0205)
+    for s in (1, -1): m.rod("leather", (0, s * .585, .095), (0, s * .615, .125), .010, .010, 8)
+    m.rod("straw", (0, -.61, .125), (0, .61, .125), .0018, .0018, 5, caps=False); m.save()
+    m = Model("arrow")
+    m.rod("timber", (0, -.36, 0), (0, .36, 0), .0045, .0045, 7); m.blade("flint", [(-.013, .35), (.013, .35), (0, .42)], .007); m.rod("leather", (0, .335, 0), (0, .355, 0), .0065, .0065, 7)
+    for a in range(3):
+        t = a / 3 * 6.283
+        m.box("straw", (.022, .10, .0015), (np.cos(t) * .013, -.29, np.sin(t) * .013), rot("y", -np.degrees(t)), bevel=.0004)
+    m.save()
     m = Model("lumen_staff")
     m.rod("timber", (0, -.55, 0), (0, .62, 0), .017, .022); m.rod("leather", (0, -.09, 0), (0, .10, 0), .024, .024)
     for a in range(3):

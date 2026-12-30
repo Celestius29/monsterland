@@ -3,48 +3,53 @@
 [ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
 [ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
 [ext_resource type="Resource" path="res://data/abilities/pounce.tres" id="3"]
-[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="6"]
-[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
-[ext_resource type="Resource" path="res://data/passives/keen_strike.tres" id="8"]
+[ext_resource type="Resource" path="res://data/abilities/rake.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/keen_strike.tres" id="9"]
 
 [sub_resource type="Resource" id="s1"]
-script = ExtResource("4")
+script = ExtResource("5")
 item = &"sharp_fang"
 chance = 0.45
 least = 1
 most = 2
 
 [sub_resource type="Resource" id="s2"]
-script = ExtResource("4")
+script = ExtResource("5")
 item = &"beast_hide"
 chance = 0.4
 least = 1
 most = 1
 
 [sub_resource type="Resource" id="s3"]
-script = ExtResource("4")
+script = ExtResource("5")
 item = &"raw_meat"
 chance = 0.25
 least = 1
 most = 1
 
 [sub_resource type="Resource" id="s4"]
-script = ExtResource("5")
+script = ExtResource("6")
 kind = 1
 tactic = 2
+aggression = 3
 fewest = 2
 most = 4
-sight = 22.0
-patience = 16.0
-retreat_share = 0.25
+sight = 18.0
+patience = 11.0
+view = 75.0
+hearing = 1.1
+pursuit = 27.0
+retreat_share = 0.35
 
 [resource]
 script = ExtResource("1")
 id = &"razor_wolf"
 display_name = "Razor Wolf"
-description = "Hunts in threes and fours. The one you can see is not the one to worry about."
+description = "Follows, and waits for a mistake. It would rather eat something that limps."
 element = 0
 temperament = 3
 stage = 1
@@ -58,14 +63,14 @@ collision_height = 1.05
 hovers = false
 voice = 1
 voice_pitch = 0.62
-health = 44
-attack = 12
-defence = 8
-move_speed = 6.6
-evolutions = Array[ExtResource("6")]([])
+health = 38
+attack = 6.5
+defence = 7
+move_speed = 5.9
+evolutions = Array[ExtResource("7")]([])
 bond_difficulty = 1.0
-abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3")])
-passive = ExtResource("8")
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("9")
 experience_reward = 24
-loot = Array[ExtResource("4")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
+loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
 mob = SubResource("s4")

@@ -31,6 +31,7 @@ added_undergrowth = Dictionary[StringName, float]({
 &"great_boulder": 0.0012,
 &"fallen_log": 0.0003
 })
+danger = 5.0
 creatures = Dictionary[StringName, float]({
 &"frostuft": 2.6,
 &"snowcalf": 2.2,
@@ -40,7 +41,7 @@ shore_creatures = Dictionary[StringName, float]({
 
 })
 mobs = Dictionary[StringName, float]({
-&"razor_wolf": 1.8,
+&"frost_wolf": 2.0,
 &"rock_golemlet": 1.0,
 &"void_wraith": 1.1,
 &"snow_hare": 2.6,

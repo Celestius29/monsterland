@@ -39,7 +39,31 @@ ITEMS = {
 }
 
 
+# id: name, style, rarity, value, damage, stamina, ingredients, station, description
+WEAPONS = {
+    "flint_dagger": ("Flint Dagger", "dagger", 0, 8, 9, 4, {"wood": 1, "stone": 2, "fibre": 1}, "", "Quick, and gone before they turn round."),
+    "iron_dagger": ("Iron Dagger", "dagger", 1, 40, 18, 5, {"wood": 1, "iron_ingot": 2, "fibre": 1}, "workbench", "Small enough to forget about, until you need it."),
+    "stone_hammer": ("Stone Hammer", "heavy", 0, 16, 21, 12, {"wood": 3, "stone": 6, "fibre": 3}, "workbench", "Slow. Nothing it meets asks for a second."),
+    "iron_hammer": ("Iron Hammer", "heavy", 1, 70, 38, 13, {"wood": 2, "iron_ingot": 6, "fibre": 2}, "workbench", "Made for posts. Works on golems."),
+    "hunting_bow": ("Hunting Bow", "bow", 0, 24, 26, 9, {"wood": 4, "fibre": 6}, "workbench", "Draw, breathe out, let go."),
+}
+
+
+def write_weapons():
+    for id, (title, style, rarity, worth, damage, stamina, recipe, station, text) in WEAPONS.items():
+        extra = {"station": name(station)} if station else {}
+        Tres("ItemDefinition", "inventory/item_definition").save(f"data/items/{id}.tres", id=name(id), display_name=title, description=text, category=2, model=f"res://assets/models/items/{id}.glb",
+             max_stack=1, rarity=rarity, value=worth, style=name(style), damage=float(damage), stamina_cost=float(stamina), ingredients=recipe_table(recipe), **extra)
+    Tres("ItemDefinition", "inventory/item_definition").save("data/items/arrow.tres", id=name("arrow"), display_name="Arrow", description="Straight enough.", category=0, model="res://assets/models/items/arrow.glb",
+         max_stack=99, value=1, ingredients=recipe_table({"wood": 1, "stone": 1, "fibre": 1}), crafted_amount=8)
+
+
+def recipe_table(recipe):
+    return Raw("Dictionary[StringName, int]({%s})" % ", ".join(f'&"{k}": {v}' for k, v in recipe.items()))
+
+
 def main():
+    write_weapons()
     def write(id, title, model, tint, rarity, worth, text, **more):
         Tres("ItemDefinition", "inventory/item_definition").save(f"data/items/{id}.tres", id=name(id), display_name=title, description=text, category=more.pop("category", 0),
              model=f"res://assets/models/items/{model}.glb", max_stack=more.pop("max_stack", 99), rarity=rarity, tint=Raw("Color(%s, %s, %s, 1)" % tint), value=worth, **more)

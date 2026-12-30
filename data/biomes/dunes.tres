@@ -34,6 +34,7 @@ added_undergrowth = Dictionary[StringName, float]({
 &"crag": 0.0006,
 &"great_boulder": 0.001
 })
+danger = 3.0
 creatures = Dictionary[StringName, float]({
 &"cindlet": 1.2,
 &"pebblit": 1.0,

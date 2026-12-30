@@ -32,7 +32,7 @@ def ticked(color, pos, rng, scale, strength=.10):
 def beast(name, seed, H, L, chest, waist, hips, neck, neck_up, neck_r, head, snout, snout_r, leg, foot, coat, face=None, legs=None,
           tail=.4, tail_r=(.04, .06, .02), tail_up=(.4, .1, -.1, -.2), tail_color=None, eye=.22, iris="c98a2a", pupil=1.0, eye_at=(.52, .12, -.66), look=(.78, .06, -.66),
           fur=.5, face_fur=.22, leg_fur=.25, tail_fur=1.0, nose="14100f", nose_size=1.0, jaw=.62, cheek=.48, toes=4, claw="2a2320", claw_size=1.0, wide=1.0, brow=1.0,
-          ear=None, detail=110, material="skin", slant=.12, open_=.62, lid="1a120d", hoof=False, upright=1.0, mouth=1.0):
+          ear=None, detail=110, material="skin", slant=.12, open_=.62, lid="1a120d", hoof=False, upright=1.0, mouth=1.0, fangs=1.0):
     """A four-legged body. Lengths are in metres, except on the head, where they are in
     head radii."""
     s = Sculpt(name, seed)
@@ -74,7 +74,7 @@ def beast(name, seed, H, L, chest, waist, hips, neck, neck_up, neck_r, head, sno
     low, k = m1[1] - snout_r * .52, np.linspace(0, 1, 10)
     corner = c(.52 * wide, -.36, -.52)
     path = np.stack([snout_r * .03 + corner[0] * k ** .62, low + (corner[1] - low) * k ** 1.5 - np.sin(np.clip(k * 2.2, 0, 1) * np.pi) * snout_r * .16, (m1[2] - snout_r) + (corner[2] - m1[2] + snout_r) * k ** 1.3], 1)
-    s.groove(path, max(R * .017, .0016) * mouth, "1d0f0d")
+    s.mouth(s.groove(path, max(R * .017, .0016) * mouth, "1d0f0d"), snout_r, fangs * (.4 if hoof else 1))
     s.eye(c(eye_at[0] * wide, eye_at[1], eye_at[2]), R * eye, iris, look, pupil, lid, open_, slant)
     s.refine(c(0, -.1, -.6), R * 1.15 + snout, 2)
     if ear:

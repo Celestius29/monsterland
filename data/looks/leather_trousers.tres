@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="LookPart" format=3]
+
+[ext_resource type="Script" path="res://scripts/people/look_part.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"leather_trousers"
+display_name = "Patched leathers"
+slot = 5
+model = "leather_trousers"
+order = 10
+cover = 5
+is_starting = true
+fabric = &"leather"
+weave_scale = 4.0
+roughness = 0.68
+sheen = 0
+color = Color(0.22, 0.15, 0.1, 1)
+fold_strength = 1.0
+dyes = PackedColorArray(0.36, 0.25, 0.15, 1, 0.2, 0.13, 0.085, 1, 0.44, 0.36, 0.25, 1, 0.13, 0.115, 0.1, 1, 0.26, 0.28, 0.17, 1, 0.3, 0.11, 0.075, 1)

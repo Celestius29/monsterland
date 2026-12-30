@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"iron_hammer"
+display_name = "Iron Hammer"
+description = "Made for posts. Works on golems."
+category = 2
+model = "res://assets/models/items/iron_hammer.glb"
+max_stack = 1
+rarity = 1
+value = 70
+style = &"heavy"
+damage = 38.0
+stamina_cost = 13.0
+ingredients = Dictionary[StringName, int]({&"wood": 2, &"iron_ingot": 6, &"fibre": 2})
+station = &"workbench"

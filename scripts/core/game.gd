@@ -128,6 +128,7 @@ func _restore() -> void:
 	if not save.has_progress():
 		var spawn := world.generator.find_spawn_position()
 		controller.teleport(spawn + Vector3.UP * 0.6)
+		context.player.wear(Appearance.from_data(save.data.get("appearance", {})))
 		context.player.start_position = Vector2(spawn.x, spawn.z)
 		context.player.respawn_position = spawn + Vector3.UP * 0.6
 		for item: StringName in PlayerCharacter.STARTING_ITEMS:

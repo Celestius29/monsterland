@@ -11,6 +11,8 @@ var settings: Settings
 var save_root: String = WorldSave.ROOT
 
 var _panel := PanelContainer.new()
+var _creator: CharacterCreator
+var _traveller: Appearance
 
 
 func _ready() -> void:
@@ -67,14 +69,33 @@ func show_new_world() -> void:
 	seed_edit.placeholder_text = "Random"
 	seed_edit.max_length = 28
 	column.add_child(seed_edit)
-	_focus(_add_button(column, "Begin", func() -> void:
+	_focus(_add_button(column, "Next: your traveller", func() -> void:
 		var world_seed := randi_range(1, 999999)
 		var text := seed_edit.text.strip_edges()
 		if not text.is_empty():
 			world_seed = text.to_int() if text.is_valid_int() else absi(hash(text)) % 1000000
 		var world_name := name_edit.text.strip_edges()
-		world_chosen.emit(WorldSave.create(world_name if not world_name.is_empty() else "World", world_seed, save_root))))
+		show_creator(world_name if not world_name.is_empty() else "World", world_seed)))
 	_add_button(column, "Back", show_home)
+
+
+## The world is only made once the traveller is ready, so going back leaves nothing behind.
+func show_creator(world_name: String, world_seed: int) -> void:
+	Definitions.load_all()
+	_creator = CharacterCreator.new()
+	add_child(_creator)
+	_panel.hide()
+	_creator.setup(_traveller if _traveller else FacePresets.make_default(), "Begin")
+	_creator.confirmed.connect(func(look: Appearance) -> void:
+		var save := WorldSave.create(world_name, world_seed, save_root)
+		save.write({"appearance": look.to_data()})
+		world_chosen.emit(save))
+	_creator.cancelled.connect(func() -> void:
+		# Kept, in case they only wanted to change the name of the world.
+		_traveller = _creator.look
+		_creator.queue_free()
+		_panel.show()
+		show_new_world())
 
 
 func show_worlds() -> void:

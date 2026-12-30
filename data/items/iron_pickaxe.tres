@@ -10,6 +10,7 @@ description = "Stone gives way."
 category = 1
 model = "res://assets/models/items/iron_pickaxe.glb"
 max_stack = 1
+style = &"axe"
 tool = &"pickaxe"
 tier = 2
 work_speed = 4.6

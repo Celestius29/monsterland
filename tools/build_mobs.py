@@ -39,40 +39,89 @@ def feral_boar(_):
 
 
 def razor_wolf(_):
-    s = beast("razor_wolf", 102, H=.70, L=.88, chest=.198, waist=.132, hips=.152, neck=.13, neck_up=.42, neck_r=.112, head=.128, snout=.128, snout_r=.044, leg=.050, foot=.062,
-              coat="55534f", face="67635c", legs="4a4640", tail=.56, tail_r=(.040, .070, .020), tail_up=(-.6, -.85, -.7, -.4), tail_color="3e3c3a", eye=.150, iris="d8b13a", eye_at=(.58, .16, -.60), look=(.80, .04, -.62),
-              slant=.40, open_=.48, brow=1.12, fur=.70, face_fur=.24, leg_fur=.28, nose="0f0d0d", cheek=.46, jaw=.66, claw="15120f", claw_size=1.5,
-              ear=(.150, .046, (.32, 1, .16), .70, "3a3836", "7d6a5e", dict(edge="1c1a19")), detail=108)
-    c = s.c
+    """The common wolf: rangy, grey, with a crest of quills."""
+    return wolf("razor_wolf", 102)
 
-    def coat(p, n, color, fur, rng):
+
+def wolf(name, seed, H=.70, L=.88, chest=.198, waist=.132, neck_r=.112, head=.128, leg=.050, foot=.062, tail=.56, coat="55534f", face="67635c", legs="4a4640", tail_color="3e3c3a",
+         back="1e1d1f", belly="a59b8a", muzzle="b8ad9b", mask="1b191a", iris="d8b13a", glow=.0, fur=.70, ear=.150, ears=("3a3836", "7d6a5e", "1c1a19"),
+         ruff_=(1250, .150, "3a3836", "8d8678"), brush=("2c2b2b", "6f6a60"), throat=("8b8170", "c0b6a3"), quills=30, quill=(.17, "1a1a1d", "c6ccd2"), scars=3, extra=None, veins=None):
+    s = beast(name, seed, H=H, L=L, chest=chest, waist=waist, hips=chest * .77, neck=.13, neck_up=.42, neck_r=neck_r, head=head, snout=head, snout_r=head * .345, leg=leg, foot=foot,
+              coat=coat, face=face, legs=legs, tail=tail, tail_r=(.040, .070, .020), tail_up=(-.6, -.85, -.7, -.4), tail_color=tail_color, eye=.150, iris=iris, eye_at=(.58, .16, -.60), look=(.80, .04, -.62),
+              slant=.40, open_=.48, brow=1.12, fur=fur, face_fur=.24, leg_fur=.28, nose="0f0d0d", cheek=.46, jaw=.66, claw="15120f", claw_size=1.5,
+              ear=(ear, ear * .307, (.32, 1, .16), .70, ears[0], ears[1], dict(edge=ears[2])), detail=108)
+
+    def paint(p, n, color, fur, rng):
         noise = fbm(p, rng, 7)
         color = ticked(color, p, rng, 8, .16)
-        color = mix(color, "1e1d1f", smooth(.15, .85, n[:, 1] + .3 * noise) * .85 * (p[:, 1] > s.H * .8))
-        color = mix(color, "a59b8a", smooth(.05, -.6, n[:, 1] + .2 * noise) * .75 * (p[:, 1] > s.H * .5))
+        color = mix(color, back, smooth(.15, .85, n[:, 1] + .3 * noise) * .85 * (p[:, 1] > s.H * .8))
+        color = mix(color, belly, smooth(.05, -.6, n[:, 1] + .2 * noise) * .75 * (p[:, 1] > s.H * .5))
         q = (p - s.skull) / s.R
-        color = mix(color, "b8ad9b", smooth(-.12, -.40, q[:, 1]) * smooth(.4, 0, q[:, 2]) * .85)
-        color = mix(color, "1b191a", smooth(.32, .10, np.abs(q[:, 0])) * smooth(-.1, .3, q[:, 1]) * smooth(.4, .0, q[:, 2]) * .8)
+        color = mix(color, muzzle, smooth(-.12, -.40, q[:, 1]) * smooth(.4, 0, q[:, 2]) * .85)
+        color = mix(color, mask, smooth(.32, .10, np.abs(q[:, 0])) * smooth(-.1, .3, q[:, 1]) * smooth(.4, .0, q[:, 2]) * .8)
         # Old claw marks: pale, bare lines on the flank.
-        for k in range(3):
+        for k in range(scars):
             line = np.abs(p[:, 1] - (s.H + .06 - k * .035) - .5 * (p[:, 2] - .10)) * (p[:, 0] > 0) + (p[:, 0] <= 0)
             scar = smooth(.008, .002, line) * smooth(.13, .08, np.abs(p[:, 2] - .10))
             color, fur = mix(color, "9a7a6e", scar), fur * (1 - scar)
+        if veins:  # Light that shows through the hide where it is thin.
+            seam = smooth(.10, .02, np.abs(fbm(p, rng, 9))) * smooth(.35, .75, p[:, 1] / s.H) * (p[:, 2] > s.front[2] - .02)
+            color, fur = mix(color, veins, seam * .8), fur * (1 - seam * .7)
+            s.glow[:] = np.maximum(s.glow, seam * .30)
         return color, fur
-    s.dress(1250, ruff(s, 1.15), .150, .030, lift=.42, droop=.35, tint="3a3836", tip="8d8678", spread=.28)
-    s.dress(560, lambda p, n: smooth(s.tail[0][2] + .02, s.tail[1][2] + .03, p[:, 2]), .125, .028, lift=.40, droop=.25, tint="2c2b2b", tip="6f6a60", spread=.25)
-    s.dress(420, lambda p, n: smooth(.3, -.4, n[:, 1]) * (p[:, 1] > s.H * .72) * (np.abs(p[:, 0]) < .12), .070, .024, lift=.25, droop=.6, tint="8b8170", tip="c0b6a3")
+    s.dress(ruff_[0], ruff(s, 1.15), ruff_[1], .030, lift=.42, droop=.35, tint=ruff_[2], tip=ruff_[3], spread=.28, glow=glow)
+    s.dress(560, lambda p, n: smooth(s.tail[0][2] + .02, s.tail[1][2] + .03, p[:, 2]), .125, .028, lift=.40, droop=.25, tint=brush[0], tip=brush[1], spread=.25, glow=glow)
+    s.dress(420, lambda p, n: smooth(.3, -.4, n[:, 1]) * (p[:, 1] > s.H * .72) * (np.abs(p[:, 0]) < .12), .070, .024, lift=.25, droop=.6, tint=throat[0], tip=throat[1])
     # The razors: long, stiff quills in a crest that rises when it is roused.
-    for i in range(30):
-        t = i / 29
+    for i in range(quills):
+        t = i / max(quills - 1, 1)
         x = s.rng.normal(0, .014)
         z = s.front[2] - .02 + t * s.L * .92
         y = s.H + np.interp(t, (0, .2, .6, 1), (s.chest * 1.10, s.chest * 1.06, s.chest * .92, s.chest * .86)) - .012
-        size = (.17 - .09 * abs(t - .22)) * s.rng.uniform(.8, 1.15)
+        size = quill[0] * (1 - .53 * abs(t - .22)) * s.rng.uniform(.8, 1.15)
         d = unit(V(x * 6, 1, .95))
-        s.horn("spine" if t < .52 else "root", [V(x, y, z), V(x, y, z) + d * size * .55, V(x, y, z) + d * size + V(0, -size * .10, size * .16)], .0085, "1a1a1d", "c6ccd2", sides=6, flat=.45)
-    fangs(s, .040, "e8dfc8")
-    return s.name, s.build(coat, s.detail)
+        s.horn("spine" if t < .52 else "root", [V(x, y, z), V(x, y, z) + d * size * .55, V(x, y, z) + d * size + V(0, -size * .10, size * .16)], .0085, quill[1], quill[2], sides=6, flat=.45, glow=glow * .8)
+    if extra:
+        extra(s)
+    fangs(s, .040 * head / .128, "e8dfc8")
+    return s.name, s.build(paint, s.detail)
+
+
+def alpha_wolf(_):
+    """Half as heavy again as its pack, with an old male's silver cape and the marks of every
+    fight that got it there."""
+    return wolf("alpha_wolf", 127, H=.90, L=1.10, chest=.272, waist=.178, neck_r=.158, head=.158, leg=.066, foot=.080, tail=.66, coat="4a4644", face="8d8780", legs="3b3836", tail_color="4b4846",
+                back="141315", belly="8f867a", muzzle="cfc8bd", iris="e8902a", fur=.95, ear=.158, ears=("2a2827", "6d5a50", "141213"), ruff_=(2300, .250, "4a4745", "d8d4cc"), brush=("2a2928", "b4aea5"),
+                throat=("a69d90", "e2dcd0"), quills=38, quill=(.23, "17171a", "dfe4e8"), scars=6)
+
+
+def frost_wolf(_):
+    """Low, thickset and white, with a back of rime that never melts."""
+    def rime(s):
+        for i in range(46):
+            t = s.rng.uniform(0, 1)
+            x = s.rng.normal(0, .042)
+            y = s.H + np.interp(t, (0, .5, 1), (s.chest * 1.0, s.chest * .92, s.chest * .80)) - abs(x) * .75 - .030
+            z = s.front[2] + .01 + t * s.L * .86
+            s.crystal("spine" if t < .52 else "root", V(x, y, z), unit(V(x * 7, 1, .55 + s.rng.uniform(-.2, .3))), s.rng.uniform(.06, .19) * (1.15 - t * .5), s.rng.uniform(.010, .021), "7fb4d6", "eefaff", glow=.18)
+        for side in (1, -1):
+            for k in range(5):
+                s.crystal("neck", s.skull + V(side * s.R * (.92 + .1 * k), -s.R * (.10 + .20 * k), s.R * (.75 + .12 * k)), unit(V(side * .8, -.35, .9)), .075 - .006 * k, .010, "8fc2e0", "f4fcff", glow=.18)
+    return wolf("frost_wolf", 128, H=.72, L=.94, chest=.228, waist=.168, neck_r=.136, head=.136, leg=.058, foot=.082, tail=.52, coat="c9d1d8", face="dfe4e8", legs="b4bfc8", tail_color="d4dbe1",
+                back="8ea0b0", belly="f0f3f5", muzzle="f6f8f9", mask="7d8d9c", iris="7fd0f4", fur=1.05, ear=.112, ears=("aab6c1", "b99a94", "8796a4"), ruff_=(1900, .185, "b9c5cf", "f7fafc"), brush=("b4c0ca", "f4f8fb"),
+                throat=("dfe6eb", "ffffff"), quills=0, scars=0, extra=rime)
+
+
+def umbral_wolf(_):
+    """Long-legged and starved-looking. Its mane goes up like smoke, and light shows
+    through the seams of it."""
+    def horns(s):
+        for side in (1, -1):
+            a = s.skull + V(side * s.R * .42, s.R * .86, s.R * .10)
+            s.horn("head", [a, a + V(side * .035, .085, .060), a + V(side * .030, .135, .165), a + V(side * -.005, .150, .260)], .017, "120d1a", "8f5fe0", sides=8, rings=.05, glow=.5)
+    return wolf("umbral_wolf", 129, H=.86, L=.96, chest=.190, waist=.112, neck_r=.104, head=.130, leg=.044, foot=.066, tail=.74, coat="1f1a27", face="2b2436", legs="15111b", tail_color="17121f",
+                back="0b0910", belly="3a3047", muzzle="4a3d5c", mask="0a080e", iris="c58bff", glow=.18, fur=.50, ear=.185, ears=("18131f", "5a3f7c", "0b090f"), ruff_=(1500, .270, "17121f", "6a4c9e"), brush=("130f1a", "5f4590"),
+                throat=("2a2236", "5a4678"), quills=22, quill=(.24, "0e0b13", "a878f0"), scars=0, extra=horns, veins="9a62f0")
 
 
 def sporeling(_):
@@ -493,7 +542,7 @@ def heath_grouse(_):
     return bird("heath_grouse", 126, .215, .092, .030, .042, .026, .32, .0110, .13, "7a4a2e", "b39a78", "3c2518", "a06a40", "d8c4a0", "3a2412", 0, .0100, .040, hook=.30)
 
 
-ALL = [feral_boar, razor_wolf, sporeling, rock_golemlet, void_wraith, storm_elemental, ember_wasp, mire_ooze,
+ALL = [feral_boar, razor_wolf, alpha_wolf, frost_wolf, umbral_wolf, sporeling, rock_golemlet, void_wraith, storm_elemental, ember_wasp, mire_ooze,
        red_deer, fallow_doe, brown_hare, snow_hare, pond_turtle, crow, heath_grouse]
 
 

@@ -10,10 +10,11 @@ extends RefCounted
 const GROUPS: Dictionary[String, Dictionary] = {
 	"Moving": {
 		&"move_forward": "Forward", &"move_backward": "Back", &"move_left": "Left", &"move_right": "Right",
-		&"sprint": "Sprint", &"jump": "Jump, or swim up"},
+		&"sprint": "Sprint", &"walk": "Walk slowly", &"jump": "Jump, or swim up",
+		&"dodge": "Dodge", &"crouch": "Crouch or stand"},
 	"Hands": {
-		&"primary_action": "Strike, gather, dig, build",
-		&"secondary_action": "Eat, feed, throw, raise ground",
+		&"primary_action": "Strike, gather, dig, build. Hold for a heavy blow",
+		&"secondary_action": "Guard, eat, feed, throw, raise ground",
 		&"interact": "Use what you point at",
 		&"rotate_piece": "Turn a building piece", &"dismantle": "Take down a building piece"},
 	"Companions": {
@@ -29,7 +30,7 @@ const GROUPS: Dictionary[String, Dictionary] = {
 
 ## Actions that are held down. The mouse wheel can't be held.
 const HELD_ACTIONS: Array[StringName] = [
-	&"move_forward", &"move_backward", &"move_left", &"move_right", &"sprint", &"jump", &"primary_action"]
+	&"move_forward", &"move_backward", &"move_left", &"move_right", &"sprint", &"walk", &"jump", &"primary_action", &"secondary_action"]
 ## Actions that also close a screen, so they must leave the mouse free to use it.
 const SCREEN_ACTIONS: Array[StringName] = [&"inventory", &"companions"]
 ## Escape always pauses, so that no change can lock the player out of the menu.

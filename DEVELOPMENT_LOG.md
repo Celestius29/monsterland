@@ -2,6 +2,54 @@
 
 Newest first. The state of every feature is in [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).
 
+## Opening overhaul, parts 1 to 4: the traveller, fighting, fair enemies (2026-12-30)
+
+This brief comes before villages. Its parts are at the top of FEATURE_CHECKLIST.md.
+
+**What the audit found**
+- The traveller was one fixed figure. Every weapon used the same swing, and damage landed at a set time wherever
+  the weapon was. There was no dodge, guard, crouch or slow walk.
+- A level 2 Razor Wolf ran at 7.7 m/s, faster than the player's sprint of 7.5, and noticed anyone within 22 m in any
+  direction. Bites took up to 19 of 100 health, and two wolves could strike at once.
+- Other first-day blows: Golemlet 27, Boar 24, Wraith 26.
+- A bond charm on a healthy common creature worked 12 to 19 times in 100.
+- There was no starter, no person to meet, and every sound was synthesised.
+
+**The traveller**
+- `scripts/people/`: a real body with fingers, a face built from shapes, hair, brows, beards and clothes in ten slots.
+  `Appearance` holds stable ids and colours, and is saved with the player.
+- A creation screen with a turning figure, zoom, seven pages, chance, undo and a name. It is also in the pause menu.
+- `PersonAnimator` blends walking, jogging, sprinting, crouching, falling, landing, swimming and turning by speed and
+  direction. Feet are placed on the ground.
+
+**Fighting**
+- `WeaponStyle` data gives blade, dagger, axe, hammer, staff, bow and fists their own light combinations, heavy blow,
+  running blow and backstep. Bow, daggers and hammers are new.
+- A blow hits what the weapon on screen passes through. `PlayerFighting` sweeps its edge every tick.
+- Dodge roll, guard, parry, stagger, knockback, a short stop on contact, sparks and a camera kick.
+- Creatures wind up, strike and recover in one of twelve ways (`StrikePose`): bite, claw, ram, peck, punch, lash,
+  stamp, pounce, charge, spit, breathe, call. They commit to a direction before the blow lands, so stepping aside
+  works. Four-legged creatures have real mouths with teeth and a tongue.
+
+**Fair enemies**
+- `Senses`: sight ahead, blocked by hills, halved by crouching; hearing that depends on how fast you move;
+  scent close by; noticing that builds up and fades.
+- `MobProfile.aggression`: passive, defensive, territorial, opportunistic, aggressive, apex. Hunts end at a set
+  distance from home. An animal that loses you looks where you were, then goes home and leaves you be.
+- Common wolves only attack the hurt, the fleeing, those who come close, and those out after dark. Everyone else
+  they follow for a while. They growl first and are slower than a sprint.
+- Enemies take turns against the player. The pause between turns shrinks from 1.35 s at level 1 to 0.35 s at 30.
+- Levels rise with distance and by climate. Alpha, Frost and Umbral wolves, Golemlets and Wraiths have a least level.
+
+**Measured** in `test_wolves_leave_time_to_act`: three level 2 wolves against a level 1 player who never moves. After ten
+seconds 35 to 55 of 100 health were left. The worst bite was 15.
+
+**Tests.** `tests/world_suite.gd` holds what world tests share. New `tests/test_fighting.gd`: weapons, defence,
+senses, hunts, wolves by day and night, levels by distance, the creation screen and its save.
+
+**Open.** Frame rate has not been measured since the new bodies. Cloaks do not move by themselves. The new blows use
+sound names that have no recording yet; part 7 adds them.
+
 ## Milestone 3, part 1: elements, evolution, mobs and wildlife (2026-12-30)
 
 **Elements and combat.** Nine elements replace seven. `Stone` is now `Terra`. The advantage table, status effects, passives

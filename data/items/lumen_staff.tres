@@ -11,6 +11,7 @@ description = "Throws bolts of crystal light."
 category = 2
 model = "res://assets/models/items/lumen_staff.glb"
 max_stack = 1
+style = &"staff"
 ability = ExtResource("ab")
 damage = 16.0
 cooldown = 0.75

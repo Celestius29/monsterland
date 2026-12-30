@@ -9,10 +9,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from creature_catalogue import (ABILITIES, ELEMENTS, FAMILIES, HABITATS, MATERIALS, MOBS, ORDER, OTHERS, PASSIVES, REWARDS, ROLES, STAGES, STATUSES, WILDS)
+from creature_catalogue import (ABILITIES, DANGER, ELEMENTS, FAMILIES, HABITATS, MATERIALS, MOBS, MOTIONS, ORDER, OTHERS, PASSIVES, RECOVERIES, REWARDS, ROLES, STAGES, STATUSES, WILDS)
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = "strike projectile burst mend dash cone volley ward zone".split()
+MOVES = "bite claw ram peck punch lash stamp pounce charge spit breathe call".split()
 HOURS = ["any", "day", "night"]
 
 
@@ -74,7 +75,7 @@ def main():
     for id, (title, element, kind, power, cooldown, reach, radius, wind_up, chance, extra, text) in ABILITIES.items():
         extra = {{"speed": "projectile_speed"}.get(k, k): float(v) if k != "count" else v for k, v in extra.items()}
         Tres("AbilityDefinition", "combat/ability_definition").save(f"data/abilities/{id}.tres", id=name(id), display_name=title, description=text, element=ORDER.index(element),
-             kind=KINDS.index(kind), power=float(power), cooldown=float(cooldown), reach=float(reach), radius=float(radius or 3.5), wind_up=wind_up, status_chance=float(chance), **extra)
+             kind=KINDS.index(kind), motion=MOVES.index(MOTIONS.get(id, MOTIONS[kind])), recovery=float(RECOVERIES.get(id, RECOVERIES[kind])), power=float(power), cooldown=float(cooldown), reach=float(reach), radius=float(radius or 3.5), wind_up=wind_up, status_chance=float(chance), **extra)
 
     written = set()
 
@@ -84,7 +85,7 @@ def main():
         routes = [t.sub("creatures/evolution_path", **p) for p in paths]
         table = [t.sub("creatures/loot_entry", item=name(i), chance=float(c), least=a, most=b) for i, c, a, b in loot]
         radius, height = form["size"]
-        more = {} if profile is None else {"mob": t.sub("creatures/mob_profile", **{k: v if isinstance(v, (int, bool)) and k not in ("sight", "patience") else float(v) for k, v in profile.items()})}
+        more = {} if profile is None else {"mob": t.sub("creatures/mob_profile", **{k: name(v) if isinstance(v, str) else float(v) if k in ("sight", "patience", "view", "hearing", "pursuit") else v for k, v in profile.items()})}
         t.save(f"data/creatures/{form['id']}.tres", id=name(form["id"]), display_name=form["name"], description=form["text"], element=ORDER.index(element),
                temperament=mood, stage=stage, rarity=rarity, is_regular=regular, lineage=name(lineage), is_nocturnal=night, model=f"res://assets/models/creatures/{form['id']}.glb",
                collision_radius=float(radius), collision_height=float(height), hovers=form.get("hovers", False), voice=voice, voice_pitch=round(pitch, 2),
@@ -134,8 +135,9 @@ def main():
         path = ROOT / f"data/biomes/{biome}.tres"
         text = path.read_text(encoding="utf-8")
         table = lambda d: "Dictionary[StringName, float]({\n%s\n})" % ",\n".join(f'&"{k}": {float(v)}' for k, v in d.items() if k in written)
+        text = re.sub(r"\ndanger = [\d.]+", "", text)
         text = re.sub(r"\n(shore_)?(creatures|mobs) = Dictionary\[StringName, float\]\(\{.*?\}\)", "", text, flags=re.S).rstrip("\n")
-        path.write_text(f"{text}\ncreatures = {table(land)}\nshore_creatures = {table(shore)}\nmobs = {table(wilds)}\nshore_mobs = {table(banks)}\n", encoding="utf-8", newline="\n")
+        path.write_text(f"{text}\ndanger = {float(DANGER[biome])}\ncreatures = {table(land)}\nshore_creatures = {table(shore)}\nmobs = {table(wilds)}\nshore_mobs = {table(banks)}\n", encoding="utf-8", newline="\n")
     missing = [f["id"] for fam in FAMILIES for f in fam["forms"] if f["id"] not in built]
     print(len(written), "creatures written,", len(missing), "still need a model:", " ".join(missing))
 

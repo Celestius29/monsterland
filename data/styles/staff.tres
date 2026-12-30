@@ -1,0 +1,91 @@
+[gd_resource type="Resource" script_class="WeaponStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_style.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/attack_move.gd" id="2"]
+
+[sub_resource type="Resource" id="1"]
+script = ExtResource("2")
+clip = &"Spell_Simple_Shoot"
+from = 0
+hit_from = 0.06
+hit_to = 0.2
+to = 0.48
+wind_up = 0.2
+strike = 0.1
+recovery = 0.34
+step = 0
+swing_pitch = 1.1
+
+[sub_resource type="Resource" id="2"]
+script = ExtResource("2")
+clip = &"Punch_Cross"
+from = 0.1
+hit_from = 0.17
+hit_to = 0.27
+to = 0.55
+wind_up = 0.2
+strike = 0.1
+recovery = 0.34
+step = 0
+swing_pitch = 1
+
+[sub_resource type="Resource" id="3"]
+script = ExtResource("2")
+clip = &"Sword_Attack"
+from = 0.1
+hit_from = 0.39
+hit_to = 0.5
+to = 0.78
+wind_up = 0.62
+strike = 0.12
+recovery = 0.48
+power = 2
+stamina = 2.2
+push = 6
+stagger = 0.8
+step = 0
+swing_pitch = 0.8
+
+[sub_resource type="Resource" id="4"]
+script = ExtResource("2")
+clip = &"Sword_Dash"
+from = 0.12
+hit_from = 0.27
+hit_to = 0.42
+to = 1.05
+wind_up = 0.22
+strike = 0.14
+recovery = 0.5
+power = 1
+stamina = 1.2
+push = 8
+stagger = 0.7
+step = 1.6
+swing_pitch = 0.9
+
+[sub_resource type="Resource" id="5"]
+script = ExtResource("2")
+clip = &"Spell_Simple_Shoot"
+from = 0
+hit_from = 0.06
+hit_to = 0.2
+to = 0.48
+wind_up = 0.16
+strike = 0.1
+recovery = 0.32
+step = -1.3
+swing_pitch = 1.1
+
+[resource]
+script = ExtResource("1")
+id = &"staff"
+display_name = "Staff"
+kind = 1
+combo = Array[ExtResource("2")]([SubResource("1"), SubResource("2")])
+heavy = SubResource("3")
+dash = SubResource("4")
+retreat = SubResource("5")
+block_share = 0.5
+parry_window = 0
+block_cost = 0.9
+bare_length = 0.12

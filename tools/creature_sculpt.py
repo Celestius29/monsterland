@@ -87,6 +87,7 @@ class Sculpt:
         self.name, self.rng, self.material, self.edge = name, np.random.default_rng(seed), "skin", .9
         self.bones, self.parts, self.cuts, self.hard, self.eyes = [], [], [], [], []
         self.fine, self.dressings, self.growths = [], [], []
+        self.lips = None
 
     # --- Shape ---
 
@@ -192,6 +193,90 @@ class Sculpt:
             line.append(ray[inside[-1]] if len(inside) else p)
         for a, b in zip(line, line[1:]):
             self.cut(a, b, r, r, color, melt, mirror=True)
+        return np.array(line)
+
+    def mouth(self, line, depth, fangs=1.0):
+        """Lets the jaw part from the skull along `line`, which runs from under the nose to
+        the left corner. Inside are a palate, a floor, a tongue and teeth. A fang is
+        `fangs` thirds of `depth` long; below a half all teeth are blunt."""
+        line = np.array(line, float)
+        line[:, 2] = np.maximum.accumulate(line[:, 2]) + np.arange(len(line)) * 1e-6  # Interpolated along Z below.
+        self.lips = line
+        t = np.linspace(0, 1, 16) ** 1.4
+        at = lambda k: np.stack([np.interp(k, np.linspace(0, 1, len(line)), line[:, i]) for i in range(3)], -1)
+        edge, u = at(t), np.linspace(-1, 1, 11)
+        k = (np.arange(15)[:, None] * 11 + np.arange(10)[None]).reshape(-1)
+        faces = np.concatenate([np.stack([k, k + 1, k + 11], 1), np.stack([k + 1, k + 12, k + 11], 1)])
+        hollow = np.sin(np.clip(t * 1.25, 0, 1) * np.pi * .5) * (1 - .55 * t ** 3)
+        for up in (1, -1):
+            pos = np.stack([edge[:, :1] * u, edge[:, 1:2] + up * depth * (.62 if up > 0 else .50) * hollow[:, None] * (1 - u ** 2) ** .6,
+                            np.repeat(edge[:, 2:3], 11, 1)], -1)
+            nor = unit(np.cross(np.gradient(pos, axis=1), np.gradient(pos, axis=0)))
+            nor *= -up * np.sign(nor[..., 1:2] + 1e-9)
+            tone = rgb("8a4543") + (rgb("260c0d") - rgb("8a4543")) * smooth(.45, 1, t)[:, None, None]
+            tone = np.broadcast_to(tone, pos.shape) * (.62 + .38 * (1 - np.abs(u)[None, :, None] ** 3))
+            weights = None
+            if up < 0:
+                loose = np.repeat(smooth(0, .35, (line[-1, 2] - edge[:, 2]) / (line[-1, 2] - line[0, 2])), 11)
+                weights = {"jaw": loose, "head": 1 - loose}
+            self._add_hard("head", "skin", pos.reshape(-1, 3), nor.reshape(-1, 3), faces, tone.reshape(-1, 3), alpha=0.0, weights=weights,
+                           ao=np.repeat(1 - .6 * t, 11))
+        back, front = at(.86) * V(0, 1, 1), at(.16) * V(0, 1, 1)
+        low = V(0, -depth * .20, 0)
+        self.horn("jaw", [back + low, (back + front) / 2 + low * .4, front + low * .7], np.interp(.5, t, edge[:, 0]) * .72, "8f4246", "a85a58", "skin", flat=.32, blunt=.45)
+        self.hard[-1]["alpha"] = 0.0  # No fur on a tongue.
+        for up in (1, -1):
+            for i, k in enumerate((.045, .09, .17, .30, .40, .50, .60, .69)):
+                root = at(k + (.0 if up > 0 else .022)) * V(.84, 1, 1) + V(0, up * depth * .06, depth * .05)
+                fang = i == 2 and fangs >= .5
+                tall = depth * (.40 if fang else (.13, .13, .13, .17, .20, .22, .20, .16)[i]) * (fangs if fang else min(fangs, 1) ** .5)
+                wide = tall * .30 if fang else depth * (.065 if i < 2 else .085)
+                lean = V(-root[0] * .06, 0, tall * (.22 if fang else 0))
+                self.horn("head" if up > 0 else "jaw", [root, root - V(0, up * tall * .55, 0) + lean * .3, root - V(0, up * tall, 0) + lean], wide,
+                          "cfc3a4", "e9e2cd", mirror=False, sides=6, blunt=.15 if fangs >= .5 else .7)
+                self.horn("head" if up > 0 else "jaw", [p * V(-1, 1, 1) for p in (root, root - V(0, up * tall * .55, 0) + lean * .3, root - V(0, up * tall, 0) + lean)], wide,
+                          "cfc3a4", "e9e2cd", mirror=False, sides=6, blunt=.15 if fangs >= .5 else .7)
+
+    def _part_lips(self, faces, weight, names, *layers):
+        """Cuts the skin along the lips. What is below follows the jaw, what is above the
+        skull, and at the corners both still hold together."""
+        head, jaw = names.index("head"), names.index("jaw")
+        line, pos = self.lips, layers[0]
+        z0, z1 = line[0, 2], line[-1, 2]
+        above = pos[:, 1] - np.interp(pos[:, 2], line[:, 2], line[:, 1])
+        ours = (pos[:, 2] < z1) & (weight[:, head] + weight[:, jaw] > .4)
+        high = above > 0
+        split = ours[faces].all(1) & (high[faces].any(1) & ~high[faces].all(1))
+        kept, new = [faces[~split]], []
+        made, count = {}, len(pos)
+
+        def between(a, b, top):
+            """The point where the edge from a to b meets the lips, one for each side."""
+            nonlocal count
+            key = (min(a, b), max(a, b), top)
+            if key not in made:
+                made[key] = count; count += 1
+                new.append((a, b, above[a] / (above[a] - above[b]), top))
+            return made[key]
+        extra = []
+        for tri in faces[split]:
+            alone = [i for i in range(3) if (high[tri] == high[tri[i]]).sum() == 1][0]
+            a, b, c = tri[alone], tri[(alone + 1) % 3], tri[(alone + 2) % 3]
+            top = bool(high[a])
+            ab, ac = between(a, b, top), between(a, c, top)
+            ab2, ac2 = between(a, b, not top), between(a, c, not top)
+            extra += [(a, ab, ac), (ab2, b, c), (ab2, c, ac2)]
+        kept.append(np.array(extra, int).reshape(-1, 3))
+        a, b, t, top = (np.array(v) for v in zip(*new))
+        mix_ = lambda v: np.concatenate([v, v[a] + (v[b] - v[a]) * (t[:, None] if v.ndim > 1 else t)])
+        weight, layers = mix_(weight), [mix_(v) for v in layers]
+        high, ours = np.concatenate([high, top]), np.concatenate([ours, np.ones(len(a), bool)])
+        loose = smooth(0, .35, (z1 - layers[0][:, 2]) / (z1 - z0)) * ours
+        both = weight[:, head] + weight[:, jaw]
+        share = np.where(high, weight[:, jaw] * (1 - loose), np.maximum(weight[:, jaw], both * loose))
+        weight[:, head] = np.where(ours, both - share, weight[:, head])
+        weight[:, jaw] = np.where(ours, share, weight[:, jaw])
+        return (np.concatenate(kept), weight, *layers)
 
     def _prepare(self):
         self._part_table, self._cut_table = self._table(self.parts), self._table(self.cuts, 0)
@@ -478,6 +563,8 @@ class Sculpt:
         if carve:
             pos = pos + normal * carve(pos)[:, None]
             normal = face_normals(pos, faces, normal)
+        if self.lips is not None:
+            faces, weight, pos, normal, color, fur, comb, glow, ao = self._part_lips(faces, weight, names, pos, normal, color, fur, comb, glow, ao)
         for d in self.dressings:
             self._dress(d, pos, normal, comb, color, faces, weight)
         split = [("skin", faces)]

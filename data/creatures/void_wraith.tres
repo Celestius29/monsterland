@@ -35,8 +35,12 @@ most = 1
 script = ExtResource("6")
 kind = 1
 tactic = 5
-sight = 20.0
-patience = 20.0
+aggression = 4
+sight = 17.0
+patience = 17.0
+view = 180.0
+pursuit = 30.0
+least_level = 4
 fears_light = true
 
 [resource]
@@ -57,9 +61,9 @@ collision_height = 1.9
 hovers = true
 voice = 3
 voice_pitch = 0.55
-health = 58
-attack = 18
-defence = 9
+health = 50
+attack = 11
+defence = 8
 move_speed = 5.6
 evolutions = Array[ExtResource("7")]([])
 bond_difficulty = 1.0

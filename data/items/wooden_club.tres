@@ -10,6 +10,7 @@ description = "Better than nothing."
 category = 2
 model = "res://assets/models/items/wooden_club.glb"
 max_stack = 1
+style = &"heavy"
 damage = 13.0
 reach = 2.7
 cooldown = 0.6

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stone_hammer"
+display_name = "Stone Hammer"
+description = "Slow. Nothing it meets asks for a second."
+category = 2
+model = "res://assets/models/items/stone_hammer.glb"
+max_stack = 1
+rarity = 0
+value = 16
+style = &"heavy"
+damage = 21.0
+stamina_cost = 12.0
+ingredients = Dictionary[StringName, int]({&"wood": 3, &"stone": 6, &"fibre": 3})
+station = &"workbench"

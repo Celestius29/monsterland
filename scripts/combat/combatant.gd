@@ -6,12 +6,20 @@ extends Node
 signal hit_taken(amount: float, hit: Hit)
 signal died(killer: Combatant)
 signal afflicted(status: StatusDefinition)
-## It rushes this far, in one go.
-signal rushed(path: Vector3)
+## It rushes this far, in one go, and hurts whoever it runs into.
+signal rushed(path: Vector3, ability: AbilityDefinition)
+## A raised guard took this much of a blow, or turned it aside completely.
+signal guarded(hit: Hit, prevented: float, is_parry: bool)
+## A blow missed because its target was quick enough.
+signal evaded(hit: Hit)
+## Knocked off balance for this long.
+signal staggered(seconds: float)
 
 enum Team { WILD, PLAYER, HOSTILE }
 
 const GROUP: StringName = &"combatants"
+## A guard covers this much to either side.
+const GUARD_ANGLE: float = deg_to_rad(80.0)
 
 var body: CharacterBody3D
 var vitals := Vitals.new()
@@ -28,11 +36,28 @@ var is_night: bool = false
 var aim_height: float = 1.0
 var radius: float = 0.4
 
+## Set by whoever controls the body. Blows pass through while it dodges.
+var is_evading: bool = false
+## Share of a blow a raised guard keeps out, from the direction it faces.
+var guard_share: float = 0.0
+var guard_facing: Vector3 = Vector3.FORWARD
+var is_parrying: bool = false
+## How much it takes to knock it off balance. Zero never staggers.
+var toughness: float = 0.0
+## Seconds in which nothing else hurts, after a blow has.
+var grace: float = 0.0
+
 ## Damage that a ward still soaks up.
 var ward: float = 0.0
 
 var _ward_left: float = 0.0
+var _clock: float = 0.0
+## When each attack now aimed at this one will be over.
+var _attack_ends: PackedFloat64Array = []
 var _last_source: Combatant
+var _imbalance: float = 0.0
+var _steady_left: float = 0.0
+var _grace_left: float = 0.0
 
 
 static func create(for_body: CharacterBody3D) -> Combatant:
@@ -68,16 +93,53 @@ func get_aim_point() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	_clock += delta
 	if is_alive():
 		statuses.update(delta, vitals)
+	_imbalance = maxf(_imbalance - delta * 0.28, 0.0)
+	_steady_left -= delta
+	_grace_left -= delta
 	_ward_left -= delta
 	if _ward_left <= 0.0:
 		ward = 0.0
 
 
+## Enemies take turns. An attack may start only while fewer than `limit` others are under
+## way, and it holds its place for `seconds`.
+func claim_attack(limit: int, seconds: float) -> bool:
+	for i in range(_attack_ends.size() - 1, -1, -1):
+		if _attack_ends[i] <= _clock:
+			_attack_ends.remove_at(i)
+	if _attack_ends.size() >= limit:
+		return false
+	_attack_ends.append(_clock + seconds)
+	return true
+
+
 func raise_ward(amount: float, seconds: float) -> void:
 	ward = maxf(ward, amount)
 	_ward_left = seconds
+
+
+## Wears down its balance. Once that is gone it staggers, and then stands firm a while,
+## so that nobody can be kept helpless.
+func shake_balance(amount: float) -> void:
+	if toughness <= 0.0 or _steady_left > 0.0 or amount <= 0.0:
+		return
+	_imbalance += amount
+	if _imbalance >= toughness:
+		_imbalance = 0.0
+		_steady_left = 3.2
+		staggered.emit(0.85)
+
+
+func is_guarding_against(source: Combatant) -> bool:
+	if guard_share <= 0.0:
+		return false
+	if not source:
+		return true
+	var toward := (source.body.global_position - body.global_position) * Vector3(1, 0, 1)
+	return toward.length() < 0.2 or guard_facing.angle_to(toward.normalized()) < GUARD_ANGLE
 
 
 func get_effective_attack() -> float:
@@ -98,15 +160,30 @@ func take_hit(hit: Hit) -> float:
 	if not is_alive():
 		return 0.0
 	var source := hit.source if is_instance_valid(hit.source) else null
+	if is_evading:
+		evaded.emit(hit)
+		return 0.0
+	if _grace_left > 0.0:
+		return 0.0
 	var source_attack := source.get_effective_attack() if source else 10.0
 	var amount := CombatRules.damage(hit.power, source_attack, get_effective_defence(), hit.element, element)
+	if is_guarding_against(source):
+		var prevented := amount * (1.0 if is_parrying else guard_share * (1.0 if hit.is_close else 0.7))
+		amount -= prevented
+		guarded.emit(hit, prevented, is_parrying)
+		if amount < 0.5:
+			return 0.0
+		hit.push *= 0.3
+		hit.status_chance *= 0.4
 	var soaked := minf(amount, ward)
 	ward -= soaked
 	amount -= soaked
 	_last_source = source
+	_grace_left = grace
 	var dealt := minf(amount, vitals.health)
 	# Listeners hear about the blow before a death it may cause.
 	hit_taken.emit(dealt, hit)
+	shake_balance(hit.stagger)
 	_afflict(hit, source)
 	vitals.damage(amount)
 	if source and source.is_alive():

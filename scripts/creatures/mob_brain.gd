@@ -9,7 +9,9 @@ const PACK_FRONT: int = 2
 const WARNING_SECONDS: float = 1.5
 const LINGER_SECONDS: float = 1.4
 const LIGHT_REACH: float = 9.0
-const LEAVE_RANGE: float = 46.0
+## A pack that sees no opening loses interest after this long.
+const TRAIL_SECONDS: float = 16.0
+const WEAK_SHARE: float = 0.55
 
 var profile: MobProfile
 ## Everyone it lives with, itself included. Shared by all of them.
@@ -21,11 +23,16 @@ var _countdown: float = 0.0
 var _is_warning: bool = false
 var _linger: float = 0.0
 var _until_trail: float = 1.0
+var _trailing: float = 0.0
 
 
 func start() -> void:
 	profile = creature.state.get_definition().mob
 	home = creature.global_position
+	senses = Senses.new(creature)
+	senses.sight = profile.sight
+	senses.view = deg_to_rad(profile.view)
+	senses.hearing = profile.hearing
 	creature.set_team(Combatant.Team.WILD)
 	_rest()
 	if profile.tactic == MobProfile.Tactic.AMBUSH:
@@ -38,13 +45,28 @@ func think() -> void:
 	if mode == Mode.FIGHT:
 		_reconsider()
 		return
+	if mode == Mode.SEARCH:
+		var quarry := _find_intruder()
+		if quarry:
+			senses.observe(quarry, THINK_INTERVAL, true)
+			if senses.unnoticed < 0.1 and quarry.body.global_position.distance_to(home) < profile.pursuit:
+				_rouse(quarry)
+				return
+		if creature.global_position.distance_to(home) > profile.pursuit:
+			_give_up()
+		return
 	if profile.kind == MobProfile.Kind.WILDLIFE:
 		var hunter := _find_hunter()
 		if hunter:
 			_scatter(hunter.global_position)
 			return
 	var intruder := _find_intruder()
-	if not intruder:
+	if intruder and is_hidden:
+		# Whatever has no body needs no eyes.
+		senses.alert(intruder.body.global_position)
+	elif intruder:
+		senses.observe(intruder, THINK_INTERVAL)
+	if not intruder or not senses.is_aware:
 		_is_warning = false
 		_linger = 0.0
 		if profile.tactic == MobProfile.Tactic.PACK and mode == Mode.REST and randf() < 0.04:
@@ -110,13 +132,7 @@ func _mind(intruder: Combatant, distance: float) -> void:
 		MobProfile.Tactic.CHARGE:
 			_warn_off(intruder, distance)
 		MobProfile.Tactic.PACK:
-			if distance < profile.patience and (_count_group() > 1 or distance < 6.0):
-				_rouse(intruder)
-			elif _count_group() > 1:
-				# Follows at the edge of sight.
-				mode = Mode.WANDER
-				_mode_time_left = 2.0
-				_destination = intruder.body.global_position + _get_place_around(intruder, profile.patience * 0.9)
+			_stalk(intruder, distance)
 		MobProfile.Tactic.STARTLE:
 			if distance < profile.patience and _is_running(intruder):
 				_lash_out(intruder)
@@ -132,6 +148,37 @@ func _mind(intruder: Combatant, distance: float) -> void:
 				_rouse(intruder)
 
 
+## Hunters bare their teeth before they come. Until they see an opening, they only follow
+## at a distance, and in the end they lose interest.
+func _stalk(intruder: Combatant, distance: float) -> void:
+	if _truce_left > 0.0 and distance > profile.patience * 0.4:
+		return
+	if _count_group() < 2 and profile.aggression != MobProfile.Aggression.APEX and distance > 4.0:
+		# Alone it would rather not.
+		if distance < profile.patience * 0.7:
+			_flee_from(intruder.body.global_position)
+		return
+	var is_opening := profile.aggression >= MobProfile.Aggression.AGGRESSIVE or _is_easy_prey(intruder, distance)
+	if distance < profile.patience and is_opening:
+		_warn_off(intruder, minf(distance, profile.patience * 0.99))
+		return
+	_is_warning = false
+	_trailing += THINK_INTERVAL
+	if _trailing > TRAIL_SECONDS:
+		_trailing = 0.0
+		for member: MobBrain in _get_group():
+			member._go_home()
+		return
+	mode = Mode.WANDER
+	_mode_time_left = 2.0
+	_destination = intruder.body.global_position + _get_place_before(intruder, profile.patience * (0.8 if is_opening else 1.1))
+
+
+func _is_easy_prey(who: Combatant, distance: float) -> bool:
+	return (who.vitals.get_health_share() < WEAK_SHARE or creature.combatant.is_night
+			or distance < profile.patience * 0.45 or _is_running(who) and distance < profile.patience * 0.8)
+
+
 ## A charging animal says so first. Whoever steps back is left alone.
 func _warn_off(intruder: Combatant, distance: float) -> void:
 	if distance > profile.patience * 1.25:
@@ -141,15 +188,17 @@ func _warn_off(intruder: Combatant, distance: float) -> void:
 		_countdown = WARNING_SECONDS
 		_rest(false)
 		_mode_time_left = WARNING_SECONDS + 0.5
-		creature.spend_time(BodyAnimator.Pose.SHAKE, WARNING_SECONDS)
-		creature.call_out(-2.0)
+		creature.spend_time(BodyAnimator.Pose.CALL if profile.tactic == MobProfile.Tactic.PACK else BodyAnimator.Pose.SHAKE, WARNING_SECONDS)
+		creature.call_out(2.0 if profile.aggression == MobProfile.Aggression.APEX else -2.0)
+		creature.show_mark("!", Color(1.0, 0.86, 0.45))
 	elif _is_warning and _countdown <= 0.0:
 		_rouse(intruder)
 
 
 func _find_intruder() -> Combatant:
 	var nearest: Combatant = null
-	var best := profile.sight
+	# Steps may carry further than it sees.
+	var best := maxf(profile.sight, Senses.RUN_NOISE * profile.hearing) * (Senses.HUNT_SHARE if mode == Mode.SEARCH else 1.0)
 	for node: Node in creature.get_tree().get_nodes_in_group(Combatant.GROUP):
 		var other := node as Combatant
 		if other.team != Combatant.Team.PLAYER or not other.is_alive():
@@ -202,9 +251,13 @@ func _rouse(enemy: Combatant) -> void:
 
 
 func _reconsider() -> void:
-	var is_lost := not target or creature.global_position.distance_to(target.body.global_position) > profile.sight * 2.0 + 6.0
-	if is_lost or creature.global_position.distance_to(home) > LEAVE_RANGE or _is_shut_out():
+	if target:
+		senses.observe(target, THINK_INTERVAL, true)
+	if not target or creature.global_position.distance_to(home) > profile.pursuit or _is_shut_out():
 		_give_up()
+	elif senses.unnoticed > LOSE_SECONDS and _get_group().all(func(member: MobBrain) -> bool: return member.senses.unnoticed > LOSE_SECONDS):
+		_search()
+		creature.set_team(Combatant.Team.WILD)
 	elif creature.combatant.vitals.get_health_share() < profile.retreat_share:
 		if profile.tactic == MobProfile.Tactic.PACK:
 			creature.call_out(0.0)
@@ -220,8 +273,8 @@ func _reconsider() -> void:
 
 func _give_up() -> void:
 	target = null
+	_trailing = 0.0
 	_go_home()
-	creature.focus_point = Vector3.INF
 	creature.set_team(Combatant.Team.WILD)
 	if profile.tactic == MobProfile.Tactic.AMBUSH:
 		_hide(true)
@@ -244,6 +297,13 @@ func _get_place_around(someone: Combatant, distance: float) -> Vector3:
 	var index := maxi(group.find(self), 0)
 	var from := home - someone.body.global_position
 	var angle := atan2(from.x, from.z) + TAU * index / maxf(group.size(), 1.0) + Time.get_ticks_msec() * 0.0002
+	return Vector3(sin(angle), 0.0, cos(angle)) * distance
+
+
+## A place in a loose line on the side it came from, so that it never crosses close by.
+func _get_place_before(someone: Combatant, distance: float) -> Vector3:
+	var from := creature.global_position - someone.body.global_position
+	var angle := atan2(from.x, from.z) + (maxi(group.find(self), 0) - (group.size() - 1) * 0.5) * 0.22 + sin(Time.get_ticks_msec() * 0.0003) * 0.35
 	return Vector3(sin(angle), 0.0, cos(angle)) * distance
 
 
@@ -316,6 +376,7 @@ func _appear_near(enemy: Combatant, direction: Vector3, distance: float) -> void
 		creature.global_position = Vector3(at.x, ground + 0.4, at.z)
 		creature.reset_physics_interpolation()
 	home = creature.global_position
+	senses.alert(enemy.body.global_position)
 	_hide(false)
 
 

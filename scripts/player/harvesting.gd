@@ -7,13 +7,16 @@ signal progress_changed(share: float)
 const DIG_RADIUS: float = 1.15
 const RAISE_RADIUS: float = 0.95
 const RAISE_COST: int = 2
-const BEAT: float = 0.42
+## Seconds from one blow to the next, and into each until the tool bites.
+const BEAT: float = 0.62
+const CONTACT: float = 0.29
 
 var context: GameContext
 
 var _work_key: String = ""
 var _work_done: float = 0.0
-var _beat_left: float = 0.0
+var _beat_time: float = BEAT
+var _has_struck: bool = true
 
 
 ## Empty if the item can harvest the prop, otherwise the reason.
@@ -30,7 +33,28 @@ static func get_work_speed(tool: StringName, item: ItemDefinition) -> float:
 	return item.work_speed if item and not tool.is_empty() and item.tool == tool else 1.0
 
 
-## Works for one tick. Returns true on each strike, so the body can swing.
+## How the body swings at this, once per beat.
+func make_action(target: TargetFinder.Target, item: ItemDefinition) -> PersonAction:
+	var action := PersonAction.new()
+	var tool := item.tool if item else &""
+	var prop := target.get_prop()
+	if tool.is_empty():
+		var is_soft := prop != null and prop.definition.preferred_tool.is_empty()
+		action.clip = &"PickUp_Table" if is_soft else &"Punch_Cross"
+		action.beats = [Vector2(0.0, 0.05), Vector2(CONTACT, 0.42), Vector2(BEAT, 0.80)] if is_soft \
+				else [Vector2(0.0, 0.05), Vector2(CONTACT, 0.24), Vector2(BEAT, 0.75)]
+	elif tool == &"axe" and prop:
+		action.clip = &"TreeChopping"
+		action.beats = [Vector2(0.0, 0.62), Vector2(0.20, 1.02), Vector2(CONTACT, 1.12), Vector2(BEAT, 1.55)]
+	else:
+		action.clip = &"Sword_Attack"
+		action.beats = [Vector2(0.0, 0.12), Vector2(0.20, 0.36), Vector2(CONTACT, 0.47), Vector2(0.38, 0.52), Vector2(BEAT, 0.88)]
+	action.fade_in = 0.10
+	return action
+
+
+## Works for one tick. Returns true at the start of each blow, so the body can swing. The
+## work itself is done when the tool lands.
 func work(target: TargetFinder.Target, item: ItemDefinition, delta: float) -> bool:
 	var prop := target.get_prop()
 	var needed: float
@@ -55,13 +79,17 @@ func work(target: TargetFinder.Target, item: ItemDefinition, delta: float) -> bo
 	if key != _work_key:
 		stop()
 		_work_key = key
-	_work_done += speed * delta
-	progress_changed.emit(clampf(_work_done / needed, 0.0, 1.0))
-	_beat_left -= delta
-	var is_strike := _beat_left <= 0.0
+	_beat_time += delta
+	var is_strike := _beat_time >= BEAT and _has_struck
 	if is_strike:
-		_beat_left = BEAT
-		_show_strike(target, prop, material)
+		_beat_time = 0.0
+		_has_struck = false
+	if _has_struck or _beat_time < CONTACT:
+		return is_strike
+	_has_struck = true
+	_work_done += speed * BEAT
+	progress_changed.emit(clampf(_work_done / needed, 0.0, 1.0))
+	_show_strike(target, prop, material)
 	if _work_done >= needed:
 		stop()
 		if prop:
@@ -76,6 +104,8 @@ func stop() -> void:
 		return
 	_work_key = ""
 	_work_done = 0.0
+	_beat_time = BEAT
+	_has_struck = true
 	progress_changed.emit(0.0)
 
 

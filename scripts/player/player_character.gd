@@ -9,6 +9,8 @@ signal downed
 signal respawned
 
 const SPRINT_COST: float = 9.0
+## After being hurt, nothing else hurts for this long.
+const GRACE_SECONDS: float = 0.45
 const STARTING_ITEMS: Dictionary[StringName, int] = {&"wooden_club": 1, &"sunberry": 3, &"bond_charm": 2}
 
 var context: GameContext
@@ -17,6 +19,8 @@ var combatant: Combatant
 var inventory := Inventory.new()
 var progress := PlayerProgress.new()
 var actions: PlayerActions
+var fighting: PlayerFighting
+var appearance := FacePresets.make_default()
 var hand_view := HandView.new()
 ## Where the player first woke. The land gets wilder away from here.
 var start_position: Vector2
@@ -24,7 +28,6 @@ var respawn_position: Vector3
 var selected: int = 0
 
 var _held: ItemDefinition
-var _step_distance: float = 0.0
 var _comfort_check_left: float = 0.0
 var _was_swimming: bool = false
 
@@ -48,8 +51,13 @@ func setup(new_context: GameContext, new_controller: PlayerController) -> void:
 	inventory.changed.connect(_update_held_item)
 	_setup_hand_view()
 	actions = PlayerActions.new()
+	fighting = PlayerFighting.new()
 	actions.setup(context, self)
+	fighting.setup(context, self)
 	add_child(actions)
+	add_child(fighting)
+	combatant.grace = GRACE_SECONDS
+	controller.model.stepped.connect(_on_stepped)
 	_update_held_item()
 
 
@@ -67,7 +75,8 @@ func _physics_process(delta: float) -> void:
 		controller.is_sprint_allowed = false
 	elif vitals.stamina > 25.0:
 		controller.is_sprint_allowed = true
-	_make_footsteps(delta)
+	hand_view.is_guarding = fighting.is_guarding
+	_watch_water()
 
 
 func get_selected_item() -> ItemDefinition:
@@ -101,7 +110,16 @@ func apply_level(should_restore: bool = false) -> void:
 		combatant.vitals.restore()
 
 
+## Changes how the player looks.
+func wear(look: Appearance) -> void:
+	appearance = look
+	controller.model.show_person(look)
+	controller.camera_controller.eye_height = clampf(controller.model.body.get_eye_height(), 1.45, 1.75)
+
+
 func respawn() -> void:
+	fighting.cancel()
+	controller.model.animator.pose.is_asleep = false
 	controller.teleport(respawn_position)
 	combatant.vitals.restore()
 	combatant.statuses.clear()
@@ -114,11 +132,12 @@ func to_data() -> Dictionary:
 		"position": controller.global_position, "yaw": controller.camera_controller.yaw,
 		"health_share": combatant.vitals.get_health_share(), "respawn": respawn_position,
 		"start": start_position, "selected": selected,
-		"inventory": inventory.to_data(), "progress": progress.to_data()}
+		"inventory": inventory.to_data(), "progress": progress.to_data(), "appearance": appearance.to_data()}
 
 
 func load_data(data: Dictionary) -> void:
 	progress.load_data(data["progress"])
+	wear(Appearance.from_data(data.get("appearance", {})))
 	apply_level()
 	combatant.vitals.health = maxf(data["health_share"], 0.2) * combatant.vitals.max_health
 	start_position = data["start"]
@@ -134,7 +153,9 @@ func _update_held_item() -> void:
 	var item := get_selected_item()
 	if item != _held:
 		_held = item
-		controller.model.held_item.show_item(item)
+		if fighting and fighting.is_busy():
+			fighting.cancel()
+		controller.model.show_item(item)
 		hand_view.held_item.show_item(item)
 	selection_changed.emit(selected)
 
@@ -145,20 +166,19 @@ func _setup_hand_view() -> void:
 	hand_view.visible = camera.mode == CameraController.Mode.FIRST_PERSON
 	camera.mode_changed.connect(func(mode: CameraController.Mode) -> void:
 		hand_view.visible = mode == CameraController.Mode.FIRST_PERSON)
-	controller.model.struck.connect(hand_view.strike)
+	controller.model.acted.connect(hand_view.follow)
 
 
-func _make_footsteps(delta: float) -> void:
+func _watch_water() -> void:
 	if controller.is_swimming != _was_swimming:
 		_was_swimming = controller.is_swimming
 		if _was_swimming:
 			context.play(&"splash", controller.global_position)
-	if not controller.is_on_floor() or controller.is_swimming:
-		return
-	_step_distance += controller.get_horizontal_velocity().length() * delta
-	if _step_distance > (2.5 if controller.is_sprinting else 1.8):
-		_step_distance = 0.0
-		context.play(_get_step_sound(), controller.global_position, 1.0, -14.0)
+
+
+func _on_stepped(_is_left: bool) -> void:
+	var volume := -20.0 if controller.is_crouching else (-9.0 if controller.is_sprinting else -14.0)
+	context.play(_get_step_sound(), controller.global_position, 1.0, volume)
 
 
 func _get_step_sound() -> StringName:
@@ -169,19 +189,31 @@ func _get_step_sound() -> StringName:
 ## Long falls hurt, but never kill from high health.
 func _on_landed(impact_speed: float) -> void:
 	context.play(_get_step_sound(), controller.global_position, 0.8, -8.0)
+	controller.model.press_down(clampf(impact_speed * 0.16, 0.4, 3.0))
+	if impact_speed > 9.0 and not fighting.is_busy():
+		var crouch := PersonAction.create(&"Jump_Land", 0.05, 0.75, 0.45)
+		crouch.fade_in = 0.05
+		controller.model.act(crouch)
 	if impact_speed > 17.0:
 		combatant.vitals.damage((impact_speed - 17.0) * 5.0)
 		context.play(&"hurt", controller.global_position)
 
 
 func _on_hit_taken(_amount: float, hit: Hit) -> void:
-	controller.velocity += hit.push * 0.7
+	controller.velocity += hit.push * 0.5
 	context.play(&"hurt", controller.global_position, 1.0, -4.0)
 
 
 func _on_died(_killer: Combatant) -> void:
 	controller.set_physics_process(false)
 	controller.velocity = Vector3.ZERO
+	fighting.cancel()
+	var fall := PersonAction.create(&"Death01", 0.0, 2.35, 1.9)
+	fall.is_whole = true
+	fall.is_held = true
+	controller.model.act(fall)
+	controller.model.animator.pose.is_asleep = true
+	controller.model.set_motion(Vector3.ZERO, false, false, false, 0.0, 0.0)
 	context.party.recall()
 	downed.emit()
 

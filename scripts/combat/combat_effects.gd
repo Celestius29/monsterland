@@ -2,6 +2,8 @@ class_name CombatEffects
 extends Node3D
 ## Visual side of combat and work: shots, sparks, shock waves and numbers.
 
+static var _soft_dot: GradientTexture2D
+
 var context: GameContext
 
 
@@ -66,6 +68,59 @@ func burst(at: Vector3, color: Color, count: int = 16, speed: float = 3.5, is_gl
 	particles.global_position = at
 	particles.emitting = true
 	particles.finished.connect(particles.queue_free)
+
+
+## What a blow throws off: sparks or chips along its way, and a short flash.
+func show_impact(at: Vector3, way: Vector3, strength: float, is_edged: bool) -> void:
+	var particles := GPUParticles3D.new()
+	var process := ParticleProcessMaterial.new()
+	process.direction = (way + Vector3.UP * 0.5).normalized()
+	process.spread = 38.0
+	process.initial_velocity_min = 1.5 + strength
+	process.initial_velocity_max = 4.0 + strength * 2.0
+	process.gravity = Vector3(0, -9, 0)
+	process.scale_min = 0.25
+	process.scale_max = 0.7
+	particles.process_material = process
+	particles.draw_pass_1 = make_spark(Color(1.0, 0.88, 0.62) if is_edged else Color(0.72, 0.64, 0.50), is_edged)
+	particles.amount = clampi(roundi(8.0 + strength * 6.0), 6, 26)
+	particles.lifetime = 0.35
+	particles.one_shot = true
+	particles.explosiveness = 1.0
+	add_child(particles)
+	particles.global_position = at
+	particles.emitting = true
+	particles.finished.connect(particles.queue_free)
+	var flash := OmniLight3D.new()
+	flash.light_color = Color(1.0, 0.86, 0.62)
+	flash.light_energy = 0.8 * strength
+	flash.omni_range = 2.4
+	add_child(flash)
+	flash.global_position = at - way * 0.2
+	var tween := flash.create_tween()
+	tween.tween_property(flash, "light_energy", 0.0, 0.10)
+	tween.tween_callback(flash.queue_free)
+
+
+func shoot_arrow(source: Combatant, from: Vector3, aim: Vector3, power: float, speed: float, draw: float) -> Projectile:
+	var arrow := Projectile.new()
+	arrow.gravity = 9.0
+	var flight := from.distance_to(aim) / speed
+	arrow.velocity = (aim - from).normalized() * speed + Vector3.UP * arrow.gravity * minf(flight, 0.9) * 0.5
+	arrow.power = power
+	arrow.stagger = 0.25 + 0.45 * draw
+	arrow.element = Elements.Id.NONE
+	arrow.source = source
+	arrow.effects = self
+	arrow.is_arrow = true
+	var model: Node3D = (load("res://assets/models/items/arrow.glb") as PackedScene).instantiate()
+	ItemMaterials.apply(model)
+	# The model's tip is up. In flight it leads.
+	model.rotation.x = -PI * 0.5
+	arrow.add_child(model)
+	add_child(arrow)
+	arrow.global_position = from
+	return arrow
 
 
 ## An expanding ring on the ground.
@@ -242,12 +297,33 @@ func _make_glow_material(color: Color) -> StandardMaterial3D:
 	return material
 
 
+static func _get_soft_dot() -> GradientTexture2D:
+	if not _soft_dot:
+		_soft_dot = GradientTexture2D.new()
+		_soft_dot.width = 32
+		_soft_dot.height = 32
+		_soft_dot.fill = GradientTexture2D.FILL_RADIAL
+		_soft_dot.fill_from = Vector2(0.5, 0.5)
+		_soft_dot.fill_to = Vector2(1.0, 0.5)
+		_soft_dot.gradient = Gradient.new()
+		_soft_dot.gradient.offsets = [0.0, 0.45, 1.0]
+		_soft_dot.gradient.colors = [Color.WHITE, Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.0)]
+	return _soft_dot
+
+
 static func make_spark(color: Color, is_glowing: bool) -> QuadMesh:
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(0.07, 0.07)
 	var material := StandardMaterial3D.new()
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.billboard_keep_scale = true
 	material.albedo_color = color
+	material.albedo_texture = _get_soft_dot()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Fades before it can fill the view of a camera close by.
+	material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	material.distance_fade_min_distance = 0.3
+	material.distance_fade_max_distance = 1.2
 	if is_glowing:
 		material.emission_enabled = true
 		material.emission = color

@@ -27,6 +27,7 @@ most = 1
 script = ExtResource("5")
 kind = 1
 tactic = 3
+aggression = 1
 fewest = 2
 most = 4
 sight = 7.0

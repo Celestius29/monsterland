@@ -50,6 +50,8 @@ const TELEPORT_DISTANCE: float = 3.0
 ## Must be smaller than the target's collision radius, so the cast starts clear.
 @export_range(0.05, 0.5, 0.01, "suffix:m") var collision_radius: float = 0.2
 
+## Off for players who would rather not have the view shake.
+var is_kick_allowed: bool = true
 var mode: Mode = Mode.THIRD_PERSON
 ## Radians. Movement code uses this as the "forward" heading.
 var yaw: float = 0.0
@@ -57,6 +59,10 @@ var yaw: float = 0.0
 var pitch: float = deg_to_rad(-15.0)
 ## The zoom the player asked for, before smoothing and collision.
 var target_zoom: float
+
+## Knocks the view about for a moment. x turns, y tips, in radians.
+var _kick: Vector2
+var _kick_speed: Vector2
 
 var _smoothed_zoom: float
 var _camera_distance: float
@@ -86,6 +92,7 @@ func _ready() -> void:
 # physics/3d/run_on_separate_thread is off.
 func _process(delta: float) -> void:
 	global_basis = Basis.from_euler(Vector3(pitch, yaw, 0.0))
+	_settle_kick(minf(delta, 0.03))
 	if mode == Mode.FIRST_PERSON:
 		global_position = _get_anchor()
 		_camera_distance = 0.0
@@ -94,6 +101,18 @@ func _process(delta: float) -> void:
 		_update_third_person_distance(delta)
 	camera.position = Vector3(_get_shoulder(), 0.0, _camera_distance)
 	_update_target_visibility()
+
+
+## A blow given or taken shakes the view. The aim itself does not move.
+func kick(turn: float, tip: float) -> void:
+	if is_kick_allowed:
+		_kick_speed += Vector2(turn, tip) * 26.0
+
+
+func _settle_kick(delta: float) -> void:
+	_kick_speed += (-_kick * 520.0 - _kick_speed * 30.0) * delta
+	_kick += _kick_speed * delta
+	camera.rotation = Vector3(_kick.y, _kick.x, _kick.x * 0.4)
 
 
 func toggle_mode() -> void:

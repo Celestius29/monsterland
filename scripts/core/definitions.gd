@@ -10,6 +10,8 @@ static var items: Dictionary[StringName, ItemDefinition] = {}
 static var pieces: Dictionary[StringName, BuildPieceDefinition] = {}
 static var creatures: Dictionary[StringName, CreatureDefinition] = {}
 static var elements: Dictionary[Elements.Id, ElementDefinition] = {}
+static var looks: Dictionary[StringName, LookPart] = {}
+static var styles: Dictionary[StringName, WeaponStyle] = {}
 
 
 static func load_all() -> void:
@@ -32,6 +34,21 @@ static func load_all() -> void:
 	for resource: Resource in _load_folder("res://data/creatures"):
 		var creature := resource as CreatureDefinition
 		creatures[creature.id] = creature
+	for resource: Resource in _load_folder("res://data/styles"):
+		var style := resource as WeaponStyle
+		styles[style.id] = style
+	for resource: Resource in _load_folder("res://data/looks"):
+		var look := resource as LookPart
+		looks[look.id] = look
+
+
+static func get_looks(slot: LookPart.Slot) -> Array[LookPart]:
+	var found: Array[LookPart] = []
+	for look: LookPart in looks.values():
+		if look.slot == slot:
+			found.append(look)
+	found.sort_custom(func(a: LookPart, b: LookPart) -> bool: return a.order < b.order)
+	return found
 
 
 static func get_biome(id: StringName) -> BiomeDefinition:

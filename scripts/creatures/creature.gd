@@ -7,7 +7,17 @@ signal fainted(creature: Creature, killer: Combatant)
 
 const GRAVITY: float = 22.0
 const ACCELERATION: float = 22.0
-const RUSH_SPEED: float = 24.0
+## How close someone must be for a rushing body to hit them.
+const RUSH_CONTACT: float = 0.45
+## An attack stops following its target this long before it lands, so that stepping aside
+## at the right moment works.
+const COMMIT_SECONDS: float = 0.20
+## The body closes the last of the gap this long before a strike lands.
+const STEP_SECONDS: float = 0.13
+const STEP_LENGTH: float = 0.95
+## Between one enemy's attack on the player and the next one's.
+## Shrinks from the first to the second between levels 1 and 30.
+const TURN_PAUSE := Vector2(1.35, 0.35)
 const TURN_RESPONSE: float = 7.0
 ## Feet are only fitted to the ground where it can be seen.
 const FOOTING_DISTANCE: float = 14.0
@@ -33,6 +43,9 @@ var _cooldowns: Array[float] = []
 var _casting: AbilityDefinition
 var _cast_time_left: float = 0.0
 var _cast_target: Combatant
+var _cast_aim: Vector3
+var _has_stepped: bool = false
+var _recovery_left: float = 0.0
 var _name_plate := Label3D.new()
 var _is_fainting: bool = false
 var _pastime_left: float = 0.0
@@ -42,6 +55,10 @@ var _last_yaw: float = 0.0
 var _unposed_time: float = 0.0
 var _rush: Vector3
 var _rush_left: float = 0.0
+var _rush_ability: AbilityDefinition
+var _rush_struck: Array[Combatant] = []
+var _until_spark: float = 0.0
+var _reeling: float = 0.0
 
 
 static func create(new_state: CreatureState, new_context: GameContext, new_brain: CreatureBrain) -> Creature:
@@ -64,6 +81,7 @@ func _ready() -> void:
 	combatant.died.connect(_on_died)
 	combatant.afflicted.connect(_on_afflicted)
 	combatant.rushed.connect(_on_rushed)
+	combatant.staggered.connect(_on_staggered)
 	combatant.statuses.changed.connect(_update_name_plate)
 	add_child(model)
 	add_child(_collider)
@@ -99,6 +117,7 @@ func refresh() -> void:
 		combatant.vitals.health_regeneration = combatant.vitals.max_health * definition.passive.regeneration
 	combatant.aim_height = shape.height * 0.55
 	combatant.radius = shape.radius
+	combatant.toughness = definition.toughness if definition.toughness > 0.0 else 0.5 + shape.radius * 1.5
 	_cooldowns.clear()
 	for ability: AbilityDefinition in definition.abilities:
 		_cooldowns.append(randf_range(0.3, 1.2))
@@ -113,7 +132,11 @@ func _physics_process(delta: float) -> void:
 		_cooldowns[i] = maxf(_cooldowns[i] - delta, 0.0)
 	combatant.vitals.update(delta)
 	combatant.is_night = context.cycle.is_night()
-	brain.update(delta)
+	_reeling -= delta
+	if is_reeling():
+		wish_speed = 0.0
+	else:
+		brain.update(delta)
 	_update_cast(delta)
 	_move(delta)
 	_animate(delta)
@@ -121,29 +144,64 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 
 
+## Knocked off balance: it neither moves nor strikes.
+func is_reeling() -> bool:
+	return _reeling > 0.0
+
+
 func is_casting() -> bool:
 	return _casting != null
 
 
+## Getting over an attack it has just made.
+func is_recovering() -> bool:
+	return _recovery_left > 0.0
+
+
+func is_rushing() -> bool:
+	return _rush_left > 0.0
+
+
 func can_use(index: int) -> bool:
-	return not is_casting() and index < _cooldowns.size() and _cooldowns[index] <= 0.0
+	return not is_casting() and not is_reeling() and not is_recovering() and index < _cooldowns.size() and _cooldowns[index] <= 0.0
 
 
 ## Starts an ability. It takes effect after its wind-up.
 func use_ability(index: int, target: Combatant) -> bool:
 	if not can_use(index):
 		return false
-	_casting = state.get_definition().abilities[index]
+	var ability := state.get_definition().abilities[index]
+	if not _is_my_turn(ability, target):
+		return false
+	_casting = ability
 	_cast_time_left = _casting.wind_up
 	_cast_target = target
 	_cooldowns[index] = _casting.cooldown
-	model.animator.strike(_casting.wind_up + 0.25)
+	_cast_aim = -model.global_basis.z
+	_has_stepped = false
+	model.animator.strike(_casting)
+	if _casting.kind == AbilityDefinition.Kind.DASH and combatant.team == Combatant.Team.HOSTILE:
+		call_out(0.0)
 	if combatant.team != Combatant.Team.PLAYER:
 		if _casting.kind == AbilityDefinition.Kind.BURST:
 			context.effects.warn(global_position, _casting.radius, _casting.wind_up)
 		elif _casting.kind == AbilityDefinition.Kind.ZONE and target:
 			context.effects.warn(target.body.global_position, _casting.radius, _casting.wind_up)
 	return true
+
+
+## Against the player, enemies do not all strike at once. The strong ones leave less room.
+func _is_my_turn(ability: AbilityDefinition, target: Combatant) -> bool:
+	if not context.player or target != context.player.combatant or brain is WardenBrain:
+		return true
+	if ability.kind in [AbilityDefinition.Kind.MEND, AbilityDefinition.Kind.WARD]:
+		return true
+	return target.claim_attack(1 + int(state.level >= 14) + int(state.level >= 26), ability.wind_up + lerpf(TURN_PAUSE.x, TURN_PAUSE.y, clampf((state.level - 1) / 29.0, 0.0, 1.0)))
+
+
+## Shows for a moment that it has noticed someone, or means to attack.
+func show_mark(text: String, color: Color) -> void:
+	context.effects.show_number(global_position + Vector3.UP * (_name_plate.position.y + 0.15), text, color, 72)
 
 
 ## Sits, eats, plays or sleeps for a while. Moving or fighting ends it.
@@ -201,18 +259,48 @@ func set_team(team: Combatant.Team) -> void:
 
 
 func _update_cast(delta: float) -> void:
+	_recovery_left -= delta
 	if not _casting:
 		return
 	_cast_time_left -= delta
-	var aim := -model.global_basis.z
-	if is_instance_valid(_cast_target):
+	var is_close := _casting.kind in [AbilityDefinition.Kind.STRIKE, AbilityDefinition.Kind.DASH]
+	if is_instance_valid(_cast_target) and not (is_close and _cast_time_left < COMMIT_SECONDS):
 		focus_point = _cast_target.get_aim_point()
-		aim = focus_point - combatant.get_aim_point()
+		_cast_aim = (focus_point - combatant.get_aim_point()).normalized()
+	if _casting.kind == AbilityDefinition.Kind.STRIKE and not _has_stepped and _cast_time_left <= STEP_SECONDS:
+		_has_stepped = true
+		_step_in()
 	if _cast_time_left <= 0.0:
 		var ability := _casting
 		_casting = null
+		_recovery_left = ability.recovery
 		var place := _cast_target.body.global_position if is_instance_valid(_cast_target) else Vector3.INF
-		AbilityExecutor.execute(ability, combatant, aim.normalized(), context.effects, place)
+		AbilityExecutor.execute(ability, combatant, _cast_aim, context.effects, place)
+
+
+## The last stride of a bite or a blow.
+func _step_in() -> void:
+	if not is_instance_valid(_cast_target):
+		return
+	var gap := combatant.get_distance_to(_cast_target) - 0.25
+	if gap > 0.05:
+		_rush_ability = null
+		_rush = (_cast_aim * Vector3(1, 0, 1)).normalized() * minf(gap, STEP_LENGTH) / STEP_SECONDS
+		_rush_left = STEP_SECONDS
+
+
+## Whoever a rushing body runs into is hit once.
+func _follow_rush(delta: float) -> void:
+	if not _rush_ability:
+		return
+	_until_spark -= delta
+	if _until_spark <= 0.0 and _rush_ability.element != Elements.Id.NONE:
+		_until_spark = 0.06
+		context.effects.burst(combatant.get_aim_point(), Elements.get_color(_rush_ability.element), 6, 1.4)
+	for enemy: Combatant in combatant.get_enemies_within(RUSH_CONTACT):
+		if not _rush_struck.has(enemy):
+			_rush_struck.append(enemy)
+			AbilityExecutor.collide(_rush_ability, combatant, enemy, _rush.normalized(), context.effects)
 
 
 func _move(delta: float) -> void:
@@ -220,10 +308,13 @@ func _move(delta: float) -> void:
 	var goal := wish_direction * wish_speed * combatant.statuses.get_speed_factor()
 	if is_casting():
 		goal *= 0.15
+	elif is_recovering():
+		goal *= 0.35
 	var horizontal := Vector3(velocity.x, 0, velocity.z).move_toward(goal, ACCELERATION * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if _rush_left > 0.0:
+		_follow_rush(delta)
 		_rush_left -= delta
 		horizontal = _rush
 		velocity.x = _rush.x
@@ -247,7 +338,11 @@ func _move(delta: float) -> void:
 	move_and_slide()
 
 	var facing := horizontal
-	if horizontal.length() < 0.6 or is_casting():
+	if is_rushing() or is_recovering() and _rush_ability:
+		facing = _rush
+	elif is_casting():
+		facing = _cast_aim
+	elif horizontal.length() < 0.6:
 		facing = focus_point - global_position if focus_point.is_finite() else Vector3.ZERO
 	facing.y = 0.0
 	if facing.length_squared() > 0.01:
@@ -323,14 +418,32 @@ func _on_hit_taken(amount: float, hit: Hit) -> void:
 	brain.on_hit(hit)
 
 
-func _on_rushed(path: Vector3) -> void:
-	_rush = path.normalized() * RUSH_SPEED
-	_rush_left = path.length() / RUSH_SPEED
+func _on_rushed(path: Vector3, ability: AbilityDefinition) -> void:
+	var length := path.length()
+	if is_instance_valid(_cast_target):
+		# Carries on a little beyond where its target stood.
+		length = minf(length, combatant.get_distance_to(_cast_target) + _cast_target.radius + combatant.radius + 1.6)
+	_rush = path.normalized() * ability.projectile_speed
+	_rush_left = length / ability.projectile_speed
+	_rush_ability = ability
+	_rush_struck.clear()
+	_recovery_left += _rush_left
+	if ability.motion == AbilityDefinition.Motion.POUNCE and is_on_floor() and flight_height <= 0.0:
+		velocity.y = GRAVITY * _rush_left * 0.5
+
+
+func _on_staggered(seconds: float) -> void:
+	_reeling = seconds
+	_casting = null
+	_rush_left = 0.0
+	model.animator.reel(seconds)
+	context.effects.show_number(global_position + Vector3.UP * (_name_plate.position.y + 0.25), "Staggered", Color(1.0, 0.86, 0.5), 34)
 
 
 func _on_afflicted(status: StatusDefinition) -> void:
 	if status.interrupts:
 		_casting = null
+		model.animator.stop_strike()
 	context.effects.show_number(global_position + Vector3.UP * (_name_plate.position.y + 0.25),
 			status.display_name, Color(0.86, 0.90, 1.0), 34)
 

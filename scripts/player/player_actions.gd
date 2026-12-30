@@ -6,8 +6,9 @@ signal target_changed(title: String, hint: String)
 signal nest_opened
 signal workbench_opened
 
-const STRIKE_DELAY: float = 0.16
-const HAND_POWER: float = 6.0
+## Seconds from raising the arm to letting go, and from lifting food to eating it.
+const THROW_DELAY: float = 0.26
+const EAT_DELAY: float = 0.62
 const FEED_REACH: float = 4.5
 const AIM_DISTANCE: float = 60.0
 const CHARM_RANGE: float = 22.0
@@ -21,7 +22,7 @@ var target := TargetFinder.Target.new()
 var _cooldown: float = 0.0
 var _turns: int = 0
 var _plan: Settlement.Plan
-var _strike := AbilityDefinition.new()
+var _is_working: bool = false
 
 
 func setup(new_context: GameContext, new_player: PlayerCharacter) -> void:
@@ -45,12 +46,25 @@ func _physics_process(delta: float) -> void:
 	var item := player.get_selected_item()
 	_update_ghost(item)
 	_update_prompt(item)
-	if player.controller.input.is_primary_held and target.is_in_reach and _can_work_with(item):
+	_is_working = (player.controller.input.is_primary_held and target.is_in_reach and _cooldown <= 0.0
+			and _can_work_with(item) and not player.fighting.is_busy())
+	if _is_working:
 		if harvesting.work(target, item, delta):
-			player.controller.model.strike(Harvesting.BEAT)
-			player.controller.face_camera()
+			player.controller.model.act(harvesting.make_action(target, item))
+			player.controller.face(target.point - player.controller.global_position)
+		var chest := player.combatant.get_aim_point()
+		var offset := target.point - chest
+		player.controller.model.aim_pitch = clampf(atan2(offset.y, Vector2(offset.x, offset.z).length() + 0.4), -0.6, 0.5)
 	else:
 		harvesting.stop()
+
+
+func is_working() -> bool:
+	return _is_working
+
+
+func get_aim_point() -> Vector3:
+	return TargetFinder.find(player.controller, AIM_DISTANCE).point
 
 
 ## The direction from the player's shoulder to whatever is under the crosshair.
@@ -73,17 +87,14 @@ func _on_primary_pressed() -> void:
 	if item and item.category == ItemDefinition.Category.PIECE:
 		_build(item)
 		return
-	if target.is_in_reach and _can_work_with(item) and (target.get_prop() or target.is_ground()):
+	if target.is_in_reach and _can_work_with(item) and (target.get_prop() or target.is_ground()) and not player.fighting.is_busy():
 		return
-	if item and item.ability:
-		_use_staff(item)
-	else:
-		_swing(item)
+	player.fighting.press(item)
 
 
 func _on_secondary_pressed() -> void:
 	var item := player.get_selected_item()
-	if not item or not player.combatant.is_alive() or _cooldown > 0.0:
+	if not item or not player.combatant.is_alive() or _cooldown > 0.0 or player.fighting.is_busy():
 		return
 	match item.category:
 		ItemDefinition.Category.FOOD:
@@ -95,7 +106,7 @@ func _on_secondary_pressed() -> void:
 		_:
 			if item.id in [&"earth", &"stone"] and harvesting.raise(target, item):
 				_cooldown = 0.25
-				player.controller.model.strike(0.3)
+				_gesture(&"PickUp_Table", 0.10, 0.70, 0.40)
 
 
 func _on_interact() -> void:
@@ -161,30 +172,10 @@ func rest_at(hearth: Structure) -> void:
 	context.post("You wake at first light. This is home now." if hours > 1.5 else "You rest a while. This is home now.")
 
 
-func _swing(item: ItemDefinition) -> void:
-	var cost := item.stamina_cost if item else 5.0
-	if not player.combatant.vitals.use_stamina(cost):
-		context.post("Out of breath.")
-		return
-	_cooldown = item.cooldown if item else 0.5
-	_strike.power = item.damage if item and item.damage > 0.0 else HAND_POWER
-	_strike.reach = item.reach if item else 2.2
-	player.controller.model.strike(_cooldown)
+## A small movement of the hands, for something done in passing.
+func _gesture(clip: StringName, from: float, to: float, seconds: float) -> void:
+	player.controller.model.act(PersonAction.create(clip, from, to, seconds))
 	player.controller.face_camera()
-	context.play(&"swing", player.controller.global_position, 1.0, -6.0)
-	await get_tree().create_timer(STRIKE_DELAY, false, true).timeout
-	if player.combatant.is_alive():
-		AbilityExecutor.execute(_strike, player.combatant, get_aim_direction(), context.effects)
-
-
-func _use_staff(item: ItemDefinition) -> void:
-	if not player.combatant.vitals.use_stamina(item.stamina_cost):
-		context.post("Out of breath.")
-		return
-	_cooldown = item.cooldown
-	player.controller.model.strike(item.cooldown)
-	player.controller.face_camera()
-	AbilityExecutor.execute(item.ability, player.combatant, get_aim_direction(), context.effects)
 
 
 func _use_food(item: ItemDefinition) -> void:
@@ -194,25 +185,33 @@ func _use_food(item: ItemDefinition) -> void:
 			return
 		_cooldown = 0.8
 		player.inventory.take_from_slot(player.selected)
+		_gesture(&"Interact", 0.30, 1.30, 0.80)
 		context.spawner.feed(creature, item)
 		return
 	var vitals := player.combatant.vitals
 	if vitals.health >= vitals.max_health and vitals.stamina >= vitals.max_stamina:
 		context.post("You are not hurt or tired.")
 		return
-	_cooldown = 0.8
-	player.inventory.take_from_slot(player.selected)
+	_cooldown = 1.0
+	player.controller.model.bite(EAT_DELAY + 0.25)
+	await get_tree().create_timer(EAT_DELAY, false, true).timeout
+	# Struck down, or knocked about, before the first bite.
+	if not player.combatant.is_alive() or player.fighting.is_busy() or not player.inventory.remove(item.id, 1):
+		return
 	vitals.heal(item.health_restored)
 	vitals.stamina = minf(vitals.stamina + item.stamina_restored, vitals.max_stamina)
-	context.play(&"pickup", player.controller.global_position, 0.8)
-	context.effects.burst(player.combatant.get_aim_point(), Color(0.95, 0.6, 0.3), 10, 1.5)
+	context.play(&"eat", player.controller.global_position)
 
 
 func _throw_charm() -> void:
 	_cooldown = 0.9
 	player.inventory.take_from_slot(player.selected)
-	player.controller.model.strike(0.5)
 	player.controller.face_camera()
+	var throw := PersonAction.new()
+	throw.clip = &"OverhandThrow"
+	throw.beats = [Vector2(0.0, 0.10), Vector2(THROW_DELAY, 0.40), Vector2(0.42, 0.55), Vector2(0.75, 0.95)]
+	player.controller.model.act(throw)
+	await get_tree().create_timer(THROW_DELAY, false, true).timeout
 	context.effects.throw_charm(player.combatant, player.combatant.get_aim_point() + Vector3.UP * 0.3,
 			TargetFinder.find(player.controller, CHARM_RANGE).point, _on_charm_landed)
 
@@ -248,7 +247,7 @@ func _build(item: ItemDefinition) -> void:
 	var piece := Definitions.pieces[item.piece]
 	if player.inventory.take_from_slot(player.selected):
 		context.settlement.build(piece, _plan.place)
-		player.controller.model.strike(0.3)
+		_gesture(&"Interact", 0.35, 1.0, 0.40)
 
 
 func _dismantle() -> void:

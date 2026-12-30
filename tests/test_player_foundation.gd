@@ -352,7 +352,7 @@ func _turn_to(yaw_degrees: float) -> void:
 
 
 func _is_model_visible() -> bool:
-	var part := _player.model.find_children("*", "GeometryInstance3D")[0] as GeometryInstance3D
+	var part := _player.model.find_children("*", "GeometryInstance3D", true, false)[0] as GeometryInstance3D
 	return part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/weapon_style.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/attack_move.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bow"
+display_name = "Bow"
+kind = 2
+combo = Array[ExtResource("2")]([])
+block_share = 0
+parry_window = 0
+block_cost = 1
+bare_length = 0.12
