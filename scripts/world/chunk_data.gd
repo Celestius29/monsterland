@@ -1,0 +1,58 @@
+class_name ChunkData
+extends RefCounted
+## The ground of one 16 x 16 m column, stored as samples on a 1 m grid.
+##
+## Each sample has a density and a material. Densities of SURFACE and above are
+## solid, and the surface runs where the density crosses that value, so ground can
+## be smooth instead of stepping from cell to cell.
+
+const SIZE: int = 16
+const HEIGHT: int = 128
+const AREA: int = SIZE * SIZE
+const SEA_LEVEL: int = 40
+const SURFACE: int = 128
+## Density change per metre. Samples saturate two metres from the surface.
+const DENSITY_PER_METRE: float = 62.0
+
+var coord: Vector2i
+## Both ordered y, z, x.
+var density: PackedByteArray
+var materials: PackedByteArray
+## Highest solid sample per column, ordered z, x. Tells caves apart from open air.
+var tops: PackedByteArray
+## 1 for every column that is under water, ordered z, x.
+var water: PackedByteArray
+var props: Array[PlacedProp] = []
+## Transforms of small plants by prop id.
+var decorations: Dictionary[StringName, Array] = {}
+var grass_color: Color = Color.WHITE
+
+
+static func index_of(x: int, y: int, z: int) -> int:
+	return y * AREA + z * SIZE + x
+
+
+static func coord_of(point: Vector3i) -> Vector2i:
+	return Vector2i(floori(point.x / 16.0), floori(point.z / 16.0))
+
+
+static func coord_at(point: Vector3) -> Vector2i:
+	return Vector2i(floori(point.x / 16.0), floori(point.z / 16.0))
+
+
+static func encode_density(metres_inside: float) -> int:
+	return clampi(roundi(SURFACE + metres_inside * DENSITY_PER_METRE), 0, 255)
+
+
+func rebuild_top(x: int, z: int) -> void:
+	var y := HEIGHT - 1
+	while y > 0 and density[y * AREA + z * SIZE + x] < SURFACE:
+		y -= 1
+	tops[z * SIZE + x] = y
+
+
+func rebuild_all_tops() -> void:
+	tops.resize(AREA)
+	for z in SIZE:
+		for x in SIZE:
+			rebuild_top(x, z)

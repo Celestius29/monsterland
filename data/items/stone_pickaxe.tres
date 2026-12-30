@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stone_pickaxe"
+display_name = "Stone Pickaxe"
+description = "Breaks rock and opens ore."
+category = 1
+model = "res://assets/models/items/stone_pickaxe.glb"
+max_stack = 1
+tool = &"pickaxe"
+tier = 1
+work_speed = 2.6
+damage = 8.0
+cooldown = 0.7
+stamina_cost = 7.0
+ingredients = Dictionary[StringName, int]({&"wood": 2, &"stone": 3, &"fibre": 1})

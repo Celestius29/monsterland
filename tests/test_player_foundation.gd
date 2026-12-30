@@ -1,33 +1,18 @@
-extends Node
-## Plays Main.tscn with synthetic keyboard and mouse events and checks the result.
+extends TestSuite
+## Plays Greybox.tscn with synthetic keyboard and mouse events and checks the result.
 ##
 ## Run: godot --headless --path . res://tests/test_player_foundation.tscn
 ## Add "-- --shard=1/4" to run only the first quarter of the tests, so that several
 ## headless processes can share the work. Each test starts from a fresh scene.
 ## Exits with code 0 when every check passes and 1 otherwise.
 
-const MAIN_SCENE: PackedScene = preload("res://scenes/main/Main.tscn")
+const GREYBOX_SCENE: PackedScene = preload("res://scenes/world/Greybox.tscn")
 ## Open floor, away from every obstacle.
 const OPEN_FLOOR := Vector3(-20.0, 0.05, 22.0)
 
-var _main: Main
+var _main: Greybox
 var _player: PlayerController
 var _camera: CameraController
-var _held_keys: Array[Key] = []
-var _check_count: int = 0
-var _failure_count: int = 0
-var _current_test: String = ""
-
-
-func _ready() -> void:
-	for method_name: String in _get_tests_to_run():
-		_current_test = method_name
-		print(method_name)
-		await _start_game()
-		await call(method_name)
-		await _stop_game()
-	print("\n%d checks, %d failed" % [_check_count, _failure_count])
-	get_tree().quit(1 if _failure_count > 0 or _check_count == 0 else 0)
 
 
 # --- Input ---
@@ -193,7 +178,11 @@ func test_jump_onto_block() -> void:
 func test_slopes() -> void:
 	await _place(Vector3(-8.0, 0.05, -4.0))
 	_hold(KEY_W)
-	await _ticks(150)
+	# Stops as soon as the top is reached, so the player cannot walk off the far side.
+	for i in 220:
+		if _player.global_position.y > 3.95:
+			break
+		await _ticks(1)
 	_check_near(_player.global_position.y, 4.0, 0.1, "30 degree ramp can be walked up")
 	_release(KEY_W)
 	await _place(Vector3(-14.0, 0.05, -4.0))
@@ -337,40 +326,16 @@ func test_movement_is_identical_in_both_modes() -> void:
 
 # --- Helpers ---
 
-func _get_tests_to_run() -> Array[String]:
-	var tests: Array[String] = []
-	for method: Dictionary in get_method_list():
-		var method_name: String = method["name"]
-		if method_name.begins_with("test_"):
-			tests.append(method_name)
 
-	for argument: String in OS.get_cmdline_user_args():
-		if argument.begins_with("--shard="):
-			var parts := argument.trim_prefix("--shard=").split("/")
-			var shard := parts[0].to_int()
-			var shard_count := parts[1].to_int() if parts.size() == 2 else 0
-			if shard < 1 or shard > shard_count:
-				printerr("Invalid %s, expected for example --shard=1/4" % argument)
-				return []
-			var selected: Array[String] = []
-			for i in range(shard - 1, tests.size(), shard_count):
-				selected.append(tests[i])
-			return selected
-	return tests
-
-
-func _start_game() -> void:
-	_main = MAIN_SCENE.instantiate()
+func _before_each() -> void:
+	_main = GREYBOX_SCENE.instantiate()
 	add_child(_main)
 	_player = _main.player
 	_camera = _player.camera_controller
 	await _place(OPEN_FLOOR)
 
 
-func _stop_game() -> void:
-	for key: Key in _held_keys.duplicate():
-		_release(key)
-	Input.flush_buffered_events()
+func _after_each() -> void:
 	_main.queue_free()
 	await get_tree().process_frame
 
@@ -387,80 +352,11 @@ func _turn_to(yaw_degrees: float) -> void:
 
 
 func _is_model_visible() -> bool:
-	var part := _player.model.get_child(0) as GeometryInstance3D
+	var part := _player.model.find_children("*", "GeometryInstance3D")[0] as GeometryInstance3D
 	return part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-
-
-func _ticks(count: int) -> void:
-	for i in count:
-		await get_tree().physics_frame
-
-
-func _frames_for(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
-	await get_tree().process_frame
-
-
-func _hold(key: Key) -> void:
-	_held_keys.append(key)
-	_send_key(key, true)
-
-
-func _release(key: Key) -> void:
-	_held_keys.erase(key)
-	_send_key(key, false)
-
-
-func _tap(key: Key) -> void:
-	_send_key(key, true)
-	await _ticks(1)
-	_send_key(key, false)
-	await _ticks(1)
-
-
-func _send_key(key: Key, is_pressed: bool) -> void:
-	var event := InputEventKey.new()
-	event.physical_keycode = key
-	event.keycode = key
-	event.pressed = is_pressed
-	Input.parse_input_event(event)
-
-
-func _move_mouse(relative: Vector2) -> void:
-	var event := InputEventMouseMotion.new()
-	event.relative = relative
-	event.screen_relative = relative
-	Input.parse_input_event(event)
-	for i in 2:
-		await get_tree().process_frame
-
-
-func _click(button: MouseButton) -> void:
-	for is_pressed: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = button
-		event.pressed = is_pressed
-		Input.parse_input_event(event)
-		await get_tree().process_frame
 
 
 ## The headless display has no cursor, so this only checks in a windowed run.
 func _check_cursor(expected: Input.MouseMode) -> void:
 	if DisplayServer.get_name() != "headless":
 		_check_equal(Input.mouse_mode, expected, "system cursor mode")
-
-
-func _check_near(actual: float, expected: float, tolerance: float, what: String) -> void:
-	_check(absf(actual - expected) <= tolerance, "%s (got %.3f, expected %.3f)" % [
-			what, actual, expected])
-
-
-func _check_equal(actual: Variant, expected: Variant, what: String) -> void:
-	_check(actual == expected, "%s (got %s, expected %s)" % [what, actual, expected])
-
-
-func _check(passed: bool, what: String) -> void:
-	_check_count += 1
-	if not passed:
-		_failure_count += 1
-		printerr("  FAIL %s: %s" % [_current_test, what])

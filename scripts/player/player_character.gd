@@ -1,0 +1,190 @@
+class_name PlayerCharacter
+extends Node
+## Everything about the player beyond moving around: health, belongings, level,
+## and what happens on death.
+
+signal collected(item: ItemDefinition, amount: int)
+signal selection_changed(index: int)
+signal downed
+signal respawned
+
+const SPRINT_COST: float = 9.0
+const STARTING_ITEMS: Dictionary[StringName, int] = {&"wooden_club": 1, &"sunberry": 3, &"bond_charm": 2}
+
+var context: GameContext
+var controller: PlayerController
+var combatant: Combatant
+var inventory := Inventory.new()
+var progress := PlayerProgress.new()
+var actions: PlayerActions
+var hand_view := HandView.new()
+## Where the player first woke. The land gets wilder away from here.
+var start_position: Vector2
+var respawn_position: Vector3
+var selected: int = 0
+
+var _held: ItemDefinition
+var _step_distance: float = 0.0
+var _comfort_check_left: float = 0.0
+var _was_swimming: bool = false
+
+
+func setup(new_context: GameContext, new_controller: PlayerController) -> void:
+	context = new_context
+	controller = new_controller
+	name = "PlayerCharacter"
+	combatant = Combatant.create(controller)
+	combatant.team = Combatant.Team.PLAYER
+	combatant.aim_height = 1.25
+	combatant.radius = 0.35
+	combatant.died.connect(_on_died)
+	combatant.hit_taken.connect(_on_hit_taken)
+	apply_level(true)
+	progress.leveled_up.connect(_on_leveled_up)
+	controller.landed.connect(_on_landed)
+	controller.input.hotbar_requested.connect(select)
+	inventory.changed.connect(_update_held_item)
+	_setup_hand_view()
+	actions = PlayerActions.new()
+	actions.setup(context, self)
+	add_child(actions)
+	_update_held_item()
+
+
+func _physics_process(delta: float) -> void:
+	var vitals := combatant.vitals
+	_comfort_check_left -= delta
+	if _comfort_check_left <= 0.0:
+		_comfort_check_left = 1.0
+		vitals.health_regeneration = 0.35 + context.settlement.get_comfort(controller.global_position) * 0.04
+	vitals.update(delta)
+	if controller.is_sprinting and controller.is_moving():
+		vitals.use_stamina(minf(SPRINT_COST * delta, vitals.stamina))
+	if vitals.stamina < 1.0:
+		controller.is_sprint_allowed = false
+	elif vitals.stamina > 25.0:
+		controller.is_sprint_allowed = true
+	_make_footsteps(delta)
+
+
+func get_selected_item() -> ItemDefinition:
+	var slot := inventory.slots[selected]
+	return null if slot.is_empty() else Definitions.items[slot.item]
+
+
+func select(index: int) -> void:
+	selected = clampi(index, 0, Inventory.HOTBAR_SIZE - 1)
+	_update_held_item()
+	selection_changed.emit(selected)
+
+
+## Adds items to the inventory. What does not fit is lost, and the player is told.
+func collect(item: StringName, amount: int) -> void:
+	var left := inventory.add(item, amount)
+	if left > 0:
+		context.post("Your bag is full.")
+	if left < amount:
+		collected.emit(Definitions.items[item], amount - left)
+		context.play(&"pickup", controller.global_position, 1.0, -8.0)
+		context.objectives.notify(StringName("collect:" + item), amount - left)
+
+
+func apply_level(should_restore: bool = false) -> void:
+	combatant.attack = progress.get_attack()
+	combatant.defence = progress.get_defence()
+	combatant.vitals.max_stamina = progress.get_max_stamina()
+	combatant.vitals.set_max_health(progress.get_max_health())
+	if should_restore:
+		combatant.vitals.restore()
+
+
+func respawn() -> void:
+	controller.teleport(respawn_position)
+	combatant.vitals.restore()
+	controller.set_physics_process(true)
+	respawned.emit()
+
+
+func to_data() -> Dictionary:
+	return {
+		"position": controller.global_position, "yaw": controller.camera_controller.yaw,
+		"health_share": combatant.vitals.get_health_share(), "respawn": respawn_position,
+		"start": start_position, "selected": selected,
+		"inventory": inventory.to_data(), "progress": progress.to_data()}
+
+
+func load_data(data: Dictionary) -> void:
+	progress.load_data(data["progress"])
+	apply_level()
+	combatant.vitals.health = maxf(data["health_share"], 0.2) * combatant.vitals.max_health
+	start_position = data["start"]
+	respawn_position = data["respawn"]
+	controller.teleport(data["position"] if data["health_share"] > 0.0 else respawn_position)
+	controller.camera_controller.yaw = data["yaw"]
+	inventory.load_data(data["inventory"])
+	select(data["selected"])
+
+
+func _update_held_item() -> void:
+	# The inventory changes often, but the item in hand rarely does.
+	var item := get_selected_item()
+	if item != _held:
+		_held = item
+		controller.model.held_item.show_item(item)
+		hand_view.held_item.show_item(item)
+	selection_changed.emit(selected)
+
+
+func _setup_hand_view() -> void:
+	var camera := controller.camera_controller
+	camera.camera.add_child(hand_view)
+	hand_view.visible = camera.mode == CameraController.Mode.FIRST_PERSON
+	camera.mode_changed.connect(func(mode: CameraController.Mode) -> void:
+		hand_view.visible = mode == CameraController.Mode.FIRST_PERSON)
+	controller.model.struck.connect(hand_view.strike)
+
+
+func _make_footsteps(delta: float) -> void:
+	if controller.is_swimming != _was_swimming:
+		_was_swimming = controller.is_swimming
+		if _was_swimming:
+			context.play(&"splash", controller.global_position)
+	if not controller.is_on_floor() or controller.is_swimming:
+		return
+	_step_distance += controller.get_horizontal_velocity().length() * delta
+	if _step_distance > (2.5 if controller.is_sprinting else 1.8):
+		_step_distance = 0.0
+		context.play(_get_step_sound(), controller.global_position, 1.0, -14.0)
+
+
+func _get_step_sound() -> StringName:
+	var material := context.world.material_at(controller.global_position - Vector3.UP * 0.3)
+	return StringName("%s_%d" % [TerrainMaterial.footstep(material), randi_range(1, 3)])
+
+
+## Long falls hurt, but never kill from high health.
+func _on_landed(impact_speed: float) -> void:
+	context.play(_get_step_sound(), controller.global_position, 0.8, -8.0)
+	if impact_speed > 17.0:
+		combatant.vitals.damage((impact_speed - 17.0) * 5.0)
+		context.play(&"hurt", controller.global_position)
+
+
+func _on_hit_taken(_amount: float, hit: Hit) -> void:
+	controller.velocity += hit.push * 0.7
+	context.play(&"hurt", controller.global_position, 1.0, -4.0)
+
+
+func _on_died(_killer: Combatant) -> void:
+	controller.set_physics_process(false)
+	controller.velocity = Vector3.ZERO
+	context.party.recall()
+	downed.emit()
+
+
+func _on_leveled_up(level: int) -> void:
+	apply_level(true)
+	context.post("Level %d. You feel stronger." % level)
+	context.effects.burst(combatant.get_aim_point(), Color(1.0, 0.85, 0.45), 40, 4.0)
+	if context.sounds:
+		context.sounds.play(&"level_up")

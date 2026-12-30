@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biome_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"meadow"
+display_name = "Greenvale Meadow"
+temperature = 0.0
+humidity = -0.02
+surface = 0
+filler = 2
+hill_height = 7.0
+tree = &"oldwood"
+tree_chance = 0.1
+grass_density = 2.3
+grass_color = Color(0.30, 0.37, 0.14, 1)
+undergrowth = Dictionary[StringName, float]({
+&"boulder": 0.0035,
+&"iron_boulder": 0.0005,
+&"sunberry_bush": 0.004,
+&"dandelion": 0.03,
+&"sunflare": 0.012,
+&"weed": 0.012,
+&"pebbles": 0.006,
+&"shrub": 0.006
+})
+creatures = Dictionary[StringName, float]({
+&"mossling": 3.0,
+&"zephkin": 2.0,
+&"cindlet": 1.5,
+&"rillet": 1.0
+})

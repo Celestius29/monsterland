@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"iron"
+title = "Smelt an iron ingot"
+hint = "Rust-red boulders hold ore. Smelt it beside your hearth."
+event = &"craft:iron_ingot"
+amount = 1
+experience = 60
+rewards = Dictionary[StringName, int]({})
+marks_shrine = false

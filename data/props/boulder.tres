@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"boulder"
+display_name = "Boulder"
+models = Array[String](["res://assets/models/nature/rock_07/rock_07.gltf", "res://assets/models/nature/rock_09/rock_09.gltf"])
+scale_range = Vector2(1.6, 3.2)
+sink = 0.12
+tilt_with_ground = true
+visible_distance = 0.0
+casts_shadow = true
+collision_radius = 0.45
+collision_height = 0.7
+hardness = 3.2
+preferred_tool = &"pickaxe"
+required_tier = 0
+drops = Dictionary[StringName, int]({
+&"stone": 4
+})

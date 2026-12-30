@@ -37,6 +37,8 @@ const TELEPORT_DISTANCE: float = 3.0
 @export_range(1.0, 60.0, 0.5) var zoom_response: float = 12.0
 ## Higher is snappier. How quickly the pivot catches up with the target.
 @export_range(1.0, 60.0, 0.5) var follow_response: float = 25.0
+## Moves the camera to the right, so the body does not cover what is aimed at.
+@export_range(0.0, 1.5, 0.05, "suffix:m") var shoulder_offset: float = 0.0
 ## The model is hidden when the camera is closer than this.
 @export_range(0.0, 2.0, 0.05, "suffix:m") var hide_target_distance: float = 0.9
 
@@ -90,7 +92,7 @@ func _process(delta: float) -> void:
 	else:
 		_follow_target(delta)
 		_update_third_person_distance(delta)
-	camera.position = Vector3(0.0, 0.0, _camera_distance)
+	camera.position = Vector3(_get_shoulder(), 0.0, _camera_distance)
 	_update_target_visibility()
 
 
@@ -131,12 +133,23 @@ func _update_third_person_distance(delta: float) -> void:
 ## Sweeps a sphere backwards from the pivot. A sphere is used instead of a ray so
 ## that the corners of the near plane also stay out of walls.
 func _get_unobstructed_distance(wanted_distance: float) -> float:
-	_collision_query.transform = Transform3D(Basis.IDENTITY, global_position)
-	_collision_query.motion = global_basis.z * wanted_distance
+	var from := global_position + global_basis.x * _get_shoulder()
+	return _sweep(from, global_basis.z * wanted_distance) * wanted_distance
+
+
+## Zero in first person, and less than the setting beside a wall.
+func _get_shoulder() -> float:
+	if mode == Mode.FIRST_PERSON or shoulder_offset <= 0.0:
+		return 0.0
+	return _sweep(global_position, global_basis.x * shoulder_offset) * shoulder_offset
+
+
+## Share of the motion that is clear, from 0 to 1.
+func _sweep(from: Vector3, motion: Vector3) -> float:
+	_collision_query.transform = Transform3D(Basis.IDENTITY, from)
+	_collision_query.motion = motion
 	var fractions := get_world_3d().direct_space_state.cast_motion(_collision_query)
-	if fractions.is_empty():
-		return wanted_distance
-	return wanted_distance * fractions[0]
+	return fractions[0] if not fractions.is_empty() else 1.0
 
 
 func _update_target_visibility() -> void:

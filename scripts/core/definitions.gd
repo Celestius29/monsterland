@@ -1,0 +1,44 @@
+class_name Definitions
+extends RefCounted
+## Read-only access to every definition resource under res://data.
+##
+## Call load_all() once at startup, before worker threads read from it.
+
+static var biomes: Array[BiomeDefinition] = []
+static var props: Dictionary[StringName, PropDefinition] = {}
+static var items: Dictionary[StringName, ItemDefinition] = {}
+static var pieces: Dictionary[StringName, BuildPieceDefinition] = {}
+static var creatures: Dictionary[StringName, CreatureDefinition] = {}
+
+
+static func load_all() -> void:
+	if not biomes.is_empty():
+		return
+	for resource: Resource in _load_folder("res://data/props"):
+		var prop := resource as PropDefinition
+		props[prop.id] = prop
+	for resource: Resource in _load_folder("res://data/biomes"):
+		biomes.append(resource as BiomeDefinition)
+	for resource: Resource in _load_folder("res://data/items"):
+		var item := resource as ItemDefinition
+		items[item.id] = item
+	for resource: Resource in _load_folder("res://data/pieces"):
+		var piece := resource as BuildPieceDefinition
+		pieces[piece.id] = piece
+	for resource: Resource in _load_folder("res://data/creatures"):
+		var creature := resource as CreatureDefinition
+		creatures[creature.id] = creature
+
+
+static func _load_folder(path: String) -> Array[Resource]:
+	var resources: Array[Resource] = []
+	# list_directory also works in exported builds, where .tres files are remapped.
+	var files := ResourceLoader.list_directory(path)
+	files.sort()
+	for file: String in files:
+		var resource := load(path.path_join(file))
+		if resource:
+			resources.append(resource)
+		else:
+			push_error("Could not load definition %s" % path.path_join(file))
+	return resources

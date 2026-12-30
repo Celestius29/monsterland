@@ -2,11 +2,11 @@
 
 ## 1. Project Identity
 
-MONSTERLAND is an original 3D voxel sandbox creature-collection
+MONSTERLAND is an original 3D sandbox creature-collection
 adventure RPG for Windows PC.
 
 The game combines:
-- Block-based world exploration and construction.
+- Exploration of diggable terrain, and construction from snapping pieces.
 - Procedurally generated infinite terrain.
 - Original collectible creatures.
 - Real-time action combat.
@@ -47,7 +47,7 @@ Camera:
 World:
 - Deterministic procedural generation.
 - Infinite chunk streaming.
-- Block placement and destruction.
+- Digging and raising ground. Building with snapping pieces.
 - Persistent world modifications.
 - Multiple climate-based biomes.
 
@@ -58,7 +58,7 @@ Combat:
 - Enemy AI and boss encounters.
 
 Creatures:
-- Original custom voxel-inspired models.
+- Original, realistic organic models with fur.
 - Data-driven species definitions.
 - Individual creature identities.
 - Personality and behaviour.
@@ -95,7 +95,8 @@ Use separate scenes for major gameplay entities.
 
 Use custom Resource classes for:
 - CreatureDefinition
-- BlockDefinition
+- BuildPieceDefinition
+- PropDefinition
 - ItemDefinition
 - BiomeDefinition
 - AbilityDefinition
@@ -125,9 +126,9 @@ Godot 4.8 documentation.
 
 ## 6. Performance
 
-- Avoid one scene node per voxel.
+- Avoid one scene node per terrain sample.
 - Use chunk-based terrain representation.
-- Use greedy meshing where appropriate.
+- Mesh the density field with Surface Nets on worker threads.
 - Prioritise nearby chunks.
 - Keep distant creature simulation inexpensive.
 - Use instancing for repeated objects.
@@ -177,14 +178,17 @@ Never delete user-created assets.
 
 ## 9. Current Development Stage
 
-Stage: Pre-production / Foundation
+Stage: Single-player game playable from start to finish
 
-Current milestone:
-Player movement and camera foundation.
+Done: player and camera, realistic streamed world, digging, inventory,
+crafting, building, creatures, combat, companions, evolution, breeding,
+the Hollow Warden, objectives, menus, audio and saving.
 
-Do not implement procedural terrain,
-creature AI, combat or multiplayer until
-the initial player foundation works.
+Art direction: realistic, not voxel. CC0 photo-scanned nature, listed in
+CREDITS.md, and original models made by the scripts in tools/.
+
+Next milestone:
+Cooperative multiplayer with an authoritative host.
 
 ## 10. Communication
 

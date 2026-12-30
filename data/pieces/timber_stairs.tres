@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"timber_stairs"
+display_name = "Timber Stairs"
+model = "res://assets/models/items/timber_stairs.glb"
+snap = 0
+box_centers = PackedVector3Array(0, 0.6, 0)
+box_sizes = PackedVector3Array(1.9, 0.16, 2.38)
+box_tilts = PackedFloat32Array(32.005)
+station = &""
+light_energy = 0.0
+comfort = 1

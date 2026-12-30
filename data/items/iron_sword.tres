@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"iron_sword"
+display_name = "Iron Sword"
+description = "Balanced, and very sharp."
+category = 2
+model = "res://assets/models/items/iron_sword.glb"
+max_stack = 1
+damage = 31.0
+reach = 3.0
+cooldown = 0.48
+stamina_cost = 9.0
+ingredients = Dictionary[StringName, int]({&"wood": 1, &"iron_ingot": 4, &"fibre": 2})
+station = &"workbench"

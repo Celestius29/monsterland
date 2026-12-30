@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hatch"
+title = "Raise young"
+hint = "Build a nest. Two level 5 companions of one lineage can leave an egg. It hatches in six hours."
+event = &"hatch"
+amount = 1
+experience = 120
+rewards = Dictionary[StringName, int]({})
+marks_shrine = false

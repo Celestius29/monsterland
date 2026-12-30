@@ -1,0 +1,185 @@
+class_name CombatEffects
+extends Node3D
+## Visual side of combat and work: shots, sparks, shock waves and numbers.
+
+var context: GameContext
+
+
+func launch(ability: AbilityDefinition, source: Combatant, from: Vector3, direction: Vector3) -> Projectile:
+	var shot := Projectile.new()
+	shot.velocity = direction.normalized() * ability.projectile_speed
+	shot.power = ability.power
+	shot.element = ability.element
+	shot.source = source
+	shot.lifetime = ability.reach * 1.6 / ability.projectile_speed
+	shot.effects = self
+	_add_glow(shot, Elements.COLORS[ability.element], 0.11)
+	add_child(shot)
+	shot.global_position = from
+	context.play(&"cast", from, 1.0, -6.0)
+	return shot
+
+
+## Throws a bond charm in an arc that passes through `aim`.
+func throw_charm(source: Combatant, from: Vector3, aim: Vector3, on_hit: Callable) -> void:
+	var charm := Projectile.new()
+	charm.gravity = 14.0
+	var flight := maxf(from.distance_to(aim) / 19.0, 0.05)
+	charm.velocity = (aim - from) / flight + Vector3.UP * charm.gravity * flight * 0.5
+	charm.source = source
+	charm.effects = self
+	charm.on_hit = on_hit
+	var model: Node3D = (load("res://assets/models/items/bond_charm.glb") as PackedScene).instantiate()
+	ItemMaterials.apply(model)
+	charm.add_child(model)
+	charm.create_tween().set_loops().tween_property(model, "rotation:y", TAU, 0.35).as_relative()
+	add_child(charm)
+	charm.global_position = from
+	context.play(&"charm_throw", from)
+
+
+func burst(at: Vector3, color: Color, count: int = 16, speed: float = 3.5, is_glowing: bool = true) -> void:
+	var particles := GPUParticles3D.new()
+	var process := ParticleProcessMaterial.new()
+	process.direction = Vector3.UP
+	process.spread = 180.0
+	process.initial_velocity_min = speed * 0.4
+	process.initial_velocity_max = speed
+	process.gravity = Vector3(0, -6, 0)
+	process.scale_min = 0.4
+	process.scale_max = 1.1
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	process.emission_sphere_radius = 0.15
+	var curve := CurveTexture.new()
+	curve.curve = Curve.new()
+	curve.curve.add_point(Vector2(0, 1))
+	curve.curve.add_point(Vector2(1, 0))
+	process.scale_curve = curve
+	particles.process_material = process
+	particles.draw_pass_1 = _make_spark(color, is_glowing)
+	particles.amount = count
+	particles.lifetime = 0.7
+	particles.one_shot = true
+	particles.explosiveness = 0.95
+	add_child(particles)
+	particles.global_position = at
+	particles.emitting = true
+	particles.finished.connect(particles.queue_free)
+
+
+## An expanding ring on the ground.
+func shock_wave(at: Vector3, radius: float, color: Color, seconds: float = 0.45) -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.86
+	torus.outer_radius = 1.0
+	ring.mesh = torus
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(color, 0.75)
+	material.emission_enabled = true
+	material.emission = color
+	ring.material_override = material
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring)
+	ring.global_position = at + Vector3.UP * 0.25
+	ring.scale = Vector3(0.2, 0.6, 0.2)
+	var tween := ring.create_tween().set_parallel()
+	tween.tween_property(ring, "scale", Vector3(radius, 0.6, radius), seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUART)
+	tween.tween_property(material, "albedo_color:a", 0.0, seconds)
+	tween.chain().tween_callback(ring.queue_free)
+
+
+## Marks where a heavy attack will land.
+func warn(at: Vector3, radius: float, seconds: float) -> void:
+	var disc := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = 0.05
+	disc.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(1.0, 0.25, 0.12, 0.08)
+	disc.material_override = material
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(disc)
+	disc.global_position = at + Vector3.UP * 0.12
+	var tween := disc.create_tween()
+	tween.tween_property(material, "albedo_color:a", 0.42, seconds)
+	tween.tween_callback(disc.queue_free)
+
+
+func show_number(at: Vector3, text: String, color: Color, size: int = 40) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = size
+	label.outline_size = 10
+	label.modulate = color
+	label.outline_modulate = Color(0.05, 0.05, 0.06, 0.8)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.fixed_size = true
+	label.pixel_size = 0.0009
+	add_child(label)
+	label.global_position = at + Vector3(randf_range(-0.25, 0.25), 0.2, randf_range(-0.25, 0.25))
+	var tween := label.create_tween().set_parallel()
+	tween.tween_property(label, "position:y", 0.8, 0.8).as_relative().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(label, "modulate:a", 0.0, 0.35).set_delay(0.5)
+	tween.tween_property(label, "outline_modulate:a", 0.0, 0.35).set_delay(0.5)
+	tween.chain().tween_callback(label.queue_free)
+
+
+func _add_glow(parent: Node3D, color: Color, size: float) -> void:
+	var ball := MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = size
+	mesh.height = size * 2.0
+	mesh.radial_segments = 12
+	mesh.rings = 6
+	ball.mesh = mesh
+	ball.material_override = _make_glow_material(color)
+	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(ball)
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = 1.6
+	light.omni_range = 5.0
+	parent.add_child(light)
+	var trail := GPUParticles3D.new()
+	var process := ParticleProcessMaterial.new()
+	process.gravity = Vector3.ZERO
+	process.spread = 180.0
+	process.initial_velocity_max = 0.5
+	process.scale_min = 0.5
+	process.scale_max = 1.2
+	trail.process_material = process
+	trail.draw_pass_1 = _make_spark(color, true)
+	trail.amount = 24
+	trail.lifetime = 0.35
+	parent.add_child(trail)
+
+
+func _make_glow_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.emission_enabled = true
+	material.emission = color
+	material.emission_energy_multiplier = 4.0
+	return material
+
+
+func _make_spark(color: Color, is_glowing: bool) -> QuadMesh:
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(0.07, 0.07)
+	var material := StandardMaterial3D.new()
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.albedo_color = color
+	if is_glowing:
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = 3.0
+	mesh.material = material
+	return mesh

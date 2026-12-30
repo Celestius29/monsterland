@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"amberwood"
+display_name = "Amberwood Tree"
+models = Array[String](["res://assets/models/trees/savanna_1.glb", "res://assets/models/trees/savanna_2.glb"])
+scale_range = Vector2(0.9, 1.25)
+sink = 0.0
+tilt_with_ground = false
+visible_distance = 0.0
+casts_shadow = true
+collision_radius = 0.32
+collision_height = 4.0
+hardness = 3.0
+preferred_tool = &"axe"
+required_tier = 0
+drops = Dictionary[StringName, int]({
+&"wood": 4,
+&"fibre": 1
+})

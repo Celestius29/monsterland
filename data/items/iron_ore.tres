@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"iron_ore"
+display_name = "Iron Ore"
+description = "Rust-red stone, heavier than it looks."
+category = 0
+model = "res://assets/models/items/iron_ore.glb"
+max_stack = 99

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/abilities/spark_spit.tres" id="a1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cindlet"
+display_name = "Cindlet"
+description = "A kit with a coal-bright mane. It naps in old campfires and wakes hungry."
+element = 1
+temperament = 1
+lineage = &"cinder"
+is_nocturnal = false
+model = "res://assets/models/creatures/cindlet.glb"
+collision_radius = 0.24
+collision_height = 0.62
+hovers = false
+voice = 1
+voice_pitch = 1.35
+health = 38.0
+attack = 12.0
+defence = 8.0
+move_speed = 5.2
+evolves_into = &"pyremane"
+evolution_level = 12
+bond_difficulty = 0.22
+abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1")])
+experience_reward = 16
+drops = Dictionary[StringName, int]({&"resin": 1})

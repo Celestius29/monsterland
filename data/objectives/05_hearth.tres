@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hearth"
+title = "Light a hearth and rest"
+hint = "Craft a hearth, build it, then press E beside it."
+event = &"rest"
+amount = 1
+experience = 40
+rewards = Dictionary[StringName, int]({})
+marks_shrine = false

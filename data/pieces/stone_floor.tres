@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stone_floor"
+display_name = "Stone Floor"
+model = "res://assets/models/items/stone_floor.glb"
+snap = 0
+box_centers = PackedVector3Array(0, 0.1, 0)
+box_sizes = PackedVector3Array(2, 0.2, 2)
+box_tilts = PackedFloat32Array(0)
+station = &""
+light_energy = 0.0
+comfort = 2

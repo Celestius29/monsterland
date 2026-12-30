@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lumen_bolt"
+display_name = "Lumen Bolt"
+description = "Crystal light, focused through the staff."
+element = 4
+kind = 1
+power = 16.0
+cooldown = 0.7
+reach = 40.0
+projectile_speed = 34.0
+radius = 3.5
+wind_up = 0.05

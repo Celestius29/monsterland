@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hearth"
+display_name = "Hearth"
+model = "res://assets/models/items/hearth.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.16, 0)
+box_sizes = PackedVector3Array(1.25, 0.32, 1.25)
+box_tilts = PackedFloat32Array(0)
+station = &"hearth"
+light_energy = 3.2
+comfort = 5
+light_offset = Vector3(0, 0.7, 0)
+light_color = Color(1, 0.55, 0.22, 1)

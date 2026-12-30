@@ -31,14 +31,25 @@ signal landed(impact_speed: float)
 ## Time before landing during which a jump press is remembered.
 @export_range(0.0, 0.5, 0.01, "suffix:s") var jump_buffer_time: float = 0.12
 
+@export_group("Swimming")
+@export_range(0.0, 20.0, 0.1, "suffix:m/s") var swim_speed: float = 3.4
+@export_range(0.0, 20.0, 0.1, "suffix:m/s") var swim_rise_speed: float = 2.6
+
 @export_group("Model")
 ## Higher turns the model faster.
 @export_range(1.0, 60.0, 0.5) var turn_response: float = 14.0
 
 var is_sprinting: bool = false
+var is_swimming: bool = false
+## Cleared while the player is out of breath.
+var is_sprint_allowed: bool = true
+## Tells whether a point is in water: func(point: Vector3) -> bool. Worlds without
+## water leave it unset.
+var water_test: Callable
 
 var _coyote_time_left: float = 0.0
 var _jump_buffer_left: float = 0.0
+var _face_camera_time_left: float = 0.0
 
 
 func _ready() -> void:
@@ -50,12 +61,18 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var direction := _get_move_direction()
+	is_swimming = water_test.is_valid() and water_test.call(global_position + Vector3.UP * 1.05)
 	_update_sprint(direction)
-	_apply_gravity(delta)
-	_update_jump(delta)
+	if is_swimming:
+		_swim(delta)
+	else:
+		_apply_gravity(delta)
+		_update_jump(delta)
 	_apply_horizontal_movement(direction, delta)
 	_move_and_report_landing()
 	_turn_model(direction, delta)
+	model.set_motion(get_horizontal_velocity().length(), not is_on_floor() and not is_swimming,
+			is_swimming, camera_controller.yaw, camera_controller.pitch)
 
 
 func is_moving() -> bool:
@@ -82,12 +99,24 @@ func _get_move_direction() -> Vector3:
 func _update_sprint(direction: Vector3) -> void:
 	# Only changes on the ground, so a jump keeps the speed it started with.
 	if is_on_floor():
-		is_sprinting = input.is_sprint_held and not direction.is_zero_approx()
+		is_sprinting = (input.is_sprint_held and is_sprint_allowed
+				and not direction.is_zero_approx())
 
 
 func _apply_gravity(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y = maxf(velocity.y - gravity * delta, -max_fall_speed)
+
+
+## Floats with the head above water. Holding jump rises, and pushes the player up
+## onto the bank at the surface.
+func _swim(delta: float) -> void:
+	var is_head_under: bool = water_test.call(global_position + Vector3.UP * 1.45)
+	var goal := 0.9 if is_head_under else 0.0
+	if input.is_jump_held:
+		goal = swim_rise_speed if is_head_under else 6.0
+	velocity.y = move_toward(velocity.y, goal, 22.0 * delta)
+	_jump_buffer_left = 0.0
 
 
 func _update_jump(delta: float) -> void:
@@ -103,9 +132,12 @@ func _update_jump(delta: float) -> void:
 
 
 func _apply_horizontal_movement(direction: Vector3, delta: float) -> void:
-	var target_velocity := direction * (sprint_speed if is_sprinting else walk_speed)
+	var speed := sprint_speed if is_sprinting else walk_speed
+	if is_swimming:
+		speed = swim_speed
+	var target_velocity := direction * speed
 	var rate: float
-	if is_on_floor():
+	if is_on_floor() or is_swimming:
 		rate = ground_deceleration if direction.is_zero_approx() else ground_acceleration
 	else:
 		rate = air_deceleration if direction.is_zero_approx() else air_acceleration
@@ -122,12 +154,20 @@ func _move_and_report_landing() -> void:
 		landed.emit(fall_speed)
 
 
+## Turns the body to face the way the camera looks, to act on what is ahead.
+func face_camera() -> void:
+	_face_camera_time_left = 0.6
+
+
 func _turn_model(direction: Vector3, delta: float) -> void:
+	_face_camera_time_left -= delta
 	var is_first_person := camera_controller.mode == CameraController.Mode.FIRST_PERSON
 	if is_first_person:
 		model.rotation.y = camera_controller.yaw
-	elif not direction.is_zero_approx():
+	elif not direction.is_zero_approx() or _face_camera_time_left > 0.0:
 		var goal := atan2(-direction.x, -direction.z)
+		if _face_camera_time_left > 0.0:
+			goal = camera_controller.yaw
 		model.rotation.y = lerp_angle(
 				model.rotation.y, goal, 1.0 - exp(-turn_response * delta))
 

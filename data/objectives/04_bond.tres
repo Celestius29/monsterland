@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bond"
+title = "Make a friend"
+hint = "Walk up slowly and feed a creature sunberries, or wear it down and throw a bond charm."
+event = &"bond"
+amount = 1
+experience = 60
+rewards = Dictionary[StringName, int]({&"bond_charm": 2})
+marks_shrine = false

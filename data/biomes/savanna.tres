@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biome_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"savanna"
+display_name = "Amber Savanna"
+temperature = 0.5
+humidity = 0.02
+surface = 6
+filler = 2
+hill_height = 6.0
+tree = &"amberwood"
+tree_chance = 0.13
+grass_density = 1.8
+grass_color = Color(0.50, 0.42, 0.21, 1)
+undergrowth = Dictionary[StringName, float]({
+&"boulder": 0.004,
+&"iron_boulder": 0.0008,
+&"sunberry_bush": 0.002,
+&"sunflare": 0.01,
+&"shrub": 0.012
+})
+creatures = Dictionary[StringName, float]({
+&"cindlet": 3.0,
+&"zephkin": 3.0,
+&"pebblit": 1.5,
+&"galecrest": 0.4
+})

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/abilities/bramble_lash.tres" id="a1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mossling"
+display_name = "Mossling"
+description = "Slow, round and half garden. Birds nest on the older ones."
+element = 2
+temperament = 0
+lineage = &"grove"
+is_nocturnal = false
+model = "res://assets/models/creatures/mossling.glb"
+collision_radius = 0.28
+collision_height = 0.55
+hovers = false
+voice = 2
+voice_pitch = 1.25
+health = 48.0
+attack = 9.0
+defence = 12.0
+move_speed = 3.4
+evolves_into = &"bramblehart"
+evolution_level = 11
+bond_difficulty = 0.12
+abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1")])
+experience_reward = 14
+drops = Dictionary[StringName, int]({&"fibre": 2})

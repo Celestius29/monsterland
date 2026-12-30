@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"team"
+title = "Win three fights"
+hint = "Press F to call your companion, Q to send it at a target and C for its strongest skill."
+event = &"win"
+amount = 3
+experience = 60
+rewards = Dictionary[StringName, int]({&"sunberry_tonic": 2})
+marks_shrine = false

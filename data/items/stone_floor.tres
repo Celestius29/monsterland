@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stone_floor"
+display_name = "Stone Floor"
+description = "Cool underfoot."
+category = 5
+model = "res://assets/models/items/stone_floor.glb"
+max_stack = 99
+piece = &"stone_floor"
+ingredients = Dictionary[StringName, int]({&"stone": 4})
+station = &"workbench"

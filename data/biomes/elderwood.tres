@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biome_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"elderwood"
+display_name = "Elderwood"
+temperature = 0.02
+humidity = 0.5
+surface = 1
+filler = 2
+hill_height = 10.0
+tree = &"oldwood"
+tree_chance = 0.62
+grass_density = 1.0
+grass_color = Color(0.20, 0.32, 0.08, 1)
+undergrowth = Dictionary[StringName, float]({
+&"fern": 0.1,
+&"stump": 0.003,
+&"boulder": 0.003,
+&"lumen_cluster": 0.0008,
+&"sunberry_bush": 0.005,
+&"weed": 0.03,
+&"pebbles": 0.012,
+&"shrub": 0.012
+})
+creatures = Dictionary[StringName, float]({
+&"mossling": 4.0,
+&"bramblehart": 0.6,
+&"rillet": 1.5,
+&"gloamwisp": 0.8
+})

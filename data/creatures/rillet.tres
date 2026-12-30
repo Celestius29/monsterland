@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/abilities/brine_jet.tres" id="a1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rillet"
+display_name = "Rillet"
+description = "Never far from water, and never quite dry. Collects smooth stones."
+element = 3
+temperament = 1
+lineage = &"current"
+is_nocturnal = false
+model = "res://assets/models/creatures/rillet.glb"
+collision_radius = 0.22
+collision_height = 0.42
+hovers = false
+voice = 3
+voice_pitch = 1.1
+health = 40.0
+attack = 11.0
+defence = 9.0
+move_speed = 4.6
+evolves_into = &"torrusk"
+evolution_level = 12
+bond_difficulty = 0.22
+abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1")])
+experience_reward = 16
+drops = Dictionary[StringName, int]({&"fibre": 1})

@@ -14,8 +14,19 @@ signal jump_requested
 signal camera_toggle_requested
 signal interact_requested
 signal mouse_capture_changed(is_captured: bool)
+signal primary_pressed
+signal secondary_pressed
+signal hotbar_requested(index: int)
+## Any other gameplay action, by its input map name.
+signal action_requested(action: StringName)
+
+const OTHER_ACTIONS: Array[StringName] = [
+	&"inventory", &"companions", &"rotate_piece", &"dismantle", &"summon",
+	&"command_attack", &"companion_ability", &"companion_stay"]
 
 @export var capture_mouse_on_start: bool = true
+## Whether clicking takes the mouse back. Off while menus manage it.
+@export var recapture_on_click: bool = true
 
 ## Desired movement: x is right, y is backward. Never longer than 1, so moving
 ## diagonally is not faster than moving straight.
@@ -29,6 +40,14 @@ var move_vector: Vector2:
 var is_sprint_held: bool:
 	get:
 		return is_mouse_captured and Input.is_action_pressed(&"sprint")
+
+var is_jump_held: bool:
+	get:
+		return is_mouse_captured and Input.is_action_pressed(&"jump")
+
+var is_primary_held: bool:
+	get:
+		return is_mouse_captured and Input.is_action_pressed(&"primary_action")
 
 ## While false the player has the cursor, and gameplay input is ignored.
 var is_mouse_captured: bool = false
@@ -68,6 +87,8 @@ func set_mouse_captured(should_capture: bool) -> void:
 
 
 func _recapture_on_click(event: InputEvent) -> void:
+	if not recapture_on_click:
+		return
 	var click := event as InputEventMouseButton
 	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
 		set_mouse_captured(true)
@@ -91,3 +112,20 @@ func _emit_gameplay_intent(event: InputEvent) -> void:
 		zoom_requested.emit(-1.0)
 	elif event.is_action_pressed(&"zoom_out"):
 		zoom_requested.emit(1.0)
+	elif event.is_action_pressed(&"primary_action"):
+		primary_pressed.emit()
+	elif event.is_action_pressed(&"secondary_action"):
+		secondary_pressed.emit()
+	else:
+		_emit_other_action(event)
+
+
+func _emit_other_action(event: InputEvent) -> void:
+	for action: StringName in OTHER_ACTIONS:
+		if event.is_action_pressed(action):
+			action_requested.emit(action)
+			return
+	for i in Inventory.HOTBAR_SIZE:
+		if event.is_action_pressed(StringName("hotbar_%d" % (i + 1))):
+			hotbar_requested.emit(i)
+			return

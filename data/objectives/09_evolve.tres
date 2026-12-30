@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"evolve"
+title = "Help a companion evolve"
+hint = "Most are ready at level 11 to 13. Press B and choose Evolve."
+event = &"evolve"
+amount = 1
+experience = 120
+rewards = Dictionary[StringName, int]({&"lumen_shard": 3})
+marks_shrine = false

@@ -1,0 +1,46 @@
+class_name CreatureDefinition
+extends Resource
+## What all members of a species share. Everything that differs between individuals
+## is in CreatureState.
+
+enum Temperament {
+	CALM,         ## Ignores the player. Fights back when hurt.
+	SKITTISH,     ## Runs from the player and from danger.
+	TERRITORIAL,  ## Attacks anyone who comes too close.
+	HOSTILE,      ## Hunts the player on sight.
+}
+
+@export var id: StringName
+@export var display_name: String
+@export_multiline var description: String
+@export var element: Elements.Id = Elements.Id.NONE
+@export var temperament: Temperament = Temperament.CALM
+## Species with the same lineage can raise young together.
+@export var lineage: StringName
+@export var is_nocturnal: bool = false
+
+@export_group("Body")
+@export_file("*.glb") var model: String
+@export var collision_radius: float = 0.3
+@export var collision_height: float = 0.8
+@export var hovers: bool = false
+@export var fur_length: float = 1.0
+@export_range(1, 3) var voice: int = 1
+@export var voice_pitch: float = 1.0
+
+@export_group("Stats at Level 1")
+@export var health: float = 40.0
+@export var attack: float = 10.0
+@export var defence: float = 10.0
+@export var move_speed: float = 4.5
+
+@export_group("Growth")
+@export var evolves_into: StringName
+@export var evolution_level: int = 0
+## 0 bonds easily, 1 almost never.
+@export_range(0.0, 1.0, 0.01) var bond_difficulty: float = 0.3
+
+@export_group("Combat")
+@export var abilities: Array[AbilityDefinition] = []
+@export var experience_reward: int = 20
+@export var drops: Dictionary[StringName, int] = {}

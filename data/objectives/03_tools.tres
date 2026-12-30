@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tools"
+title = "Craft a stone pickaxe"
+hint = "You need wood, fibre, and stone broken from boulders or dug out of rock."
+event = &"craft:stone_pickaxe"
+amount = 1
+experience = 30
+rewards = Dictionary[StringName, int]({&"sunberry": 6})
+marks_shrine = false

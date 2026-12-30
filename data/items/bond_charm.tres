@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bond_charm"
+display_name = "Bond Charm"
+description = "Woven fibre around a lumen shard. Throw it at a creature you have calmed or worn down."
+category = 4
+model = "res://assets/models/items/bond_charm.glb"
+max_stack = 50
+crafted_amount = 2
+ingredients = Dictionary[StringName, int]({&"fibre": 4, &"lumen_shard": 1})

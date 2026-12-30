@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sunberry_bush"
+display_name = "Sunberry Bush"
+models = Array[String](["res://assets/models/trees/berry_bush_1.glb", "res://assets/models/trees/berry_bush_2.glb"])
+scale_range = Vector2(0.95, 1.35)
+sink = 0.05
+tilt_with_ground = false
+visible_distance = 0.0
+casts_shadow = true
+collision_radius = 0.5
+collision_height = 0.8
+hardness = 0.7
+preferred_tool = &""
+required_tier = 0
+drops = Dictionary[StringName, int]({
+&"sunberry": 3
+})

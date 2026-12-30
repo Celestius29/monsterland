@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"timber_wall"
+display_name = "Timber Wall"
+model = "res://assets/models/items/timber_wall.glb"
+snap = 1
+box_centers = PackedVector3Array(0, 1.25, 0)
+box_sizes = PackedVector3Array(2, 2.5, 0.16)
+box_tilts = PackedFloat32Array(0)
+station = &""
+light_energy = 0.0
+comfort = 1

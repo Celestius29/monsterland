@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"warden"
+title = "Face the Hollow Warden"
+hint = "Follow the blue mark on your compass to the shrine, and bring five lumen shards."
+event = &"warden"
+amount = 1
+experience = 600
+rewards = Dictionary[StringName, int]({})
+marks_shrine = true

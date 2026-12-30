@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biome_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"redpine_highlands"
+display_name = "Redpine Highlands"
+temperature = -0.42
+humidity = 0.22
+surface = 1
+filler = 2
+hill_height = 16.0
+tree = &"redpine"
+tree_chance = 0.55
+grass_density = 0.7
+grass_color = Color(0.22, 0.30, 0.12, 1)
+undergrowth = Dictionary[StringName, float]({
+&"fern": 0.04,
+&"stump": 0.003,
+&"boulder": 0.006,
+&"iron_boulder": 0.0022,
+&"pebbles": 0.014,
+&"sunberry_bush": 0.002
+})
+creatures = Dictionary[StringName, float]({
+&"frostuft": 2.0,
+&"zephkin": 2.0,
+&"pebblit": 2.0,
+&"mossling": 1.0
+})

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/abilities/stone_toss.tres" id="a1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pebblit"
+display_name = "Pebblit"
+description = "Eats gravel for its plates. Rolls downhill for fun."
+element = 5
+temperament = 0
+lineage = &"crag"
+is_nocturnal = false
+model = "res://assets/models/creatures/pebblit.glb"
+collision_radius = 0.26
+collision_height = 0.5
+hovers = false
+voice = 1
+voice_pitch = 1.1
+health = 46.0
+attack = 10.0
+defence = 16.0
+move_speed = 3.4
+evolves_into = &"cragback"
+evolution_level = 13
+bond_difficulty = 0.25
+abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1")])
+experience_reward = 18
+drops = Dictionary[StringName, int]({&"stone": 2})

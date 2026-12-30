@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
+[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/abilities/spark_spit.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/abilities/wildfire.tres" id="a2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pyremane"
+display_name = "Pyremane"
+description = "Its mane burns hotter the longer it runs. Grass grows back greener behind it."
+element = 1
+temperament = 2
+lineage = &"cinder"
+is_nocturnal = false
+model = "res://assets/models/creatures/pyremane.glb"
+collision_radius = 0.45
+collision_height = 1.4
+hovers = false
+voice = 2
+voice_pitch = 0.75
+health = 84.0
+attack = 22.0
+defence = 15.0
+move_speed = 6.4
+evolves_into = &""
+evolution_level = 0
+bond_difficulty = 0.62
+abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2")])
+experience_reward = 60
+drops = Dictionary[StringName, int]({&"resin": 3})

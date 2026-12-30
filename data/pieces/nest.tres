@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"nest"
+display_name = "Nest"
+model = "res://assets/models/items/nest.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.12, 0)
+box_sizes = PackedVector3Array(1.2, 0.24, 1.2)
+box_tilts = PackedFloat32Array(0)
+station = &"nest"
+light_energy = 0.0
+comfort = 4

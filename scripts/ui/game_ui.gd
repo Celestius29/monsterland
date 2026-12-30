@@ -1,0 +1,221 @@
+class_name GameUi
+extends CanvasLayer
+## Every screen of a running game, and which one is open. Owns the mouse: it is
+## captured exactly when no screen is open.
+
+signal menu_requested
+signal quit_requested
+
+var game: Game
+var settings: Settings
+var hud := GameHud.new()
+var inventory_screen := InventoryScreen.new()
+var companion_screen := CompanionScreen.new()
+var pause_menu := PanelContainer.new()
+## The open screen, or null while playing.
+var current: Control
+
+var _root := Control.new()
+var _shade := ColorRect.new()
+var _loading := ColorRect.new()
+var _loading_bar := StatBar.create(UiTheme.ACCENT, Vector2(420, 8))
+var _downed := VBoxContainer.new()
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 5
+	_root.theme = UiTheme.get_theme()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	_build_loading()
+
+
+## Call once the game has entered the tree.
+func connect_game() -> void:
+	var context := game.context
+	_root.add_child(hud)
+	_root.move_child(hud, 0)
+	hud.setup(context)
+	hud.hide()
+	_shade.color = Color(0.02, 0.02, 0.02, 0.45)
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_shade.hide()
+	_root.add_child(_shade)
+	for screen: Control in [inventory_screen, companion_screen, pause_menu]:
+		_shade.add_child(screen)
+		screen.hide()
+	inventory_screen.setup(context)
+	companion_screen.setup(context)
+	_build_downed()
+	_root.move_child(_loading, -1)
+	game.loading_progressed.connect(_loading_bar.set_share)
+	game.started.connect(_on_started)
+	game.controller.input.mouse_capture_changed.connect(_on_mouse_capture_changed)
+	game.controller.input.action_requested.connect(_on_action)
+	context.player.downed.connect(_on_downed)
+	context.player.actions.nest_opened.connect(func() -> void: open(companion_screen))
+	context.player.actions.workbench_opened.connect(func() -> void: open(inventory_screen))
+
+
+func open(screen: Control) -> void:
+	if not game.has_started or not game.context.player.combatant.is_alive():
+		return
+	if current:
+		current.hide()
+	current = screen
+	_shade.show()
+	screen.show()
+	if screen == inventory_screen:
+		inventory_screen.refresh()
+	elif screen == companion_screen:
+		companion_screen.refresh()
+	else:
+		_show_pause_home()
+	get_tree().paused = screen == pause_menu
+	game.controller.input.set_mouse_captured(false)
+	_center.call_deferred(screen)
+
+
+func close() -> void:
+	if not current:
+		return
+	current.hide()
+	current = null
+	_shade.hide()
+	get_tree().paused = false
+	game.controller.input.set_mouse_captured(true)
+
+
+func _input(event: InputEvent) -> void:
+	if not current:
+		return
+	if event.is_action_pressed(&"toggle_mouse_capture"):
+		close()
+	elif get_viewport().gui_get_focus_owner() is LineEdit:
+		# Letters belong to the name being typed.
+		return
+	elif event.is_action_pressed(&"inventory") or event.is_action_pressed(&"companions"):
+		var wanted: Control = inventory_screen if event.is_action_pressed(&"inventory") else companion_screen
+		if current == pause_menu:
+			return
+		if current == wanted:
+			close()
+		else:
+			open(wanted)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func _center(screen: Control) -> void:
+	screen.reset_size()
+	screen.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
+	screen.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	screen.grow_vertical = Control.GROW_DIRECTION_BOTH
+
+
+func _on_started() -> void:
+	hud.show()
+	game.controller.input.set_mouse_captured(true)
+	var tween := create_tween()
+	tween.tween_property(_loading, "modulate:a", 0.0, 0.8)
+	tween.tween_callback(_loading.hide)
+
+
+## Esc, or switching to another window, releases the mouse. That opens the menu.
+func _on_mouse_capture_changed(is_captured: bool) -> void:
+	if not is_captured and not current and game.context.player.combatant.is_alive():
+		open(pause_menu)
+
+
+func _on_action(action: StringName) -> void:
+	match action:
+		&"inventory":
+			open(inventory_screen)
+		&"companions":
+			open(companion_screen)
+
+
+func _show_pause_home() -> void:
+	var column := _open_pause_column()
+	column.custom_minimum_size.x = 340
+	column.add_child(UiTheme.make_title("Paused"))
+	var resume := UiTheme.make_button("Resume", close)
+	column.add_child(resume)
+	resume.grab_focus.call_deferred()
+	column.add_child(UiTheme.make_button("Settings", func() -> void:
+		var panel := SettingsPanel.new()
+		_open_pause_column().add_child(panel)
+		panel.setup(settings)
+		panel.closed.connect(_show_pause_home)))
+	column.add_child(UiTheme.make_button("Controls", func() -> void:
+		var panel := ControlsPanel.new()
+		_open_pause_column().add_child(panel)
+		panel.closed.connect(_show_pause_home)))
+	column.add_child(UiTheme.make_button("Save and leave", func() -> void: menu_requested.emit()))
+	column.add_child(UiTheme.make_button("Save and quit", func() -> void: quit_requested.emit()))
+
+
+func _open_pause_column() -> VBoxContainer:
+	for child: Node in pause_menu.get_children():
+		child.queue_free()
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	pause_menu.add_child(column)
+	_center.call_deferred(pause_menu)
+	return column
+
+
+func _build_loading() -> void:
+	_loading.color = Color(0.055, 0.058, 0.052)
+	_loading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_loading)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 18)
+	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	column.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	column.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var title := UiTheme.make_title(game.save.data["name"], 44)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+	column.add_child(_loading_bar)
+	_loading_bar.set_share(0.0)
+	_loading.add_child(column)
+
+
+func _build_downed() -> void:
+	_downed.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_downed.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_downed.grow_vertical = Control.GROW_DIRECTION_BOTH
+	var title := UiTheme.make_title("You collapse", 56)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_downed.add_child(title)
+	var note := UiTheme.make_label("Something carries you back to where you last rested.", 22, UiTheme.MUTED)
+	_downed.add_child(note)
+	_downed.hide()
+	_root.add_child(_downed)
+
+
+func _on_downed() -> void:
+	close()
+	_downed.show()
+	_downed.modulate.a = 0.0
+	var fade := ColorRect.new()
+	fade.color = Color(0.02, 0.015, 0.01)
+	fade.modulate.a = 0.0
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(fade)
+	_root.move_child(_downed, -1)
+	var tween := create_tween()
+	tween.tween_property(_downed, "modulate:a", 1.0, 0.6)
+	tween.parallel().tween_property(fade, "modulate:a", 1.0, 2.6)
+	tween.tween_interval(0.6)
+	tween.tween_callback(func() -> void:
+		game.context.player.respawn()
+		_downed.hide())
+	tween.tween_interval(0.5)
+	tween.tween_property(fade, "modulate:a", 0.0, 0.9)
+	tween.tween_callback(fade.queue_free)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bramble_lash"
+display_name = "Bramble Lash"
+description = "Whips out a thorned vine."
+element = 2
+kind = 0
+power = 15.0
+cooldown = 2.8
+reach = 3.2
+projectile_speed = 18.0
+radius = 3.5
+wind_up = 0.35

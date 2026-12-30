@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/abilities/rime_shard.tres" id="a1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frostuft"
+display_name = "Frostuft"
+description = "Its breath leaves flowers of ice on the ground."
+element = 6
+temperament = 1
+lineage = &"rime"
+is_nocturnal = false
+model = "res://assets/models/creatures/frostuft.glb"
+collision_radius = 0.24
+collision_height = 0.7
+hovers = false
+voice = 3
+voice_pitch = 1.3
+health = 40.0
+attack = 11.0
+defence = 9.0
+move_speed = 5.4
+evolves_into = &"rimehorn"
+evolution_level = 12
+bond_difficulty = 0.24
+abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1")])
+experience_reward = 17
+drops = Dictionary[StringName, int]({&"fibre": 2})

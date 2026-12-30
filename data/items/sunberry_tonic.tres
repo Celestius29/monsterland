@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sunberry_tonic"
+display_name = "Sunberry Tonic"
+description = "Warms you to the fingertips."
+category = 3
+model = "res://assets/models/items/sunberry_tonic.glb"
+max_stack = 20
+health_restored = 55.0
+stamina_restored = 60.0
+ingredients = Dictionary[StringName, int]({&"sunberry": 4, &"resin": 1})
+station = &"hearth"

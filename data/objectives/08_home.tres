@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"home"
+title = "Make a home"
+hint = "Add walls, a roof, light and a nest near your hearth until comfort reaches 25."
+event = &"comfort"
+amount = 25
+experience = 90
+rewards = Dictionary[StringName, int]({&"lumen_shard": 3})
+marks_shrine = false

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stump"
+display_name = "Old Stump"
+models = Array[String](["res://assets/models/nature/tree_stump_01/tree_stump_01.gltf"])
+scale_range = Vector2(0.8, 1.1)
+sink = 0.08
+tilt_with_ground = true
+visible_distance = 0.0
+casts_shadow = true
+collision_radius = 0.4
+collision_height = 0.5
+hardness = 1.6
+preferred_tool = &"axe"
+required_tier = 0
+drops = Dictionary[StringName, int]({
+&"wood": 2
+})

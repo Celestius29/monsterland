@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"squall"
+display_name = "Squall"
+description = "A sudden storm around the wings."
+element = 4
+kind = 2
+power = 21.0
+cooldown = 7.0
+reach = 4.0
+projectile_speed = 18.0
+radius = 5.5
+wind_up = 0.5

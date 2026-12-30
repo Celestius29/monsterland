@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BiomeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/biome_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frostfell"
+display_name = "Frostfell"
+temperature = -0.62
+humidity = -0.3
+surface = 5
+filler = 2
+hill_height = 12.0
+tree = &"redpine"
+tree_chance = 0.09
+grass_density = 0.0
+grass_color = Color(0.5, 0.5, 0.4, 1)
+undergrowth = Dictionary[StringName, float]({
+&"boulder": 0.005,
+&"iron_boulder": 0.0025,
+&"lumen_cluster": 0.001
+})
+creatures = Dictionary[StringName, float]({
+&"frostuft": 4.0,
+&"rimehorn": 0.6,
+&"pebblit": 1.0
+})

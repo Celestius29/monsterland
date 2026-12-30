@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bench"
+title = "Build a workbench"
+hint = "Press Tab to craft a workbench. Put it on your bar, then click the ground."
+event = &"build:workbench"
+amount = 1
+experience = 30
+rewards = Dictionary[StringName, int]({})
+marks_shrine = false

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"thatch_roof"
+display_name = "Thatched Roof"
+description = "Sheds rain. Press R to turn it."
+category = 5
+model = "res://assets/models/items/thatch_roof.glb"
+max_stack = 99
+piece = &"thatch_roof"
+ingredients = Dictionary[StringName, int]({&"wood": 2, &"fibre": 3})
+station = &""

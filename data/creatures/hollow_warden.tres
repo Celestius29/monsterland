@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
+[ext_resource type="Resource" path="res://data/abilities/warden_slam.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/abilities/warden_volley.tres" id="a1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hollow_warden"
+display_name = "The Hollow Warden"
+description = "It was set here to guard something. It has forgotten what."
+element = 5
+temperament = 3
+lineage = &""
+is_nocturnal = false
+model = "res://assets/models/creatures/hollow_warden.glb"
+collision_radius = 1.1
+collision_height = 5.0
+hovers = false
+voice = 2
+voice_pitch = 0.4
+health = 900.0
+attack = 30.0
+defence = 26.0
+move_speed = 3.4
+evolves_into = &""
+evolution_level = 0
+bond_difficulty = 1.0
+abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1")])
+experience_reward = 600
+drops = Dictionary[StringName, int]({&"warden_core": 1, &"lumen_shard": 8})

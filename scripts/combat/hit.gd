@@ -1,0 +1,17 @@
+class_name Hit
+extends RefCounted
+## One blow, before the target's defence is applied.
+
+var power: float
+var element: Elements.Id
+var source: Combatant
+var push: Vector3
+
+
+static func create(new_power: float, new_element: Elements.Id, new_source: Combatant, new_push: Vector3 = Vector3.ZERO) -> Hit:
+	var hit := Hit.new()
+	hit.power = new_power
+	hit.element = new_element
+	hit.source = new_source
+	hit.push = new_push
+	return hit

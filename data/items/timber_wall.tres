@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"timber_wall"
+display_name = "Timber Wall"
+description = "Keeps the wind out."
+category = 5
+model = "res://assets/models/items/timber_wall.glb"
+max_stack = 99
+piece = &"timber_wall"
+ingredients = Dictionary[StringName, int]({&"wood": 3})
+station = &""

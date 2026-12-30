@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
+[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/abilities/bramble_lash.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/abilities/greenmend.tres" id="a2"]
+
+[resource]
+script = ExtResource("1")
+id = &"bramblehart"
+display_name = "Bramblehart"
+description = "Keeper of old woods. Saplings lean towards it as it passes."
+element = 2
+temperament = 0
+lineage = &"grove"
+is_nocturnal = false
+model = "res://assets/models/creatures/bramblehart.glb"
+collision_radius = 0.42
+collision_height = 1.9
+hovers = false
+voice = 1
+voice_pitch = 0.55
+health = 96.0
+attack = 18.0
+defence = 18.0
+move_speed = 6.0
+evolves_into = &""
+evolution_level = 0
+bond_difficulty = 0.55
+abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2")])
+experience_reward = 56
+drops = Dictionary[StringName, int]({&"fibre": 5})

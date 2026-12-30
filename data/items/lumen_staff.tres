@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/lumen_bolt.tres" id="ab"]
+
+[resource]
+script = ExtResource("1")
+id = &"lumen_staff"
+display_name = "Lumen Staff"
+description = "Throws bolts of crystal light."
+category = 2
+model = "res://assets/models/items/lumen_staff.glb"
+max_stack = 1
+ability = ExtResource("ab")
+damage = 16.0
+cooldown = 0.75
+stamina_cost = 13.0
+ingredients = Dictionary[StringName, int]({&"wood": 3, &"lumen_shard": 5, &"resin": 2})
+station = &"workbench"
