@@ -1,9 +1,41 @@
 [gd_resource type="Resource" script_class="CreatureDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
-[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="a0"]
-[ext_resource type="Resource" path="res://data/abilities/bramble_lash.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/bramble_lash.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/greenmend.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/deep_roots.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"mossback"
+level = 11
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"green_sap"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"bloom_pollen"
+chance = 0.04
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.1
+least = 1
+most = 1
 
 [resource]
 script = ExtResource("1")
@@ -12,6 +44,9 @@ display_name = "Mossling"
 description = "Slow, round and half garden. Birds nest on the older ones."
 element = 2
 temperament = 0
+stage = 1
+rarity = 0
+is_regular = true
 lineage = &"grove"
 is_nocturnal = false
 model = "res://assets/models/creatures/mossling.glb"
@@ -20,13 +55,13 @@ collision_height = 0.55
 hovers = false
 voice = 2
 voice_pitch = 1.25
-health = 48.0
-attack = 9.0
-defence = 12.0
-move_speed = 3.4
-evolves_into = &"bramblehart"
-evolution_level = 11
+health = 45.0
+attack = 9.2
+defence = 9.7
+move_speed = 4.9
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
 bond_difficulty = 0.12
-abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1")])
-experience_reward = 14
-drops = Dictionary[StringName, int]({&"fibre": 2})
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 16
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4")])

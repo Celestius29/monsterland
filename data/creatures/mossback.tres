@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/bark_ward.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/greenmend.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/deep_roots.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+item = &"green_sap"
+chance = 0.7
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"bloom_pollen"
+chance = 0.14
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.25
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"verdantstone"
+chance = 0.005
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"mossback"
+display_name = "Mossback"
+description = "Stands still so long that people have picnicked on it."
+element = 2
+temperament = 0
+stage = 2
+rarity = 0
+is_regular = true
+lineage = &"grove"
+is_nocturnal = false
+model = "res://assets/models/creatures/mossback.glb"
+collision_radius = 0.6
+collision_height = 1.2
+hovers = false
+voice = 2
+voice_pitch = 0.9
+health = 110.0
+attack = 16.8
+defence = 20.2
+move_speed = 4.8
+evolutions = Array[ExtResource("6")]([])
+bond_difficulty = 0.38
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 52
+loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"root_snare"
+display_name = "Root Snare"
+description = "Roots rise and take hold."
+element = 2
+kind = 8
+power = 5.0
+cooldown = 9.0
+reach = 14.0
+radius = 3.0
+wind_up = 0.6
+status_chance = 0.6
+seconds = 4.0

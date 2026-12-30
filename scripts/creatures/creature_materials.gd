@@ -60,6 +60,8 @@ static func _make_others() -> void:
 	_make(&"fin", "creature_fin")
 	_make(&"crystal", "creature_crystal")
 	_make(&"glow", "creature_glow")
+	_make(&"veil", "creature_veil")
+	_make(&"slime", "creature_slime")
 	_make(&"hair", "creature_card", {&"shape": _load("hair")})
 	_make(&"feather", "creature_card", {&"shape": _load("feather"), &"relief": _load("feather_normal"),
 			&"relief_depth": 0.8, &"base_roughness": 0.52, &"shine": 0.35, &"stretch": 0.3, &"light_through": 0.2, &"looseness": 0.25})

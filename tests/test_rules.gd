@@ -31,27 +31,94 @@ func test_data_is_consistent() -> void:
 				"%s boxes match" % piece.id)
 	for creature: CreatureDefinition in Definitions.creatures.values():
 		_check(not creature.abilities.is_empty(), "%s can fight" % creature.id)
-		_check(creature.evolves_into.is_empty() or Definitions.creatures.has(creature.evolves_into), "%s evolution exists" % creature.id)
-		for item: StringName in creature.drops:
-			_check(Definitions.items.has(item), "%s drops known %s" % [creature.id, item])
+		_check(creature.passive != null, "%s has a passive" % creature.id)
+		_check(ResourceLoader.exists(creature.model), "%s has a model" % creature.id)
+		_check(ResourceLoader.exists("res://assets/textures/icons/creatures/%s.png" % creature.id), "%s has an icon" % creature.id)
+		for path: EvolutionPath in creature.evolutions:
+			var next: CreatureDefinition = Definitions.creatures.get(path.into)
+			_check(next != null and next.lineage == creature.lineage and next.stage == creature.stage + 1, "%s evolves within its family" % creature.id)
+			_check(path.biome.is_empty() or Definitions.get_biome(path.biome) != null, "%s evolves in a known biome" % creature.id)
+			for item: StringName in path.items:
+				_check(Definitions.items.has(item), "%s evolves with known %s" % [creature.id, item])
+		if creature.evolutions.size() > 1:
+			_check(creature.evolutions.all(func(path: EvolutionPath) -> bool: return not path.calling.is_empty()), "%s explains its choice" % creature.id)
+		for entry: LootEntry in creature.loot:
+			_check(Definitions.items.has(entry.item) and entry.least <= entry.most, "%s leaves known %s" % [creature.id, entry.item])
 	for prop: PropDefinition in Definitions.props.values():
 		for item: StringName in prop.drops:
 			_check(Definitions.items.has(item), "%s drops known %s" % [prop.id, item])
 	for biome: BiomeDefinition in Definitions.biomes:
-		for creature: StringName in biome.creatures:
-			_check(Definitions.creatures.has(creature), "%s hosts known %s" % [biome.id, creature])
+		for creature: StringName in biome.creatures.keys() + biome.shore_creatures.keys():
+			_check(Definitions.creatures.has(creature) and Definitions.creatures[creature].stage == 1, "%s hosts the known family %s" % [biome.id, creature])
 
 
 ## Starting from bare hands, everything must be reachable.
+## Everything that really lives in the world: whatever the biomes hold, what it grows
+## into, and the Warden.
+func _get_living_species() -> Array[StringName]:
+	var living: Array[StringName] = [&"hollow_warden"]
+	for biome: BiomeDefinition in Definitions.biomes:
+		for table: Dictionary[StringName, float] in [biome.creatures, biome.shore_creatures, biome.mobs, biome.shore_mobs]:
+			for species: StringName in table:
+				if species not in living:
+					living.append(species)
+	for species: StringName in living:  # Grows while it is walked.
+		for path: EvolutionPath in Definitions.creatures[species].evolutions:
+			if path.into not in living:
+				living.append(path.into)
+	return living
+
+
+func test_mobs_are_kept_apart_from_creatures() -> void:
+	var count := 0
+	for creature: CreatureDefinition in Definitions.creatures.values():
+		if creature.mob:
+			count += 1
+			_check(creature.lineage.is_empty() and not creature.is_regular, "%s cannot be befriended" % creature.id)
+			_check(creature.mob.fewest <= creature.mob.most, "%s has a sensible group size" % creature.id)
+	_check(count >= 14, "there are enemies and wildlife (%d)" % count)
+	for biome: BiomeDefinition in Definitions.biomes:
+		for species: StringName in biome.creatures:
+			_check(Definitions.creatures[species].mob == null, "%s is not listed as a creature" % species)
+		var kinds := biome.mobs.keys().map(func(id: StringName) -> int: return Definitions.creatures[id].mob.kind)
+		_check(MobProfile.Kind.WILDLIFE in kinds and MobProfile.Kind.ENEMY in kinds, "%s has wildlife and enemies" % biome.id)
+
+
+func test_overhunted_land_yields_less() -> void:
+	var spawner := CreatureSpawner.new()
+	var key := spawner._get_hunting_key(&"feral_boar", Vector3.ZERO)
+	_check_equal(spawner.get_yield_share(&"feral_boar", Vector3.ZERO), 1.0, "fresh land gives everything")
+	spawner._hunted[key] = 4.0
+	_check_near(spawner.get_yield_share(&"feral_boar", Vector3.ZERO), 1.0 / 3.0, 0.01, "after four, a third")
+	_check_equal(spawner.get_yield_share(&"feral_boar", Vector3(500, 0, 0)), 1.0, "elsewhere is untouched")
+	var copy := CreatureSpawner.new()
+	copy.load_data(spawner.to_data())
+	_check_near(copy.get_yield_share(&"feral_boar", Vector3.ZERO), 1.0 / 3.0, 0.01, "it is saved")
+	for i in 41:
+		copy.pass_hour()
+	_check_equal(copy.get_yield_share(&"feral_boar", Vector3.ZERO), 1.0, "the land recovers")
+	copy.free()
+	spawner.free()
+
+
+## Items whose only source is still to come. Take one out when its source exists.
+const AWAITING: Array[StringName] = [
+	&"abyss_scale", &"ancient_fragment", &"blight_sap",  # Great guardians.
+	&"star_dust", &"halo_fragment", &"astralstone",  # Astral creatures.
+	&"static_tuft", &"storm_crystal", &"tempeststone",  # Storms.
+]
+
+
 func test_every_item_can_be_obtained() -> void:
+	var living := _get_living_species()
 	var known: Dictionary[StringName, bool] = {&"earth": true, &"stone": true}
 	var tiers: Dictionary[StringName, int] = {}
 	var has_grown := true
 	while has_grown:
 		var before := known.size()
-		for creature: CreatureDefinition in Definitions.creatures.values():
-			for item: StringName in creature.drops:
-				known[item] = true
+		for species: StringName in living:
+			for entry: LootEntry in Definitions.creatures[species].loot:
+				known[entry.item] = true
 		for prop: PropDefinition in Definitions.props.values():
 			if prop.is_harvestable() and tiers.get(prop.preferred_tool, 0) >= prop.required_tier:
 				for item: StringName in prop.drops:
@@ -66,7 +133,7 @@ func test_every_item_can_be_obtained() -> void:
 					tiers[item.tool] = maxi(tiers.get(item.tool, 0), item.tier)
 		has_grown = known.size() > before
 	for item: StringName in Definitions.items:
-		_check(known.has(item), "%s can be obtained" % item)
+		_check(known.has(item) != (item in AWAITING), "%s can be obtained, or is listed as awaiting its source" % item)
 
 
 # --- Inventory and crafting ---
@@ -120,12 +187,49 @@ func test_crafting() -> void:
 # --- Combat ---
 
 func test_elements() -> void:
-	for attacker: int in Elements.STRENGTHS:
-		for defender: int in Elements.STRENGTHS[attacker]:
-			_check_equal(Elements.multiplier(attacker, defender), Elements.STRONG, "%s beats %s" % [Elements.NAMES[attacker], Elements.NAMES[defender]])
-			if attacker != defender:
-				_check_equal(Elements.multiplier(defender, attacker), Elements.WEAK, "and not the reverse")
+	var names: Array = Definitions.elements.values().map(func(element: ElementDefinition) -> String: return element.display_name)
+	names.sort()
+	_check_equal(names, ["Astral", "Ember", "Frost", "Gale", "Tempest", "Terra", "Tide", "Umbral", "Verdant"], "the nine elements by name")
+	for id: Elements.Id in Definitions.elements:
+		var element := Definitions.elements[id]
+		_check_equal(element.strong_against.size(), 2, "%s is strong against two" % element.display_name)
+		_check_equal(Elements.get_threats(id).size(), 2, "and wary of two")
+		_check(element.status != null, "and leaves a status")
+		for other: Elements.Id in element.strong_against:
+			_check_equal(Elements.multiplier(id, other), Elements.STRONG, "%s beats %s" % [element.display_name, Elements.get_name_of(other)])
+			if id not in Definitions.elements[other].strong_against:
+				_check_equal(Elements.multiplier(other, id), Elements.WEAK, "and not the reverse")
+		# Attacking and defending, no element comes out ahead of the others.
+		var total := 0.0
+		for other: Elements.Id in Definitions.elements:
+			total += Elements.multiplier(id, other) - Elements.multiplier(other, id)
+		_check_near(total, 0.0, 0.01, "%s is balanced" % element.display_name)
+	_check_equal(Elements.multiplier(Elements.Id.UMBRAL, Elements.Id.ASTRAL), Elements.STRONG, "dark is dangerous to light")
+	_check_equal(Elements.multiplier(Elements.Id.ASTRAL, Elements.Id.UMBRAL), Elements.STRONG, "and light to dark")
 	_check_equal(Elements.multiplier(Elements.Id.NONE, Elements.Id.EMBER), 1.0, "plain is neutral")
+	_check_equal(Elements.describe_matchups(Elements.Id.EMBER), "Strong against Verdant and Frost. Wary of Terra and Tide.", "matchups in words")
+
+
+func test_statuses() -> void:
+	var statuses := StatusEffects.new()
+	var vitals := Vitals.new()
+	var burning := Definitions.elements[Elements.Id.EMBER].status
+	_check(statuses.apply(burning), "catches fire")
+	statuses.apply(burning)
+	_check_equal(statuses.get_active().size(), 1, "the same status does not stack")
+	for i in 100:
+		statuses.update(0.05, vitals)
+	_check(vitals.health < 95.0 and vitals.health > 80.0, "burning costs health (%.1f)" % vitals.health)
+	_check(statuses.get_active().is_empty(), "and ends")
+	_check(not statuses.apply(burning), "with a pause before it can return")
+	statuses = StatusEffects.new()
+	vitals.health = 9.0
+	for i in 200:
+		statuses.apply(burning)
+		statuses.update(0.05, vitals)
+	_check(vitals.is_alive(), "fire alone does not finish anyone")
+	statuses.apply(Definitions.elements[Elements.Id.FROST].status)
+	_check(statuses.get_speed_factor() < 1.0, "cold slows")
 
 
 func test_damage() -> void:
@@ -169,19 +273,103 @@ func test_creature_state_survives_saving() -> void:
 
 func test_levels_and_evolution() -> void:
 	var state := CreatureState.create_wild(&"cindlet", 1, _random)
+	var place := EvolutionPlace.new()
+	var path := state.get_definition().evolutions[0]
 	var health := state.get_max_health()
-	_check(not state.evolve(), "too young to evolve")
+	_check(not state.evolve(path, place), "too young to evolve")
 	while state.level < 12:
 		state.gain_experience(100)
 	_check(state.get_max_health() > health, "levels raise health")
 	var genes := state.genes.duplicate()
 	health = state.get_max_health()
-	_check(state.evolve(), "evolves at the right level")
+	_check(state.evolve(path, place), "evolves at the right level")
 	_check_equal(state.species, &"pyremane", "becomes the next form")
 	_check_equal(state.genes, genes, "keeps its genes")
 	_check(state.get_max_health() > health, "is stronger")
+	_check(not state.evolve(path, place), "a path of another form does nothing")
 	state.gain_experience(10000000)
 	_check_equal(state.level, CreatureState.MAX_LEVEL, "levels stop at the maximum")
+
+
+func test_evolution_stones() -> void:
+	var place := EvolutionPlace.new()
+	var state := CreatureState.create_wild(&"cindlet", 3, _random)
+	var path := state.get_definition().evolutions[0]
+	_check(state.evolve(path, place, true), "a stone stands in for the level")
+	_check_equal(state.level, 3, "and gives no levels")
+	# Everything else a path can ask for still counts.
+	var strict := EvolutionPath.new()
+	strict.into = &"pyremane"
+	strict.level = 30
+	strict.bond = 50
+	strict.hour = EvolutionPath.Hour.NIGHT
+	strict.biome = &"dunes"
+	strict.items = {&"resin": 2}
+	state = CreatureState.create_wild(&"cindlet", 3, _random)
+	_check_equal(strict.get_obstacles(state, place).size(), 5, "every condition is named")
+	_check_equal(strict.get_obstacles(state, place, true).size(), 4, "a stone only answers the level")
+	state.bond = 50
+	place.is_night = true
+	place.biome = &"dunes"
+	place.inventory = Inventory.new()
+	place.inventory.add(&"resin", 2)
+	_check(strict.get_obstacles(state, place, true).is_empty(), "and helps once the rest is met")
+	for element: ElementDefinition in Definitions.elements.values():
+		var stones := Definitions.items.values().filter(func(item: ItemDefinition) -> bool:
+			return item.category == ItemDefinition.Category.EVOLUTION and item.element == element.id)
+		_check_equal(stones.size(), 1, "%s has one stone" % element.display_name)
+
+
+func test_loot() -> void:
+	var table: Array[LootEntry] = []
+	for values: Array in [[&"resin", 0.5, 1, 3], [&"emberstone", 0.01, 1, 1]]:
+		var entry := LootEntry.new()
+		entry.item = values[0]
+		entry.chance = values[1]
+		entry.least = values[2]
+		entry.most = values[3]
+		table.append(entry)
+	var rolls := 20000
+	var resin := 0
+	var stones := 0
+	for i in rolls:
+		var found := LootEntry.roll(table, _random)
+		if found.has(&"resin"):
+			resin += 1
+			if found[&"resin"] < 1 or found[&"resin"] > 3:
+				_check(false, "amounts stay in range")
+		stones += found.get(&"emberstone", 0)
+	_check_near(float(resin) / rolls, 0.5, 0.02, "common things are common")
+	_check_near(float(stones) / rolls, 0.01, 0.004, "stones are rare")
+	_check(LootEntry.roll(table, _random, 0.0).is_empty(), "an exhausted place yields nothing")
+	for creature: CreatureDefinition in Definitions.creatures.values():
+		for entry: LootEntry in creature.loot:
+			if Definitions.items[entry.item].category == ItemDefinition.Category.EVOLUTION:
+				_check(entry.chance <= 0.01 and creature.stage > 1, "%s hardly ever leaves a stone" % creature.id)
+
+
+func test_wild_creatures_grow_up() -> void:
+	_check_equal(CreatureSpawner.grow_up(&"cindlet", 5, _random), &"cindlet", "young at a low level")
+	var grown := 0
+	for i in 200:
+		grown += int(CreatureSpawner.grow_up(&"cindlet", 20, _random) == &"pyremane")
+	_check(grown > 90 and grown < 170, "most are grown at a high one (%d of 200)" % grown)
+
+
+func test_old_saves_are_upgraded() -> void:
+	var save := WorldSave.create("Old world", 5, FOLDER)
+	var creature := CreatureState.create_wild(&"rillet", 10, _random)
+	var entry := creature.to_data()
+	entry.erase("bond")
+	save.write({"party": {"members": [entry], "resting": [], "selected": 0}, "player": {}})
+	save.data.erase("version")
+	save.write({})
+	var opened := WorldSave.open(save.folder)
+	_check_equal(opened.data["version"], SaveMigration.LATEST, "an old world is brought up to date")
+	_check_near(opened.data["party"]["members"][0]["bond"], 25.0, 0.01, "companions have earned a bond")
+	_check(FileAccess.file_exists(save.folder + "/world.dat.v1"), "the original is kept")
+	opened.write({"version": SaveMigration.LATEST + 1})
+	_check(WorldSave.open(save.folder) == null, "a world from a newer game is left alone")
 
 
 func test_breeding() -> void:

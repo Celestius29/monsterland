@@ -12,6 +12,6 @@ kind = 2
 power = 30.0
 cooldown = 4.5
 reach = 6.0
-projectile_speed = 18.0
 radius = 6.5
 wind_up = 1.1
+status_chance = 0.2

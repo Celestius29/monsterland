@@ -4,15 +4,22 @@ extends RefCounted
 
 ## Strikes reach targets within this angle of the aim direction.
 const STRIKE_ANGLE: float = deg_to_rad(65.0)
+const CONE_ANGLE: float = deg_to_rad(34.0)
+const DASH_WIDTH: float = 0.9
+## Angle between the projectiles of a volley.
+const VOLLEY_STEP: float = 0.13
 
 
-static func execute(ability: AbilityDefinition, user: Combatant, aim: Vector3, effects: CombatEffects) -> void:
-	var color := Elements.COLORS[ability.element]
+static func execute(ability: AbilityDefinition, user: Combatant, aim: Vector3, effects: CombatEffects,
+		target_point: Vector3 = Vector3.INF) -> void:
+	var color := Elements.get_color(ability.element)
 	match ability.kind:
 		AbilityDefinition.Kind.STRIKE:
 			var target := find_strike_target(user, aim, ability.reach)
 			if target:
-				target.take_hit(Hit.create(ability.power, ability.element, user, _flat(aim) * 4.0))
+				var blow := Hit.create(ability.power, ability.element, user, _flat(aim) * 4.0, ability.status_chance)
+				blow.is_close = true
+				target.take_hit(blow)
 				effects.burst(target.get_aim_point(), color, 8, 2.5, ability.element != Elements.Id.NONE)
 		AbilityDefinition.Kind.PROJECTILE:
 			effects.launch(ability, user, user.get_aim_point() + _flat(aim) * user.radius, aim)
@@ -22,7 +29,7 @@ static func execute(ability: AbilityDefinition, user: Combatant, aim: Vector3, e
 			effects.context.play(&"slam", user.body.global_position, 1.3, -4.0)
 			for enemy: Combatant in user.get_enemies_within(ability.radius):
 				var push := (enemy.body.global_position - user.body.global_position).normalized() * 6.0
-				enemy.take_hit(Hit.create(ability.power, ability.element, user, push + Vector3.UP * 2.0))
+				enemy.take_hit(Hit.create(ability.power, ability.element, user, push + Vector3.UP * 2.0, ability.status_chance))
 		AbilityDefinition.Kind.MEND:
 			effects.shock_wave(user.body.global_position, ability.radius, color, 0.8)
 			for node: Node in user.get_tree().get_nodes_in_group(Combatant.GROUP):
@@ -30,6 +37,58 @@ static func execute(ability: AbilityDefinition, user: Combatant, aim: Vector3, e
 				if ally.team == user.team and ally.is_alive() and user.get_distance_to(ally) <= ability.radius:
 					ally.vitals.heal(ability.power * (1.0 + user.attack / 40.0))
 					effects.burst(ally.get_aim_point(), color, 12, 1.5)
+
+
+		AbilityDefinition.Kind.DASH:
+			_dash(ability, user, _flat(aim), effects)
+		AbilityDefinition.Kind.CONE:
+			effects.breathe(user.get_aim_point() + _flat(aim) * user.radius, aim, ability.reach, color)
+			effects.context.play(&"cast", user.body.global_position, 0.6, -2.0)
+			for enemy: Combatant in user.get_enemies_within(ability.reach):
+				var toward := _flat(enemy.body.global_position - user.body.global_position)
+				if _flat(aim).angle_to(toward) <= CONE_ANGLE and has_line_of_sight(user, enemy):
+					enemy.take_hit(Hit.create(ability.power, ability.element, user, toward * 5.0, ability.status_chance))
+		AbilityDefinition.Kind.VOLLEY:
+			for i in ability.count:
+				var turn := (i - (ability.count - 1) * 0.5) * VOLLEY_STEP
+				effects.launch(ability, user, user.get_aim_point() + _flat(aim) * user.radius, aim.rotated(Vector3.UP, turn))
+		AbilityDefinition.Kind.WARD:
+			user.raise_ward(ability.power * (1.0 + user.defence / 40.0), ability.seconds)
+			effects.shroud(user, color, ability.seconds)
+		AbilityDefinition.Kind.ZONE:
+			var place := target_point if target_point.is_finite() else user.body.global_position + _flat(aim) * 5.0
+			effects.taint_ground(ability, user, place)
+
+
+static func has_line_of_sight(from: Combatant, to: Combatant) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(from.get_aim_point(), to.get_aim_point(), PhysicsLayers.SOLID)
+	return from.body.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+## The hits land along the whole path at once, and the body follows. That way a rush
+## that is cut short by a rock still did what it looked like it did up to there.
+static func _dash(ability: AbilityDefinition, user: Combatant, aim: Vector3, effects: CombatEffects) -> void:
+	var start := user.body.global_position
+	var distance := ability.reach
+	var path := PhysicsRayQueryParameters3D.create(user.get_aim_point(), user.get_aim_point() + aim * distance, PhysicsLayers.SOLID)
+	var wall := user.body.get_world_3d().direct_space_state.intersect_ray(path)
+	if not wall.is_empty():
+		distance = start.distance_to(wall.position)
+	user.rushed.emit(aim * distance)
+	effects.context.play(&"swing", start, 0.7, 0.0)
+	var color := Elements.get_color(ability.element)
+	for enemy: Combatant in user.get_enemies_within(distance + 1.0):
+		var offset := enemy.body.global_position - start
+		var along := clampf(offset.dot(aim), 0.0, distance)
+		offset -= aim * along
+		offset.y = 0.0
+		if offset.length() <= DASH_WIDTH + user.radius + enemy.radius:
+			var blow := Hit.create(ability.power, ability.element, user, aim * 6.0 + Vector3.UP * 2.0, ability.status_chance)
+			blow.is_close = true
+			enemy.take_hit(blow)
+			effects.burst(enemy.get_aim_point(), color, 14, 4.0)
+	for i in 5:
+		effects.burst(start + aim * distance * i / 4.0 + Vector3.UP * user.aim_height * 0.6, color, 7, 1.6)
 
 
 static func find_strike_target(user: Combatant, aim: Vector3, reach: float) -> Combatant:

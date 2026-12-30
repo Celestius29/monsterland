@@ -1,10 +1,41 @@
 [gd_resource type="Resource" script_class="CreatureDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
-[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="a0"]
-[ext_resource type="Resource" path="res://data/abilities/spark_spit.tres" id="a1"]
-[ext_resource type="Resource" path="res://data/abilities/wildfire.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/spark_spit.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/wildfire.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/hot_blood.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+item = &"cinder_ash"
+chance = 0.7
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"heat_gland"
+chance = 0.14
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.25
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"emberstone"
+chance = 0.005
+least = 1
+most = 1
 
 [resource]
 script = ExtResource("1")
@@ -13,21 +44,24 @@ display_name = "Pyremane"
 description = "Its mane burns hotter the longer it runs. Grass grows back greener behind it."
 element = 1
 temperament = 2
+stage = 2
+rarity = 0
+is_regular = true
 lineage = &"cinder"
 is_nocturnal = false
 model = "res://assets/models/creatures/pyremane.glb"
 collision_radius = 0.45
 collision_height = 1.4
 hovers = false
-voice = 2
-voice_pitch = 0.75
-health = 84.0
-attack = 22.0
-defence = 15.0
-move_speed = 6.4
-evolves_into = &""
-evolution_level = 0
-bond_difficulty = 0.62
-abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2")])
-experience_reward = 60
-drops = Dictionary[StringName, int]({&"resin": 3})
+voice = 1
+voice_pitch = 0.97
+health = 86
+attack = 20
+defence = 15
+move_speed = 5.7
+evolutions = Array[ExtResource("6")]([])
+bond_difficulty = 0.46
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 52
+loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

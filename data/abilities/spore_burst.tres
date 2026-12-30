@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spore_burst"
+display_name = "Spore Burst"
+description = "A cough of spores that take root in anything."
+element = 2
+kind = 2
+power = 9.0
+cooldown = 5.0
+reach = 3.0
+radius = 3.4
+wind_up = 0.45
+status_chance = 0.7

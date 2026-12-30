@@ -35,7 +35,21 @@ added_undergrowth = Dictionary[StringName, float]({
 &"great_boulder": 0.001
 })
 creatures = Dictionary[StringName, float]({
-&"cindlet": 3.0,
-&"pebblit": 3.0,
-&"pyremane": 0.4
+&"cindlet": 1.2,
+&"pebblit": 1.0,
+&"gloamwisp": 1.2
+})
+shore_creatures = Dictionary[StringName, float]({
+
+})
+mobs = Dictionary[StringName, float]({
+&"ember_wasp": 1.8,
+&"rock_golemlet": 1.2,
+&"void_wraith": 0.9,
+&"brown_hare": 0.7,
+&"crow": 0.8
+})
+shore_mobs = Dictionary[StringName, float]({
+&"pond_turtle": 1.4,
+&"ember_wasp": 0.6
 })

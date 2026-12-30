@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"halo_mend"
+display_name = "Halo Mend"
+description = "A ring of light that knits what is broken."
+element = 9
+kind = 3
+power = 30.0
+cooldown = 11.0
+reach = 9.0
+radius = 9.0
+wind_up = 0.7
+status_chance = 0.0

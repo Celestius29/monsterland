@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ancient_fragment"
+display_name = "Ancient Fragment"
+description = "Carved by someone who expected it to last."
+category = 0
+model = "res://assets/models/items/mat_plate.glb"
+max_stack = 99
+rarity = 2
+tint = Color(0.3, 0.42, 0.42, 1)
+value = 60

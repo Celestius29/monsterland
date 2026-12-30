@@ -6,6 +6,7 @@ extends Node3D
 var velocity: Vector3
 var gravity: float = 0.0
 var power: float
+var status_chance: float = 0.0
 var element: Elements.Id
 var source: Combatant
 var lifetime: float = 3.0
@@ -41,7 +42,7 @@ func _physics_process(delta: float) -> void:
 		on_hit.call(target, global_position)
 	else:
 		if target:
-			target.take_hit(Hit.create(power, element, source, velocity.normalized() * 3.0))
-		effects.burst(global_position, Elements.COLORS[element], 14, 3.0)
+			target.take_hit(Hit.create(power, element, source, velocity.normalized() * 3.0, status_chance))
+		effects.burst(global_position, Elements.get_color(element), 14, 3.0)
 		effects.context.play(&"impact", global_position, 1.5, -8.0)
 	queue_free()

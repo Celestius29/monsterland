@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/sting.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="6"]
+[ext_resource type="Resource" path="res://data/passives/glass_edge.tres" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+item = &"cinder_ash"
+chance = 0.35
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("3")
+item = &"heat_gland"
+chance = 0.06
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("4")
+kind = 2
+tactic = 7
+fewest = 3
+most = 5
+sight = 11.0
+patience = 7.0
+
+[resource]
+script = ExtResource("1")
+id = &"ember_wasp"
+display_name = "Ember Wasp"
+description = "One is a nuisance. There is never one."
+element = 1
+temperament = 2
+stage = 1
+rarity = 0
+is_regular = false
+lineage = &""
+is_nocturnal = false
+model = "res://assets/models/creatures/ember_wasp.glb"
+collision_radius = 0.2
+collision_height = 0.85
+hovers = true
+voice = 3
+voice_pitch = 2.2
+health = 15
+attack = 9
+defence = 4
+move_speed = 6.4
+evolutions = Array[ExtResource("5")]([])
+bond_difficulty = 1.0
+abilities = Array[ExtResource("6")]([ExtResource("2")])
+passive = ExtResource("7")
+experience_reward = 9
+loot = Array[ExtResource("3")]([SubResource("s1"), SubResource("s2")])
+mob = SubResource("s3")

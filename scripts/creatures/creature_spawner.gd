@@ -1,18 +1,29 @@
 class_name CreatureSpawner
 extends Node3D
 ## Keeps the land around the player populated, and lets creatures that are left
-## far behind go. Only untamed creatures live here.
+## far behind go. Creatures that can be befriended, enemies and wildlife each have
+## their own share of the land.
 
-const MAX_WILD: int = 14
+const MAX_WILD: int = 10
+const MAX_ENEMIES: int = 5
+const MAX_WILDLIFE: int = 7
 const NEAREST: float = 22.0
 const FARTHEST: float = 44.0
 const FORGET_DISTANCE: float = 85.0
 const SETTLEMENT_PEACE: float = 26.0
+const SHORE_REACH: float = 9.0
+const HIGHEST_LEVEL: int = 36
+## Defeating the same kind in the same stretch of land yields less each time. The land
+## recovers by this share every hour.
+const HUNTING_CELL: float = 96.0
+const RECOVERY_PER_HOUR: float = 0.10
 
 var context: GameContext
 var is_enabled: bool = true
 
 var _time_left: float = 1.0
+## How heavily each kind has been hunted in each cell.
+var _hunted: Dictionary[StringName, float] = {}
 
 
 func _physics_process(delta: float) -> void:
@@ -23,8 +34,13 @@ func _physics_process(delta: float) -> void:
 		return
 	_time_left = 1.5
 	_release_distant()
-	if get_wild().size() < MAX_WILD:
+	var counts := _count()
+	if counts[0] < MAX_WILD:
 		_try_spawn()
+	if counts[1] < MAX_ENEMIES and context.random.randf() < 0.30:
+		_try_spawn_mobs(false)
+	if counts[2] < MAX_WILDLIFE and context.random.randf() < 0.55:
+		_try_spawn_mobs(true)
 
 
 func get_wild() -> Array[Creature]:
@@ -38,7 +54,9 @@ func get_wild() -> Array[Creature]:
 func spawn(species: StringName, level: int, at: Vector3, brain: CreatureBrain = null) -> Creature:
 	var state := CreatureState.create_wild(species, level, context.random)
 	state.id = context.ids.allocate()
-	var creature := Creature.create(state, context, brain if brain else WildBrain.new())
+	if not brain:
+		brain = MobBrain.new() if state.get_definition().mob else WildBrain.new()
+	var creature := Creature.create(state, context, brain)
 	# Set before entering the tree, because the brain remembers it as home.
 	creature.position = at
 	add_child(creature)
@@ -63,6 +81,7 @@ func try_bond(creature: Creature) -> void:
 func bond(creature: Creature) -> void:
 	creature.state.health_share = maxf(creature.combatant.vitals.get_health_share(), CompanionParty.RECOVERY_SHARE)
 	creature.state.trust = 100.0
+	creature.state.bond = 10.0
 	context.effects.shock_wave(creature.global_position, 2.5, Color(0.6, 0.95, 1.0), 0.9)
 	context.effects.burst(creature.combatant.get_aim_point(), Color(0.6, 0.95, 1.0), 40, 3.5)
 	if context.sounds:
@@ -89,35 +108,110 @@ func feed(creature: Creature, item: ItemDefinition) -> void:
 		context.post("%s trusts you more (%d%%)." % [creature.state.get_display_name(), roundi(creature.state.trust)])
 
 
-func _try_spawn() -> void:
+## A group that lives together: a pack, a herd or a swarm.
+func spawn_group(species: StringName, level: int, at: Vector3, count: int) -> Array[Creature]:
+	var members: Array[Creature] = []
+	var group: Array[MobBrain] = []
+	for i in count:
+		var place := at
+		var ground := at.y
+		for attempt in 4:  # Closer in where the land falls away.
+			var spread := 0.0 if i == 0 else (1.4 + count * 0.3) / (1.0 + attempt)
+			place = at + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / count) * spread
+			ground = context.world.ground_height(place.x, place.z)
+			if not is_nan(ground) and absf(ground - at.y) < 3.0:
+				break
+		var brain := MobBrain.new()
+		brain.group = group
+		group.append(brain)
+		members.append(spawn(species, maxi(level + context.random.randi_range(-1, 1), 1), Vector3(place.x, (at.y if is_nan(ground) else ground) + 0.4, place.z), brain))
+	return members
+
+
+func pass_hour() -> void:
+	for key: StringName in _hunted.keys():
+		_hunted[key] -= RECOVERY_PER_HOUR
+		if _hunted[key] <= 0.0:
+			_hunted.erase(key)
+
+
+## The share of its usual yield that hunting this kind here still gives.
+func get_yield_share(species: StringName, at: Vector3) -> float:
+	return 1.0 / (1.0 + 0.5 * _hunted.get(_get_hunting_key(species, at), 0.0))
+
+
+func to_data() -> Dictionary:
+	return {"hunted": _hunted}
+
+
+func load_data(data: Dictionary) -> void:
+	_hunted.assign(data.get("hunted", {}))
+
+
+func _get_hunting_key(species: StringName, at: Vector3) -> StringName:
+	return StringName("%s@%d,%d" % [species, floori(at.x / HUNTING_CELL), floori(at.z / HUNTING_CELL)])
+
+
+## How many creatures, enemies and animals there are.
+func _count() -> Array[int]:
+	var counts: Array[int] = [0, 0, 0]
+	for creature: Creature in get_wild():
+		var mob := creature.state.get_definition().mob
+		counts[0 if not mob else (2 if mob.kind == MobProfile.Kind.WILDLIFE else 1)] += 1
+	return counts
+
+
+## A free spot around the player, out of sight if possible, or INF.
+func _find_spot(peace: float) -> Vector3:
 	var center := context.player.controller.global_position
 	var angle := context.random.randf() * TAU
 	var distance := context.random.randf_range(NEAREST, FARTHEST)
 	var at := center + Vector3(cos(angle), 0, sin(angle)) * distance
 	at.y = context.world.ground_height(at.x, at.z)
 	if is_nan(at.y) or not context.world.is_ready_at(at) or context.world.is_in_water(at):
-		return
-	if context.world.generator.is_near_shrine(at.x, at.z, 8.0):
-		return
-	if context.settlement.get_distance_to_nearest(at) < SETTLEMENT_PEACE:
-		return
-	var species := _pick_species(context.world.generator.biome_at(at.x, at.z))
-	if species == &"gloamwisp" and context.settlement.is_lit(at, 40.0):
-		return
-	if not species.is_empty():
-		spawn(species, _pick_level(at), at + Vector3.UP * 0.4)
+		return Vector3.INF
+	if context.world.generator.is_near_shrine(at.x, at.z, 8.0) or context.settlement.get_distance_to_nearest(at) < peace:
+		return Vector3.INF
+	return at
 
 
-func _pick_species(biome: BiomeDefinition) -> StringName:
-	var is_night := context.cycle.is_night()
-	var weights: Dictionary[StringName, float] = biome.creatures.duplicate()
-	if is_night:
-		weights[&"gloamwisp"] = weights.get(&"gloamwisp", 0.0) + 2.5
-	else:
-		weights.erase(&"gloamwisp")
+func _try_spawn_mobs(is_wildlife: bool) -> void:
+	var at := _find_spot(12.0 if is_wildlife else SETTLEMENT_PEACE)
+	if not at.is_finite():
+		return
+	var biome := context.world.generator.biome_at(at.x, at.z)
+	var table := biome.mobs
+	if _is_shore(at) and not biome.shore_mobs.is_empty() and context.random.randf() < 0.7:
+		table = biome.shore_mobs
+	var choices: Dictionary[StringName, float] = {}
+	for species: StringName in table:
+		var definition := Definitions.creatures[species]
+		if (definition.mob.kind == MobProfile.Kind.WILDLIFE) == is_wildlife and _can_live_now(definition, at):
+			choices[species] = table[species]
+	var species := _pick(choices)
+	if species.is_empty():
+		return
+	var mob := Definitions.creatures[species].mob
+	spawn_group(species, _pick_level(at), at, context.random.randi_range(mob.fewest, mob.most))
+
+
+func _can_live_now(definition: CreatureDefinition, at: Vector3) -> bool:
+	if definition.is_nocturnal and not context.cycle.is_night():
+		return false
+	if definition.mob.fears_light and context.settlement.is_lit(at, 40.0):
+		return false
+	return not definition.mob.needs_rock or _is_by_rock(at)
+
+
+func _is_by_rock(at: Vector3) -> bool:
+	return context.world.get_props_near(at, 11.0).any(
+			func(prop: PlacedProp) -> bool: return prop.definition.preferred_tool == &"pickaxe")
+
+
+func _pick(weights: Dictionary[StringName, float]) -> StringName:
 	var total := 0.0
-	for weight: float in weights.values():
-		total += weight
+	for species: StringName in weights:
+		total += weights[species]
 	var roll := context.random.randf() * total
 	for species: StringName in weights:
 		roll -= weights[species]
@@ -126,11 +220,59 @@ func _pick_species(biome: BiomeDefinition) -> StringName:
 	return &""
 
 
+func _try_spawn() -> void:
+	var at := _find_spot(SETTLEMENT_PEACE)
+	if not at.is_finite():
+		return
+	var family := _pick_family(context.world.generator.biome_at(at.x, at.z), _is_shore(at))
+	if family.is_empty():
+		return
+	# Things of the dark keep away from lit homes.
+	if Definitions.creatures[family].is_nocturnal and context.settlement.is_lit(at, 40.0):
+		return
+	var level := _pick_level(at)
+	spawn(grow_up(family, level, context.random), level, at + Vector3.UP * 0.4)
+
+
+## The form that a wild creature of this family has at a level. Some stay young.
+static func grow_up(family: StringName, level: int, random: RandomNumberGenerator) -> StringName:
+	var species := family
+	while true:
+		var ready := Definitions.creatures[species].evolutions.filter(
+				func(path: EvolutionPath) -> bool: return level >= path.level)
+		if ready.is_empty() or random.randf() < 0.35:
+			break
+		species = (ready[random.randi() % ready.size()] as EvolutionPath).into
+	return species
+
+
+func _pick_family(biome: BiomeDefinition, is_shore: bool) -> StringName:
+	var is_night := context.cycle.is_night()
+	var choices := biome.creatures
+	if is_shore and not biome.shore_creatures.is_empty() and context.random.randf() < 0.6:
+		choices = biome.shore_creatures
+	var weights: Dictionary[StringName, float] = {}
+	for species: StringName in choices:
+		var definition := Definitions.creatures[species]
+		if is_night or not definition.is_nocturnal:
+			weights[species] = choices[species]
+	return _pick(weights)
+
+
+func _is_shore(at: Vector3) -> bool:
+	for i in 6:
+		var side := at + Vector3(cos(i * TAU / 6.0), 0.0, sin(i * TAU / 6.0)) * SHORE_REACH
+		var ground := context.world.ground_height(side.x, side.z)
+		if not is_nan(ground) and ground < ChunkBuild.WATER_HEIGHT:
+			return true
+	return false
+
+
 ## The land gets wilder further from where the player first woke.
 func _pick_level(at: Vector3) -> int:
 	var distance := Vector2(at.x, at.z).distance_to(context.player.start_position)
 	var level := 2.0 + distance / 55.0 + context.random.randf_range(-1.5, 2.0)
-	return clampi(roundi(level), 1, 30)
+	return clampi(roundi(level), 1, HIGHEST_LEVEL)
 
 
 func _release_distant() -> void:
@@ -142,7 +284,21 @@ func _release_distant() -> void:
 			creature.queue_free()
 
 
+## What was one is now two, each half the size. Those do not divide again.
+func _divide(creature: Creature) -> void:
+	for side: float in [-1.0, 1.0]:
+		var half := spawn(creature.state.species, creature.state.level, creature.global_position + Vector3(side * 0.7, 0.3, 0.0))
+		half.state.size = creature.state.size * 0.6
+		half.state.health_share = 0.45
+		half.refresh()
+		half.combatant.vitals.health = half.combatant.vitals.max_health * 0.45
+
+
 func _on_fainted(creature: Creature, killer: Combatant) -> void:
+	var mob := creature.state.get_definition().mob
+	var is_half := creature.state.size < 0.72
+	if mob and mob.tactic == MobProfile.Tactic.CREEP and not is_half:
+		_divide.call_deferred(creature)
 	if not is_instance_valid(killer) or killer.team != Combatant.Team.PLAYER:
 		return
 	var definition := creature.state.get_definition()
@@ -150,5 +306,11 @@ func _on_fainted(creature: Creature, killer: Combatant) -> void:
 	context.player.progress.gain_experience(reward)
 	context.party.share_experience(reward)
 	context.objectives.notify(&"win")
-	for item: StringName in definition.drops:
-		context.player.collect(item, definition.drops[item])
+	var share := get_yield_share(definition.id, creature.global_position)
+	if mob and mob.tactic == MobProfile.Tactic.CREEP and is_half:
+		share *= 0.35
+	var key := _get_hunting_key(definition.id, creature.global_position)
+	_hunted[key] = _hunted.get(key, 0.0) + 1.0
+	var found := LootEntry.roll(definition.loot, context.random, share)
+	for item: StringName in found:
+		context.player.collect(item, found[item])

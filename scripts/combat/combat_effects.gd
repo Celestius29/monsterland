@@ -10,10 +10,11 @@ func launch(ability: AbilityDefinition, source: Combatant, from: Vector3, direct
 	shot.velocity = direction.normalized() * ability.projectile_speed
 	shot.power = ability.power
 	shot.element = ability.element
+	shot.status_chance = ability.status_chance
 	shot.source = source
 	shot.lifetime = ability.reach * 1.6 / ability.projectile_speed
 	shot.effects = self
-	_add_glow(shot, Elements.COLORS[ability.element], 0.11)
+	_add_glow(shot, Elements.get_color(ability.element), 0.11)
 	add_child(shot)
 	shot.global_position = from
 	context.play(&"cast", from, 1.0, -6.0)
@@ -56,7 +57,7 @@ func burst(at: Vector3, color: Color, count: int = 16, speed: float = 3.5, is_gl
 	curve.curve.add_point(Vector2(1, 0))
 	process.scale_curve = curve
 	particles.process_material = process
-	particles.draw_pass_1 = _make_spark(color, is_glowing)
+	particles.draw_pass_1 = make_spark(color, is_glowing)
 	particles.amount = count
 	particles.lifetime = 0.7
 	particles.one_shot = true
@@ -89,6 +90,76 @@ func shock_wave(at: Vector3, radius: float, color: Color, seconds: float = 0.45)
 	tween.tween_property(ring, "scale", Vector3(radius, 0.6, radius), seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUART)
 	tween.tween_property(material, "albedo_color:a", 0.0, seconds)
 	tween.chain().tween_callback(ring.queue_free)
+
+
+## A spray of glowing motes in one direction.
+func breathe(from: Vector3, direction: Vector3, reach: float, color: Color) -> void:
+	var particles := GPUParticles3D.new()
+	var process := ParticleProcessMaterial.new()
+	process.direction = direction.normalized()
+	process.spread = 24.0
+	process.initial_velocity_min = reach * 1.6
+	process.initial_velocity_max = reach * 2.4
+	process.damping_min = reach * 1.2
+	process.damping_max = reach * 1.8
+	process.gravity = Vector3(0, 0.6, 0)
+	process.scale_min = 0.8
+	process.scale_max = 2.6
+	process.color = Color(color, 0.8)
+	particles.process_material = process
+	particles.draw_pass_1 = make_spark(color, true)
+	particles.amount = 110
+	particles.lifetime = 0.65
+	particles.one_shot = true
+	particles.explosiveness = 0.35
+	add_child(particles)
+	particles.global_position = from
+	particles.emitting = true
+	particles.finished.connect(particles.queue_free)
+
+
+## Motes that circle whoever is warded, for as long as the ward holds.
+func shroud(user: Combatant, color: Color, seconds: float) -> void:
+	var particles := GPUParticles3D.new()
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	process.emission_ring_axis = Vector3.UP
+	process.emission_ring_radius = user.radius * 1.7 + 0.25
+	process.emission_ring_inner_radius = process.emission_ring_radius * 0.9
+	process.emission_ring_height = user.aim_height * 1.4
+	process.gravity = Vector3(0, 0.5, 0)
+	process.orbit_velocity_min = 0.25
+	process.orbit_velocity_max = 0.4
+	process.scale_min = 0.6
+	process.scale_max = 1.3
+	particles.process_material = process
+	particles.draw_pass_1 = make_spark(color, true)
+	particles.amount = 60
+	particles.lifetime = 1.2
+	particles.position.y = user.aim_height
+	user.body.add_child(particles)
+	var tween := particles.create_tween()
+	while seconds > 0.0:
+		# Checks now and then, because the ward can be broken early.
+		var step := minf(seconds, 0.25)
+		seconds -= step
+		tween.tween_interval(step)
+		tween.tween_callback(func() -> void:
+			if user.ward <= 0.0:
+				particles.emitting = false)
+	tween.tween_callback(func() -> void: particles.emitting = false)
+	tween.tween_interval(particles.lifetime)
+	tween.tween_callback(particles.queue_free)
+
+
+func taint_ground(ability: AbilityDefinition, source: Combatant, at: Vector3) -> LingeringField:
+	var field := LingeringField.new()
+	field.ability = ability
+	field.source = source
+	var ground := context.world.ground_height(at.x, at.z) if context.world else at.y
+	add_child(field)
+	field.global_position = Vector3(at.x, at.y if is_nan(ground) or absf(ground - at.y) > 3.0 else ground, at.z)
+	return field
 
 
 ## Marks where a heavy attack will land.
@@ -156,7 +227,7 @@ func _add_glow(parent: Node3D, color: Color, size: float) -> void:
 	process.scale_min = 0.5
 	process.scale_max = 1.2
 	trail.process_material = process
-	trail.draw_pass_1 = _make_spark(color, true)
+	trail.draw_pass_1 = make_spark(color, true)
 	trail.amount = 24
 	trail.lifetime = 0.35
 	parent.add_child(trail)
@@ -171,7 +242,7 @@ func _make_glow_material(color: Color) -> StandardMaterial3D:
 	return material
 
 
-func _make_spark(color: Color, is_glowing: bool) -> QuadMesh:
+static func make_spark(color: Color, is_glowing: bool) -> QuadMesh:
 	var mesh := QuadMesh.new()
 	mesh.size = Vector2(0.07, 0.07)
 	var material := StandardMaterial3D.new()

@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/shade_claw.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/gloam_bolt.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/night_rush.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/night_hunter.tres" id="9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+item = &"shadow_shred"
+chance = 0.65
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"dusk_essence"
+chance = 0.2
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"umbralstone"
+chance = 0.006
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+kind = 1
+tactic = 5
+sight = 20.0
+patience = 20.0
+fears_light = true
+
+[resource]
+script = ExtResource("1")
+id = &"void_wraith"
+display_name = "Void Wraith"
+description = "It is where you are not looking. Lamplight hurts it more than steel does."
+element = 8
+temperament = 3
+stage = 2
+rarity = 1
+is_regular = false
+lineage = &""
+is_nocturnal = true
+model = "res://assets/models/creatures/void_wraith.glb"
+collision_radius = 0.3
+collision_height = 1.9
+hovers = true
+voice = 3
+voice_pitch = 0.55
+health = 58
+attack = 18
+defence = 9
+move_speed = 5.6
+evolutions = Array[ExtResource("7")]([])
+bond_difficulty = 1.0
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("9")
+experience_reward = 54
+loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
+mob = SubResource("s4")

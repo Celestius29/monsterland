@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"brine_shell"
+display_name = "Brine Shell"
+description = "Water, held still."
+element = 3
+kind = 7
+power = 34.0
+cooldown = 12.0
+reach = 3.0
+radius = 3.5
+wind_up = 0.4
+status_chance = 0.0
+seconds = 7.0

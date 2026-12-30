@@ -7,6 +7,11 @@ enum Kind {
 	PROJECTILE,  ## Flies until it hits something.
 	BURST,       ## Hits every enemy around the user.
 	MEND,        ## Heals the user and nearby allies.
+	DASH,        ## Rushes `reach` metres ahead and hits everyone on the way.
+	CONE,        ## A breath that hits everyone in front, up to `reach` away.
+	VOLLEY,      ## `count` projectiles in a fan.
+	WARD,        ## A shield on the user that soaks up damage for `seconds`.
+	ZONE,        ## Leaves the ground where the target stands harmful for `seconds`.
 }
 
 @export var id: StringName
@@ -21,3 +26,7 @@ enum Kind {
 @export var radius: float = 3.5
 ## Delay before it takes effect, so that it can be seen coming.
 @export var wind_up: float = 0.3
+@export var count: int = 1
+@export var seconds: float = 0.0
+## Chance to leave the status of its element behind on whoever it hits.
+@export_range(0.0, 1.0, 0.01) var status_chance: float = 0.0

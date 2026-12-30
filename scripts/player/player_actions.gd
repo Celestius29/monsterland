@@ -115,7 +115,12 @@ func _on_interact() -> void:
 			workbench_opened.emit()
 		_:
 			var item := player.get_selected_item()
-			if target.get_creature() and item and item.trust > 0.0:
+			var companion := context.party.active
+			if is_instance_valid(companion) and target.get_creature() == companion:
+				var food := item if item and item.trust > 0.0 else null
+				if context.party.care_for_active(food) and food:
+					player.inventory.take_from_slot(player.selected)
+			elif target.get_creature() and item and item.trust > 0.0:
 				_use_food(item)
 
 

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/passive_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"daybright"
+display_name = "Daybright"
+description = "Stronger under the sun."
+day_factor = 1.16

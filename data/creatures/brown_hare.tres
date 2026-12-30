@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="6"]
+[ext_resource type="Resource" path="res://data/passives/tailwind.tres" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+item = &"raw_meat"
+chance = 0.6
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("4")
+kind = 0
+tactic = 0
+most = 3
+sight = 11.0
+patience = 5.0
+
+[resource]
+script = ExtResource("1")
+id = &"brown_hare"
+display_name = "Brown Hare"
+description = "Sits still until the last moment, then is somewhere else."
+element = 0
+temperament = 1
+stage = 1
+rarity = 0
+is_regular = false
+lineage = &""
+is_nocturnal = false
+model = "res://assets/models/creatures/brown_hare.glb"
+collision_radius = 0.12
+collision_height = 0.34
+hovers = false
+voice = 3
+voice_pitch = 1.9
+health = 12
+attack = 3
+defence = 3
+move_speed = 7.6
+evolutions = Array[ExtResource("5")]([])
+bond_difficulty = 1.0
+abilities = Array[ExtResource("6")]([ExtResource("2")])
+passive = ExtResource("7")
+experience_reward = 3
+loot = Array[ExtResource("3")]([SubResource("s1")])
+mob = SubResource("s2")

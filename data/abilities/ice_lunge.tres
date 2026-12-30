@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ice_lunge"
+display_name = "Ice Lunge"
+description = "Slides in low, claws first."
+element = 6
+kind = 4
+power = 19.0
+cooldown = 5.0
+reach = 7.0
+radius = 3.5
+wind_up = 0.35
+status_chance = 0.35

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"magma_pool"
+display_name = "Magma Pool"
+description = "Melts the ground under an enemy."
+element = 1
+kind = 8
+power = 7.0
+cooldown = 10.0
+reach = 14.0
+radius = 2.8
+wind_up = 0.7
+status_chance = 0.2
+seconds = 5.0

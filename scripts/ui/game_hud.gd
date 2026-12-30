@@ -48,6 +48,7 @@ func setup(new_context: GameContext) -> void:
 	player.inventory.changed.connect(_update_slots)
 	player.selection_changed.connect(_on_selection_changed)
 	player.combatant.vitals.changed.connect(_update_vitals)
+	player.combatant.statuses.changed.connect(_update_vitals)
 	player.combatant.hit_taken.connect(func(_amount: float, _hit: Hit) -> void: _flash_hurt())
 	player.progress.changed.connect(_update_vitals)
 	player.actions.target_changed.connect(_on_target_changed)
@@ -236,6 +237,8 @@ func _update_vitals() -> void:
 	_stamina.set_share(vitals.stamina / vitals.max_stamina)
 	_experience.set_share(float(progress.experience) / progress.get_experience_to_next())
 	_level.text = "Level %d   %d / %d" % [progress.level, ceili(vitals.health), roundi(vitals.max_health)]
+	if not context.player.combatant.statuses.get_active().is_empty():
+		_level.text += "   " + context.player.combatant.statuses.describe()
 
 
 func _update_objective() -> void:

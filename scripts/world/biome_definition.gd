@@ -36,5 +36,10 @@ extends Resource
 @export var added_undergrowth: Dictionary[StringName, float] = {}
 
 @export_group("Life")
-## Species id to relative spawn weight.
+## Youngest form of each family that lives here, to relative spawn weight.
 @export var creatures: Dictionary[StringName, float] = {}
+## The same for families that keep to the water's edge.
+@export var shore_creatures: Dictionary[StringName, float] = {}
+## Animals and enemies that cannot be befriended, to relative spawn weight.
+@export var mobs: Dictionary[StringName, float] = {}
+@export var shore_mobs: Dictionary[StringName, float] = {}

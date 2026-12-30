@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StatusDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/status_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cracked"
+display_name = "Cracked"
+description = "Its guard is broken."
+seconds = 6.0
+defence_factor = 0.7

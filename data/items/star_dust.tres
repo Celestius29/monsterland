@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"star_dust"
+display_name = "Star Dust"
+description = "Gets into everything, and looks well there."
+category = 0
+model = "res://assets/models/items/mat_heap.glb"
+max_stack = 99
+rarity = 0
+tint = Color(0.92, 0.84, 0.62, 1)
+value = 4

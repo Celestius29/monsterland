@@ -1,10 +1,42 @@
 [gd_resource type="Resource" script_class="CreatureDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
-[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="a0"]
-[ext_resource type="Resource" path="res://data/abilities/bramble_lash.tres" id="a1"]
-[ext_resource type="Resource" path="res://data/abilities/greenmend.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/root_snare.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/thorn_volley.tres" id="4"]
+[ext_resource type="Resource" path="res://data/abilities/greenmend.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/thorned.tres" id="9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("6")
+item = &"green_sap"
+chance = 0.85
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"bloom_pollen"
+chance = 0.28
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"verdantstone"
+chance = 0.01
+least = 1
+most = 1
 
 [resource]
 script = ExtResource("1")
@@ -12,22 +44,25 @@ id = &"bramblehart"
 display_name = "Bramblehart"
 description = "Keeper of old woods. Saplings lean towards it as it passes."
 element = 2
-temperament = 0
-lineage = &"grove"
+temperament = 2
+stage = 3
+rarity = 1
+is_regular = true
+lineage = &"thorn"
 is_nocturnal = false
 model = "res://assets/models/creatures/bramblehart.glb"
-collision_radius = 0.42
-collision_height = 1.9
+collision_radius = 0.46
+collision_height = 2.0
 hovers = false
 voice = 1
 voice_pitch = 0.55
-health = 96.0
-attack = 18.0
-defence = 18.0
-move_speed = 6.0
-evolves_into = &""
-evolution_level = 0
-bond_difficulty = 0.55
-abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2")])
-experience_reward = 56
-drops = Dictionary[StringName, int]({&"fibre": 5})
+health = 131.0
+attack = 28.0
+defence = 22.0
+move_speed = 5.7
+evolutions = Array[ExtResource("7")]([])
+bond_difficulty = 0.68
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+passive = ExtResource("9")
+experience_reward = 120
+loot = Array[ExtResource("6")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

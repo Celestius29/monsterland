@@ -15,7 +15,7 @@ func show_item(item: ItemDefinition) -> void:
 	if not item:
 		return
 	var model: Node3D = (load(item.model) as PackedScene).instantiate()
-	ItemMaterials.apply(model)
+	ItemMaterials.apply(model, item.tint)
 	add_child(model)
 	for part: Node in model.find_children("*", "GeometryInstance3D"):
 		(part as GeometryInstance3D).cast_shadow = shadow_setting

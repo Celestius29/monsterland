@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"feather_fan"
+display_name = "Feather Fan"
+description = "Quills, thrown in a fan."
+element = 4
+kind = 6
+power = 8.0
+cooldown = 4.8
+reach = 18.0
+radius = 3.5
+wind_up = 0.35
+status_chance = 0.12
+projectile_speed = 27.0
+count = 5

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PassiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/passive_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"still_mind"
+display_name = "Still Mind"
+description = "Hard to upset."
+status_resistance = 0.3
+regeneration = 0.006

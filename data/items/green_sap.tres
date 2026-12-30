@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"green_sap"
+display_name = "Green Sap"
+description = "Runs uphill if you let it."
+category = 0
+model = "res://assets/models/items/mat_vial.glb"
+max_stack = 99
+rarity = 0
+tint = Color(0.28, 0.55, 0.12, 1)
+value = 3

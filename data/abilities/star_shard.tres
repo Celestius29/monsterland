@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"star_shard"
+display_name = "Star Shard"
+description = "A splinter of last night's sky."
+element = 9
+kind = 1
+power = 13.0
+cooldown = 2.7
+reach = 20.0
+radius = 3.5
+wind_up = 0.3
+status_chance = 0.2
+projectile_speed = 26.0

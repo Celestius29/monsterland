@@ -3,3 +3,6 @@
 build/
 export_credentials.cfg
 *.tmp
+
+# Python caches
+__pycache__/

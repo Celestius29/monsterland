@@ -43,6 +43,8 @@ var is_sprinting: bool = false
 var is_swimming: bool = false
 ## Cleared while the player is out of breath.
 var is_sprint_allowed: bool = true
+## Slows the player down while something holds or chills them.
+var speed_factor: float = 1.0
 ## Tells whether a point is in water: func(point: Vector3) -> bool. Worlds without
 ## water leave it unset.
 var water_test: Callable
@@ -135,7 +137,7 @@ func _apply_horizontal_movement(direction: Vector3, delta: float) -> void:
 	var speed := sprint_speed if is_sprinting else walk_speed
 	if is_swimming:
 		speed = swim_speed
-	var target_velocity := direction * speed
+	var target_velocity := direction * speed * speed_factor
 	var rate: float
 	if is_on_floor() or is_swimming:
 		rate = ground_deceleration if direction.is_zero_approx() else ground_acceleration

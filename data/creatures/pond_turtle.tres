@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="5"]
+[ext_resource type="Resource" path="res://data/passives/stone_plates.tres" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+kind = 0
+tactic = 0
+most = 2
+sight = 5.0
+patience = 1.5
+
+[resource]
+script = ExtResource("1")
+id = &"pond_turtle"
+display_name = "Pond Turtle"
+description = "Older than the bridge. Unimpressed by the bridge."
+element = 0
+temperament = 0
+stage = 1
+rarity = 0
+is_regular = false
+lineage = &""
+is_nocturnal = false
+model = "res://assets/models/creatures/pond_turtle.glb"
+collision_radius = 0.16
+collision_height = 0.26
+hovers = false
+voice = 2
+voice_pitch = 1.8
+health = 30
+attack = 3
+defence = 40
+move_speed = 0.8
+evolutions = Array[ExtResource("4")]([])
+bond_difficulty = 1.0
+abilities = Array[ExtResource("5")]([ExtResource("2")])
+passive = ExtResource("6")
+experience_reward = 2
+loot = Array[ExtResource("7")]([])
+mob = SubResource("s1")

@@ -1,10 +1,41 @@
 [gd_resource type="Resource" script_class="CreatureDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
-[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="a0"]
-[ext_resource type="Resource" path="res://data/abilities/stone_toss.tres" id="a1"]
-[ext_resource type="Resource" path="res://data/abilities/quake.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/stone_toss.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/quake.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/stone_plates.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+item = &"hard_plate"
+chance = 0.7
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"geode_chip"
+chance = 0.14
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.25
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"terrastone"
+chance = 0.005
+least = 1
+most = 1
 
 [resource]
 script = ExtResource("1")
@@ -13,21 +44,24 @@ display_name = "Cragback"
 description = "A walking outcrop. Iron veins show between its oldest plates."
 element = 5
 temperament = 2
+stage = 2
+rarity = 0
+is_regular = true
 lineage = &"crag"
 is_nocturnal = false
 model = "res://assets/models/creatures/cragback.glb"
 collision_radius = 0.7
 collision_height = 1.5
 hovers = false
-voice = 2
-voice_pitch = 0.5
-health = 136.0
-attack = 21.0
-defence = 28.0
-move_speed = 4.2
-evolves_into = &""
-evolution_level = 0
-bond_difficulty = 0.68
-abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2")])
-experience_reward = 70
-drops = Dictionary[StringName, int]({&"stone": 5, &"iron_ore": 1})
+voice = 1
+voice_pitch = 0.79
+health = 110.0
+attack = 16.8
+defence = 20.2
+move_speed = 4.8
+evolutions = Array[ExtResource("6")]([])
+bond_difficulty = 0.48
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 52
+loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

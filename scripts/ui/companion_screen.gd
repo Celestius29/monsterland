@@ -87,15 +87,17 @@ func _show_detail() -> void:
 		context.party.changed.emit())
 	_detail.add_child(name_edit)
 	_add_note(_detail, definition.description)
-	var facts := "%s, %s, level %d" % [Elements.NAMES[definition.element], CreatureState.PERSONALITY_NAMES[state.personality].to_lower(), state.level]
+	var facts := "%s, %s, level %d" % [Elements.get_name_of(definition.element), CreatureState.PERSONALITY_NAMES[state.personality].to_lower(), state.level]
 	if state.generation > 1:
 		facts += ", generation %d" % state.generation
 	_detail.add_child(UiTheme.make_label(facts, 20, UiTheme.ACCENT))
+	_add_note(_detail, Elements.describe_matchups(definition.element))
 	if state.is_egg():
 		_add_note(_detail, "Warm and quiet. It hatches in about %d hours." % ceili(state.hatch_hours))
 	else:
 		_add_stats(state)
 		_add_skills(definition)
+		_add_evolutions(state)
 	_add_buttons(state)
 
 
@@ -117,15 +119,43 @@ func _add_stats(state: CreatureState) -> void:
 		row.add_child(UiTheme.make_label("  %s %d" % [String(entry[2]).capitalize(), state.genes[entry[2]]], 17, UiTheme.MUTED))
 		grid.add_child(row)
 	_detail.add_child(grid)
-	_detail.add_child(UiTheme.make_label("Experience %d / %d" % [state.experience, state.get_experience_to_next()], 18, UiTheme.MUTED))
+	_detail.add_child(UiTheme.make_label("Experience %d / %d     Bond %d%%" % [
+			state.experience, state.get_experience_to_next(), floori(state.bond)], 18, UiTheme.MUTED))
 
 
 func _add_skills(definition: CreatureDefinition) -> void:
 	for ability: AbilityDefinition in definition.abilities:
 		var label := UiTheme.make_label("%s: %s" % [ability.display_name, ability.description], 19)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_color_override("font_color", Elements.COLORS[ability.element].lightened(0.3))
+		label.add_theme_color_override("font_color", Elements.get_color(ability.element).lightened(0.3))
 		_detail.add_child(label)
+	if definition.passive:
+		var passive := UiTheme.make_label("%s: %s" % [definition.passive.display_name, definition.passive.description], 19)
+		passive.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_detail.add_child(passive)
+
+
+## Each way it can change, what that still asks for, and a stone if there is one to use.
+func _add_evolutions(state: CreatureState) -> void:
+	var party := context.party
+	var place := EvolutionPlace.from_context(context)
+	var stone := party.get_stone_for(state)
+	for path: EvolutionPath in state.get_definition().evolutions:
+		var form := Definitions.creatures[path.into]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		_detail.add_child(row)
+		var missing := path.get_obstacles(state, place)
+		var button := UiTheme.make_button("Evolve into %s" % form.display_name, func() -> void: party.evolve(state, path))
+		button.disabled = not missing.is_empty()
+		row.add_child(button)
+		if not missing.is_empty() and not stone.is_empty() and path.get_obstacles(state, place, true).is_empty():
+			row.add_child(UiTheme.make_button("Use %s" % Definitions.items[stone].display_name,
+					func() -> void: party.evolve(state, path, true)))
+		if not path.calling.is_empty():
+			_add_note(_detail, path.calling)
+		if not missing.is_empty():
+			_add_note(_detail, "Needs %s." % ", ".join(missing))
 
 
 func _add_buttons(state: CreatureState) -> void:
@@ -138,12 +168,6 @@ func _add_buttons(state: CreatureState) -> void:
 	if is_travelling and not state.is_egg():
 		row.add_child(UiTheme.make_button("Send back" if party.is_out(state) else "Call", party.toggle_active))
 	row.add_child(UiTheme.make_button("Leave at home" if is_travelling else "Travel together", party.swap.bind(state)))
-	if not state.is_egg() and not state.get_definition().evolves_into.is_empty():
-		var evolve := UiTheme.make_button("Evolve", func() -> void: party.evolve(state))
-		evolve.disabled = not state.can_evolve()
-		if evolve.disabled:
-			evolve.text = "Evolves at level %d" % state.get_definition().evolution_level
-		row.add_child(evolve)
 	_add_nest_button(row, state)
 	var release := Button.new()
 	release.text = "Set free"

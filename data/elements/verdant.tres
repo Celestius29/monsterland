@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/element_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/statuses/entangled.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 2
+display_name = "Verdant"
+identity = "Growth and life"
+color = Color(0.55, 0.78, 0.28, 1)
+strong_against = Array[int]([3, 5])
+status = ExtResource("2")

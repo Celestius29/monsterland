@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"static_tuft"
+display_name = "Static Tuft"
+description = "Clings to whoever is least pleased about it."
+category = 0
+model = "res://assets/models/items/mat_tuft.glb"
+max_stack = 99
+rarity = 0
+tint = Color(0.8, 0.66, 0.28, 1)
+value = 3

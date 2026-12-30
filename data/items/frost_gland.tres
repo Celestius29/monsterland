@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_gland"
+display_name = "Frost Gland"
+description = "Hold it in a mitten."
+category = 0
+model = "res://assets/models/items/mat_gland.glb"
+max_stack = 99
+rarity = 1
+tint = Color(0.42, 0.7, 0.86, 1)
+value = 14

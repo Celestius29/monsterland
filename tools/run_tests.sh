@@ -18,4 +18,4 @@ grep -H "checks,\|^exit" rules_*.txt player_foundation_*.txt game_*.txt
 grep -h "WARNING" rules_*.txt player_foundation_*.txt game_*.txt | sort | uniq -c
 if grep -h "FAIL\|ERROR" rules_*.txt player_foundation_*.txt game_*.txt; then exit 1; fi
 if grep -l "^exit [1-9]" rules_*.txt player_foundation_*.txt game_*.txt; then exit 1; fi
-echo "All tests passed. The two warnings about a damaged file and an unknown species are expected."
+echo "All tests passed. Warnings about a damaged file, an unknown species and a newer save are expected."

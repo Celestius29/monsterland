@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"faultline"
+display_name = "Faultline"
+description = "The ground opens and grinds."
+element = 5
+kind = 8
+power = 9.0
+cooldown = 10.0
+reach = 15.0
+radius = 3.2
+wind_up = 0.8
+status_chance = 0.35
+seconds = 4.0

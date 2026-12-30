@@ -1,16 +1,36 @@
 [gd_resource type="Resource" script_class="CreatureDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
-[ext_resource type="Resource" path="res://data/abilities/gloam_bolt.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/abilities/gloam_bolt.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="5"]
+[ext_resource type="Resource" path="res://data/passives/night_hunter.tres" id="6"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+item = &"lumen_shard"
+chance = 1.0
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("3")
+item = &"shadow_shred"
+chance = 0.4
+least = 1
+most = 2
 
 [resource]
 script = ExtResource("1")
 id = &"gloamwisp"
 display_name = "Gloamwisp"
 description = "What the Warden's light left behind. It comes out after dark."
-element = 7
+element = 8
 temperament = 3
+stage = 1
+rarity = 2
+is_regular = false
 lineage = &"hollow"
 is_nocturnal = true
 model = "res://assets/models/creatures/gloamwisp.glb"
@@ -19,13 +39,13 @@ collision_height = 1.4
 hovers = true
 voice = 2
 voice_pitch = 1.5
-health = 42.0
-attack = 14.0
-defence = 8.0
+health = 42
+attack = 14
+defence = 8
 move_speed = 4.2
-evolves_into = &""
-evolution_level = 0
+evolutions = Array[ExtResource("4")]([])
 bond_difficulty = 0.5
-abilities = Array[ExtResource("ab")]([ExtResource("a0")])
+abilities = Array[ExtResource("5")]([ExtResource("2")])
+passive = ExtResource("6")
 experience_reward = 24
-drops = Dictionary[StringName, int]({&"lumen_shard": 1})
+loot = Array[ExtResource("3")]([SubResource("s1"), SubResource("s2")])

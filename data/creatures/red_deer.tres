@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="6"]
+[ext_resource type="Resource" path="res://data/passives/tailwind.tres" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+item = &"raw_meat"
+chance = 0.8
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("3")
+item = &"beast_hide"
+chance = 0.6
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("4")
+kind = 0
+tactic = 0
+most = 2
+sight = 20.0
+patience = 9.0
+
+[resource]
+script = ExtResource("1")
+id = &"red_deer"
+display_name = "Red Deer"
+description = "Lifts its head long before you see it."
+element = 0
+temperament = 1
+stage = 1
+rarity = 0
+is_regular = false
+lineage = &""
+is_nocturnal = false
+model = "res://assets/models/creatures/red_deer.glb"
+collision_radius = 0.3
+collision_height = 1.75
+hovers = false
+voice = 1
+voice_pitch = 0.55
+health = 48
+attack = 9
+defence = 8
+move_speed = 7.4
+evolutions = Array[ExtResource("5")]([])
+bond_difficulty = 1.0
+abilities = Array[ExtResource("6")]([ExtResource("2")])
+passive = ExtResource("7")
+experience_reward = 8
+loot = Array[ExtResource("3")]([SubResource("s1"), SubResource("s2")])
+mob = SubResource("s3")

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chain_sparks"
+display_name = "Chain Sparks"
+description = "Sparks that go looking for someone."
+element = 7
+kind = 6
+power = 8.0
+cooldown = 5.0
+reach = 18.0
+radius = 3.5
+wind_up = 0.4
+status_chance = 0.12
+projectile_speed = 30.0
+count = 5

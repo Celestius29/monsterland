@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/element_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/statuses/shocked.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 7
+display_name = "Tempest"
+identity = "Lightning and storms"
+color = Color(0.52, 0.6, 1.0, 1)
+strong_against = Array[int]([3, 4])
+status = ExtResource("2")

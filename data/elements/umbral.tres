@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ElementDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/element_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/statuses/dimmed.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = 8
+display_name = "Umbral"
+identity = "Shadow and the unseen"
+color = Color(0.62, 0.38, 0.95, 1)
+strong_against = Array[int]([9, 6])
+status = ExtResource("2")

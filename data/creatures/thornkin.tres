@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/thorn_volley.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/bramble_lash.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/thorned.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"bramblehart"
+level = 28
+bond = 0
+hour = 0
+biome = &"elderwood"
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"green_sap"
+chance = 0.7
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"bloom_pollen"
+chance = 0.14
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.25
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"verdantstone"
+chance = 0.005
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"thornkin"
+display_name = "Thornkin"
+description = "Walks through brambles as if they had parted for it. They have."
+element = 2
+temperament = 1
+stage = 2
+rarity = 0
+is_regular = true
+lineage = &"thorn"
+is_nocturnal = false
+model = "res://assets/models/creatures/thornkin.glb"
+collision_radius = 0.36
+collision_height = 1.55
+hovers = false
+voice = 1
+voice_pitch = 0.72
+health = 74.0
+attack = 21.6
+defence = 12.3
+move_speed = 6.8
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.52
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 52
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StatusDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/status_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shocked"
+display_name = "Shocked"
+description = "Every muscle locks for a moment."
+seconds = 0.9
+speed_factor = 0.1
+interrupts = true

@@ -812,8 +812,13 @@ def run(name):
     return globals()[name](0)
 
 
-if __name__ == "__main__":
+def build_all(run_one, names):
+    """Builds several bodies at once, one per process."""
     OUT.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(8) as pool:
-        for name, triangles in pool.map(run, sys.argv[1:] or [f.__name__ for f in ALL]):
+        for name, triangles in pool.map(run_one, names):
             print(name, triangles)
+
+
+if __name__ == "__main__":
+    build_all(run, sys.argv[1:] or [f.__name__ for f in ALL])

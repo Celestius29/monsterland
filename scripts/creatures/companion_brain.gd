@@ -14,7 +14,7 @@ var _idle_time: float = 0.0
 
 func start() -> void:
 	creature.set_team(Combatant.Team.PLAYER)
-	creature.combatant.vitals.health_regeneration = creature.combatant.vitals.max_health * 0.008
+	creature.combatant.vitals.health_regeneration += creature.combatant.vitals.max_health * 0.008
 
 
 func set_staying(should_stay: bool) -> void:

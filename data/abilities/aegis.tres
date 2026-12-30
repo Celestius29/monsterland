@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"aegis"
+display_name = "Aegis"
+description = "Light with an edge to stand behind."
+element = 9
+kind = 7
+power = 42.0
+cooldown = 13.0
+reach = 3.0
+radius = 3.5
+wind_up = 0.45
+status_chance = 0.0
+seconds = 8.0

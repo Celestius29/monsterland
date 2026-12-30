@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StatusDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/status_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"entangled"
+display_name = "Entangled"
+description = "Vines hold its legs."
+seconds = 3.5
+speed_factor = 0.35

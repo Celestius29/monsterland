@@ -1,0 +1,77 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/arc_bolt.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/chain_sparks.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/charged_ground.tres" id="4"]
+[ext_resource type="Resource" path="res://data/abilities/thunderclap.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="9"]
+[ext_resource type="Resource" path="res://data/passives/overcharge.tres" id="10"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("6")
+item = &"static_tuft"
+chance = 0.9
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"storm_crystal"
+chance = 0.55
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"tempeststone"
+chance = 0.01
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("7")
+kind = 1
+tactic = 6
+sight = 26.0
+patience = 22.0
+
+[resource]
+script = ExtResource("1")
+id = &"storm_elemental"
+display_name = "Storm Elemental"
+description = "A piece of thunderhead that came down to see what it was shouting at."
+element = 7
+temperament = 3
+stage = 3
+rarity = 2
+is_regular = false
+lineage = &""
+is_nocturnal = false
+model = "res://assets/models/creatures/storm_elemental.glb"
+collision_radius = 0.55
+collision_height = 2.4
+hovers = true
+voice = 2
+voice_pitch = 0.42
+health = 170
+attack = 22
+defence = 15
+move_speed = 4.6
+evolutions = Array[ExtResource("8")]([])
+bond_difficulty = 1.0
+abilities = Array[ExtResource("9")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+passive = ExtResource("10")
+experience_reward = 140
+loot = Array[ExtResource("6")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+mob = SubResource("s5")

@@ -1,32 +1,54 @@
 class_name Elements
 extends RefCounted
-## The seven elements and how they affect each other.
+## The nine elements and how they affect each other. What each one is strong against
+## is data, in res://data/elements.
 
-enum Id { NONE, EMBER, VERDANT, TIDE, GALE, STONE, FROST, GLOOM }
+## The order is only used by data files. Add new ones at the end.
+enum Id { NONE, EMBER, VERDANT, TIDE, GALE, TERRA, FROST, TEMPEST, UMBRAL, ASTRAL }
 
-const NAMES: Array[String] = ["Plain", "Ember", "Verdant", "Tide", "Gale", "Stone", "Frost", "Gloom"]
-const COLORS: Array[Color] = [
-	Color(0.85, 0.83, 0.78), Color(1.0, 0.45, 0.14), Color(0.55, 0.78, 0.28), Color(0.22, 0.66, 0.80),
-	Color(0.72, 0.84, 0.95), Color(0.72, 0.60, 0.45), Color(0.60, 0.88, 1.0), Color(0.58, 0.42, 0.95)]
+const PLAIN_COLOR: Color = Color(0.85, 0.83, 0.78)
 
 const STRONG: float = 1.5
 const WEAK: float = 0.65
-
-## Attacker to the elements it is strong against.
-const STRENGTHS: Dictionary[int, Array] = {
-	Id.EMBER: [Id.VERDANT, Id.FROST],
-	Id.VERDANT: [Id.TIDE, Id.STONE],
-	Id.TIDE: [Id.EMBER, Id.STONE],
-	Id.GALE: [Id.VERDANT, Id.GLOOM],
-	Id.STONE: [Id.EMBER, Id.GALE],
-	Id.FROST: [Id.GALE, Id.TIDE],
-	Id.GLOOM: [Id.FROST, Id.GLOOM],
-}
+const SAME: float = 0.8
 
 
+static func get_name_of(element: Id) -> String:
+	return Definitions.elements[element].display_name if Definitions.elements.has(element) else "Plain"
+
+
+static func get_color(element: Id) -> Color:
+	return Definitions.elements[element].color if Definitions.elements.has(element) else PLAIN_COLOR
+
+
+## How much of its damage an attack of one element does to a creature of another.
+## Strength wins over resistance, so Umbral and Astral are dangerous to each other.
 static func multiplier(attacker: Id, defender: Id) -> float:
-	if defender in STRENGTHS.get(attacker, []):
+	if not Definitions.elements.has(attacker) or not Definitions.elements.has(defender):
+		return 1.0
+	if defender in Definitions.elements[attacker].strong_against:
 		return STRONG
-	if attacker in STRENGTHS.get(defender, []):
+	if attacker in Definitions.elements[defender].strong_against:
 		return WEAK
-	return 1.0
+	return SAME if attacker == defender else 1.0
+
+
+## Elements whose attacks hurt this one most.
+static func get_threats(defender: Id) -> Array[Id]:
+	var threats: Array[Id] = []
+	for attacker: Id in Definitions.elements:
+		if defender in Definitions.elements[attacker].strong_against:
+			threats.append(attacker)
+	return threats
+
+
+## For example "Strong against Tide and Terra. Wary of Ember and Gale."
+static func describe_matchups(element: Id) -> String:
+	if not Definitions.elements.has(element):
+		return "Neither strong nor weak against any element."
+	return "Strong against %s. Wary of %s." % [
+			_join(Definitions.elements[element].strong_against), _join(get_threats(element))]
+
+
+static func _join(elements: Array[Id]) -> String:
+	return " and ".join(elements.map(func(element: Id) -> String: return get_name_of(element)))

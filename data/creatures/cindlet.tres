@@ -1,9 +1,40 @@
 [gd_resource type="Resource" script_class="CreatureDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
-[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="a0"]
-[ext_resource type="Resource" path="res://data/abilities/spark_spit.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/spark_spit.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="6"]
+[ext_resource type="Resource" path="res://data/passives/hot_blood.tres" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("4")
+into = &"pyremane"
+level = 12
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"cinder_ash"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"heat_gland"
+chance = 0.04
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.1
+least = 1
+most = 1
 
 [resource]
 script = ExtResource("1")
@@ -12,6 +43,9 @@ display_name = "Cindlet"
 description = "A kit with a coal-bright mane. It naps in old campfires and wakes hungry."
 element = 1
 temperament = 1
+stage = 1
+rarity = 0
+is_regular = true
 lineage = &"cinder"
 is_nocturnal = false
 model = "res://assets/models/creatures/cindlet.glb"
@@ -20,13 +54,13 @@ collision_height = 0.62
 hovers = false
 voice = 1
 voice_pitch = 1.35
-health = 38.0
-attack = 12.0
-defence = 8.0
-move_speed = 5.2
-evolves_into = &"pyremane"
-evolution_level = 12
-bond_difficulty = 0.22
-abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1")])
+health = 40
+attack = 11
+defence = 9
+move_speed = 4.9
+evolutions = Array[ExtResource("4")]([SubResource("s1")])
+bond_difficulty = 0.2
+abilities = Array[ExtResource("6")]([ExtResource("2"), ExtResource("3")])
+passive = ExtResource("7")
 experience_reward = 16
-drops = Dictionary[StringName, int]({&"resin": 1})
+loot = Array[ExtResource("5")]([SubResource("s2"), SubResource("s3"), SubResource("s4")])

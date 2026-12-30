@@ -311,13 +311,81 @@ func test_companion_follows_and_fights() -> void:
 func test_winning_gives_experience_and_items() -> void:
 	var creature := await _spawn(&"mossling", 4, 2.0)
 	var before := _player.progress.level * 100000 + _player.progress.experience
-	var fibre := _player.inventory.count(&"fibre")
 	creature.combatant.take_hit(Hit.create(9999.0, Elements.Id.NONE, _player.combatant))
 	await _ticks(3)
 	_check(_player.progress.level * 100000 + _player.progress.experience > before, "experience is gained")
-	_check(_player.inventory.count(&"fibre") > fibre, "drops are collected")
 	await _ticks(180)
 	_check(not is_instance_valid(creature), "the body disappears")
+	for i in 12:
+		if _player.inventory.count(&"green_sap") == 0:
+			creature = await _spawn(&"mossling", 4, 2.0)
+			creature.combatant.take_hit(Hit.create(9999.0, Elements.Id.NONE, _player.combatant))
+			await _ticks(2)
+	_check(_player.inventory.count(&"green_sap") > 0, "materials are collected")
+
+
+func test_every_kind_of_attack() -> void:
+	var foe := await _spawn(&"cragback", 20, 3.5)
+	foe.set_physics_process(false)
+	var user := _player.combatant
+	var aim := (foe.global_position - _body.global_position).normalized()
+	for id: String in ["cinder_dash", "ash_breath", "thorn_volley", "magma_pool"]:
+		foe.combatant.vitals.restore()
+		foe.combatant.ward = 0.0
+		var ability: AbilityDefinition = load("res://data/abilities/%s.tres" % id)
+		AbilityExecutor.execute(ability, user, aim, _context.effects, foe.global_position)
+		await _until(func() -> bool: return foe.combatant.vitals.get_health_share() < 1.0, 1.5)
+		_check(foe.combatant.vitals.get_health_share() < 1.0, "%s hurts" % ability.display_name)
+	await _ticks(330)
+	_check(_context.effects.find_children("*", "LingeringField", false, false).is_empty(), "the pool cools")
+	foe.combatant.vitals.restore()
+	AbilityExecutor.execute(load("res://data/abilities/stone_ward.tres"), foe.combatant, aim, _context.effects)
+	var ward := foe.combatant.ward
+	_check(ward > 40.0, "a ward is raised")
+	foe.combatant.take_hit(Hit.create(10.0, Elements.Id.NONE, user))
+	_check(foe.combatant.vitals.get_health_share() == 1.0 and foe.combatant.ward < ward, "and takes the blow instead")
+
+
+func test_statuses_change_a_fight() -> void:
+	var foe := await _spawn(&"cindlet", 8, 3.0)
+	var chill := Definitions.elements[Elements.Id.FROST].status
+	seed(3)
+	for i in 20:
+		if not foe.combatant.statuses.has(chill.id):
+			foe.combatant.take_hit(Hit.create(0.1, Elements.Id.FROST, _player.combatant, Vector3.ZERO, 1.0))
+	_check(foe.combatant.statuses.get_speed_factor() < 0.7, "cold slows it")
+	_check(foe._name_plate.text.contains("chilled"), "and it shows")
+	foe.use_ability(0, _player.combatant)
+	foe.combatant.afflicted.emit(Definitions.elements[Elements.Id.TEMPEST].status)
+	_check(not foe.is_casting(), "a shock breaks off an attack")
+
+
+func test_a_bond_grows() -> void:
+	var state := _add_companion(&"cindlet", 5)
+	_context.party.summon(state)
+	await _ticks(10)
+	var before := state.bond
+	_context.party.care_for_active(null)
+	_check(state.bond > before, "stroking it helps")
+	before = state.bond
+	_context.party.care_for_active(null)
+	_check_equal(state.bond, before, "once in a while")
+	_context.party.care_for_active(Definitions.items[&"sunberry"])
+	_check(state.bond > before, "and so does food")
+
+
+func test_a_stone_is_spent_only_when_needed() -> void:
+	var state := _add_companion(&"cindlet", 4)
+	var path := state.get_definition().evolutions[0]
+	_check(not _context.party.evolve(state, path), "too young")
+	_player.inventory.add(&"tidalstone", 1)
+	_check(not _context.party.evolve(state, path, true), "a stone of another element does nothing")
+	_player.inventory.add(&"emberstone", 2)
+	_check(_context.party.evolve(state, path, true), "the right one works")
+	_check_equal(_player.inventory.count(&"emberstone"), 1, "and is used up")
+	var grown := _add_companion(&"cindlet", 14)
+	_check(_context.party.evolve(grown, path, true), "an old enough one evolves")
+	_check_equal(_player.inventory.count(&"emberstone"), 1, "without spending a stone")
 
 
 func test_evolving_a_companion() -> void:
@@ -325,7 +393,7 @@ func test_evolving_a_companion() -> void:
 	_context.party.summon(state)
 	await _ticks(10)
 	var health := state.get_max_health()
-	_check(_context.party.evolve(state), "it evolves")
+	_check(_context.party.evolve(state, state.get_definition().evolutions[0]), "it evolves")
 	await _ticks(10)
 	_check(state.species == &"galecrest" and state.get_max_health() > health, "into a stronger form")
 	_check_near(_context.party.active.combatant.vitals.max_health, state.get_max_health(), 0.01, "its body follows")
@@ -340,6 +408,93 @@ func test_eggs_hatch() -> void:
 	for i in 6:
 		_context.party.pass_time(1.0)
 	_check(not egg.is_egg(), "it hatches after six hours")
+
+
+func test_boar_warns_before_it_charges() -> void:
+	var boar := await _spawn(&"feral_boar", 3, 12.0)
+	var brain := boar.brain as MobBrain
+	await _ticks(60)
+	_check(brain.mode != WildBrain.Mode.FIGHT, "from afar it forages")
+	await _go_to(boar.global_position + Vector3(0, 0.2, 3.5))
+	await _until(func() -> bool: return brain._is_warning, 2.0)
+	_check(brain._is_warning, "someone close is warned")
+	_check(brain.mode != WildBrain.Mode.FIGHT, "before any charge")
+	await _until(func() -> bool: return brain.mode == WildBrain.Mode.FIGHT, 4.0)
+	_check(brain.mode == WildBrain.Mode.FIGHT, "staying brings the charge")
+	_check_equal(boar.combatant.team, Combatant.Team.HOSTILE, "and makes it an enemy")
+	boar.combatant.vitals.health = boar.combatant.vitals.max_health * 0.15
+	await _until(func() -> bool: return brain.mode == WildBrain.Mode.FLEE, 2.0)
+	_check(brain.mode == WildBrain.Mode.FLEE, "badly hurt, it runs")
+
+
+func test_wolves_hunt_together() -> void:
+	var spot := await _find_open_ground(12.0)
+	await _go_to(spot + Vector3.UP * 0.2)
+	var pack := _context.spawner.spawn_group(&"razor_wolf", 2, _on_ground(spot + Vector3(0, 0, -12)), 4)
+	_check(pack.size() >= 3, "a pack arrives (%d)" % pack.size())
+	await _until(func() -> bool: return pack.all(func(wolf: Creature) -> bool: return (wolf.brain as MobBrain).mode == WildBrain.Mode.FIGHT), 8.0)
+	_check(pack.all(func(wolf: Creature) -> bool: return (wolf.brain as MobBrain).mode == WildBrain.Mode.FIGHT), "one finds you, all of them come")
+	await _until(func() -> bool: return _player.combatant.vitals.get_health_share() < 1.0, 10.0)
+	_check(_player.combatant.vitals.get_health_share() < 1.0, "and they bite")
+
+
+func test_wildlife_runs_and_flies() -> void:
+	var spot := await _find_open_ground(8.0)
+	await _go_to(spot + Vector3.UP * 0.2)
+	var herd := _context.spawner.spawn_group(&"fallow_doe", 2, _on_ground(spot + Vector3(0, 0, -8)), 3)
+	await _until(func() -> bool: return herd.any(func(doe: Creature) -> bool: return (doe.brain as MobBrain).mode == WildBrain.Mode.FLEE), 3.0)
+	_check(herd.all(func(doe: Creature) -> bool: return (doe.brain as MobBrain).mode == WildBrain.Mode.FLEE), "the whole herd runs")
+	await _ticks(120)
+	_check_equal(_player.combatant.vitals.get_health_share(), 1.0, "and harms nobody")
+	for doe: Creature in herd:
+		doe.queue_free()
+	var crow := _context.spawner.spawn(&"crow", 1, _on_ground(spot + Vector3(0, 0, -5)) + Vector3.UP * 0.2)
+	await _until(func() -> bool: return crow.flight_height > 0.0, 3.0)
+	await _ticks(100)
+	_check(crow.global_position.y - _ground(crow.global_position) > 2.5, "a crow takes to the air")
+
+
+func test_golemlet_minds_only_those_who_linger() -> void:
+	var golem := await _spawn(&"rock_golemlet", 2, 9.0)
+	var brain := golem.brain as MobBrain
+	await _ticks(90)
+	_check(brain.mode != WildBrain.Mode.FIGHT, "passing by is fine")
+	await _go_to(golem.global_position + Vector3(0, 0.2, 2.6))
+	await _until(func() -> bool: return brain.mode == WildBrain.Mode.FIGHT, 5.0)
+	_check(brain.mode == WildBrain.Mode.FIGHT, "staying is not")
+
+
+func test_wraith_strikes_from_the_dark() -> void:
+	_context.cycle.time_of_day = 23.0
+	var wraith := await _spawn(&"void_wraith", 2, 12.0)
+	var brain := wraith.brain as MobBrain
+	await _until(func() -> bool: return not brain.is_hidden, 5.0)
+	_check(not brain.is_hidden and wraith.visible, "it shows itself")
+	_check(wraith.global_position.distance_to(_body.global_position) < 8.0, "right behind you")
+	await _until(func() -> bool: return brain.is_hidden, 12.0)
+	_check(brain.is_hidden and not wraith.is_in_group(Combatant.GROUP), "and is gone again")
+	_check(wraith.combatant not in _player.combatant.get_enemies_within(100.0), "where nothing can reach it")
+
+
+func test_ooze_divides_once() -> void:
+	var ooze := await _spawn(&"mire_ooze", 2, 5.0)
+	ooze.combatant.take_hit(Hit.create(9000.0, Elements.Id.NONE, _player.combatant, Vector3.ZERO))
+	await _ticks(10)
+	var halves := _context.spawner.get_wild().filter(func(one: Creature) -> bool: return one != ooze and one.state.species == &"mire_ooze")
+	_check_equal(halves.size(), 2, "two smaller ones are left")
+	for half: Creature in halves:
+		half.combatant.take_hit(Hit.create(9000.0, Elements.Id.NONE, _player.combatant, Vector3.ZERO))
+	await _ticks(10)
+	_check_equal(_context.spawner.get_wild().filter(func(one: Creature) -> bool: return one.combatant.is_alive()).size(), 0, "and those do not divide again")
+
+
+func test_sporeling_only_reacts_to_harm() -> void:
+	var sporeling := await _spawn(&"sporeling", 2, 3.0)
+	await _ticks(120)
+	_check(sporeling.combatant.team == Combatant.Team.WILD and not sporeling.brain.target, "it lets you stand there")
+	sporeling.combatant.take_hit(Hit.create(3.0, Elements.Id.NONE, _player.combatant, Vector3.ZERO))
+	await _ticks(20)
+	_check_equal((sporeling.brain as MobBrain).mode, WildBrain.Mode.FLEE, "hurt, it runs")
 
 
 func test_spawner_fills_and_empties() -> void:

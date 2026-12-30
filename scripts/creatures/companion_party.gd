@@ -10,6 +10,12 @@ signal active_changed
 const PARTY_SIZE: int = 6
 ## Seconds a fainted companion needs before it can be called again.
 const RECOVERY_SHARE: float = 0.25
+## How much closer a companion grows by winning a fight at your side, by a rest at home
+## and by being stroked, which counts once in a while.
+const WIN_BOND: float = 1.2
+const REST_BOND: float = 2.0
+const STROKE_BOND: float = 1.5
+const STROKE_PAUSE: float = 90.0
 
 var context: GameContext
 var members: Array[CreatureState] = []
@@ -18,6 +24,7 @@ var selected: int = 0
 var active: Creature
 
 var _active_state: CreatureState
+var _next_stroke: Dictionary[CreatureState, float] = {}
 
 
 func add(state: CreatureState) -> void:
@@ -78,7 +85,7 @@ func summon(state: CreatureState) -> bool:
 	add_child(active)
 	active.reset_physics_interpolation()
 	active.fainted.connect(_on_active_fainted)
-	context.effects.burst(place + Vector3.UP * 0.6, Elements.COLORS[state.get_definition().element], 26, 3.0)
+	context.effects.burst(place + Vector3.UP * 0.6, Elements.get_color(state.get_definition().element), 26, 3.0)
 	active.call_out()
 	active_changed.emit()
 	changed.emit()
@@ -122,21 +129,67 @@ func command_special() -> void:
 		context.post("%s is not ready yet." % active.state.get_definition().abilities[last].display_name)
 
 
-func evolve(state: CreatureState) -> bool:
+## The stone in the player's bag that works on this companion, or empty.
+func get_stone_for(state: CreatureState) -> StringName:
+	for slot: Inventory.Slot in context.player.inventory.slots:
+		if not slot.is_empty():
+			var item := Definitions.items[slot.item]
+			if item.category == ItemDefinition.Category.EVOLUTION and item.element == state.get_definition().element:
+				return item.id
+	return &""
+
+
+func can_evolve(state: CreatureState) -> bool:
+	return not state.get_open_paths(EvolutionPlace.from_context(context)).is_empty()
+
+
+## Takes a path and uses up what it asks for. A stone is only spent when it is needed.
+func evolve(state: CreatureState, path: EvolutionPath, use_stone: bool = false) -> bool:
 	var old_name := state.get_definition().display_name
-	if not state.evolve():
+	var stone := get_stone_for(state) if use_stone else &""
+	if not state.evolve(path, EvolutionPlace.from_context(context), not stone.is_empty()):
 		return false
+	for item: StringName in path.items:
+		context.player.inventory.remove(item, path.items[item])
+	if not stone.is_empty() and state.level < path.level:
+		context.player.inventory.remove(stone, 1)
 	if is_out(state):
 		active.refresh()
 		active.combatant.vitals.restore()
 		active.rejoice(4.0)
 		active.spend_time(BodyAnimator.Pose.CELEBRATE, 2.5)
-		context.effects.shock_wave(active.global_position, 4.0, Elements.COLORS[state.get_definition().element], 1.2)
+		context.effects.shock_wave(active.global_position, 4.0, Elements.get_color(state.get_definition().element), 1.2)
 		context.effects.burst(active.combatant.get_aim_point(), Color(1.0, 0.95, 0.75), 60, 5.0)
 	if context.sounds:
 		context.sounds.play(&"evolve")
 	context.post("%s became %s!" % [old_name, state.get_definition().display_name])
 	context.objectives.notify(&"evolve")
+	changed.emit()
+	return true
+
+
+## Feeds the companion that is out, or strokes it with empty hands. Returns false if the
+## food was not wanted.
+func care_for_active(food: ItemDefinition) -> bool:
+	var state := _active_state
+	active.rejoice(4.0)
+	active.call_out(-8.0)
+	if food:
+		if active.combatant.vitals.get_health_share() >= 1.0 and state.bond >= 100.0:
+			context.post("%s is content." % state.get_display_name())
+			return false
+		active.combatant.vitals.heal(maxf(food.health_restored, 12.0))
+		active.combatant.statuses.clear()
+		active.spend_time(BodyAnimator.Pose.EAT, 2.5)
+		state.grow_closer(food.trust * 0.12)
+	else:
+		active.spend_time(BodyAnimator.Pose.CELEBRATE, 1.6)
+		var now := Time.get_ticks_msec() * 0.001
+		if now >= _next_stroke.get(state, 0.0):
+			_next_stroke[state] = now + STROKE_PAUSE
+			state.grow_closer(STROKE_BOND)
+	context.effects.burst(active.combatant.get_aim_point(), Color(1.0, 0.62, 0.52), 8, 1.2)
+	context.post("%s leans into you. Bond %d%%." % [state.get_display_name(), floori(state.bond)])
 	changed.emit()
 	return true
 
@@ -171,6 +224,8 @@ func share_experience(amount: int) -> void:
 		if state.is_egg():
 			continue
 		var before := state.level
+		if is_out(state):
+			state.grow_closer(WIN_BOND)
 		# The one that fought learns most, but the others watch and learn too.
 		state.gain_experience(amount if is_out(state) else roundi(amount * 0.4))
 		if state.level > before:
@@ -178,7 +233,7 @@ func share_experience(amount: int) -> void:
 			if is_out(state):
 				active.refresh()
 				context.effects.burst(active.combatant.get_aim_point(), Color(1.0, 0.9, 0.5), 24, 3.0)
-			if state.can_evolve():
+			if can_evolve(state):
 				context.post("%s is ready to evolve. Open the companion screen." % state.get_display_name())
 	changed.emit()
 
@@ -196,6 +251,8 @@ func pass_time(hours: float, is_resting_at_hearth: bool = false) -> void:
 				changed.emit()
 		elif not is_out(state):
 			state.health_share = minf(state.health_share + hours * (1.0 if is_resting_at_hearth else 0.3), 1.0)
+		if is_resting_at_hearth and not state.is_egg() and state in members:
+			state.grow_closer(REST_BOND)
 	if is_resting_at_hearth and is_instance_valid(active):
 		active.combatant.vitals.restore()
 

@@ -32,6 +32,37 @@ class Glb:
         self.doc["materials"].append({"name": name, **extra})
         return len(self.doc["materials"]) - 1
 
+    def packed(self, array, kind, bits=8, signed=True):
+        """Values from -1 to 1 (or 0 to 1) as small whole numbers, padded to four bytes."""
+        top = 2 ** (bits - signed) - 1
+        type = np.dtype(("i" if signed else "u") + str(bits // 8))
+        data = np.round(np.clip(array, -1 if signed else 0, 1) * top).astype(type)
+        width = data.shape[1]
+        stride = -(-width * type.itemsize // 4) * 4 // type.itemsize
+        if stride != width:
+            data = np.concatenate([data, np.zeros((len(data), stride - width), type)], 1)
+        index = self.accessor(np.ascontiguousarray(data), kind, {(8, True): 5120, (8, False): 5121, (16, True): 5122, (16, False): 5123}[bits, signed], 34962)
+        self.doc["accessors"][index]["normalized"] = True
+        if stride != width:
+            self.doc["bufferViews"][-1]["byteStride"] = stride * type.itemsize
+        return index
+
+    def compact(self, material, positions, normals, faces, uvs, colors, joints, weights, uvs2, tangents, custom):
+        """The same as primitive(), in about half the space. For skinned bodies."""
+        f32 = lambda a: np.ascontiguousarray(a, dtype=np.float32)
+        self.doc["extensionsUsed"] = ["KHR_mesh_quantization"]
+        weights = np.round(weights * 255).astype(int)
+        weights[np.arange(len(weights)), weights.argmax(1)] += 255 - weights.sum(1)  # They must still add up to one.
+        attributes = {"POSITION": self.accessor(f32(positions), "VEC3", 5126, 34962, True), "NORMAL": self.packed(normals, "VEC3"),
+                      "TANGENT": self.packed(tangents, "VEC4"), "TEXCOORD_0": self.accessor(f32(uvs), "VEC2", 5126, 34962),
+                      "TEXCOORD_1": self.accessor(f32(uvs2), "VEC2", 5126, 34962), "TEXCOORD_2": self.packed(custom[:, :2], "VEC2", 16),
+                      "TEXCOORD_3": self.packed(custom[:, 2:], "VEC2", 16), "COLOR_0": self.packed(colors, "VEC4", 16, False),
+                      "JOINTS_0": self.accessor(np.ascontiguousarray(joints, np.uint8), "VEC4", 5121, 34962), "WEIGHTS_0": self.packed(weights / 255, "VEC4", 8, False)}
+        flat = np.ascontiguousarray(faces).reshape(-1)
+        small = len(positions) < 65535
+        indices = self.accessor(np.ascontiguousarray(flat, np.uint16 if small else np.uint32), "SCALAR", 5123 if small else 5125, 34963)
+        return {"attributes": attributes, "indices": indices, "material": material}
+
     def primitive(self, material, positions, normals, faces, uvs=None, colors=None, joints=None, weights=None, uvs2=None, tangents=None, custom=None):
         f32 = lambda a: np.ascontiguousarray(a, dtype=np.float32)
         attributes = {"POSITION": self.accessor(f32(positions), "VEC3", 5126, 34962, True),

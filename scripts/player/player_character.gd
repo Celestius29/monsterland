@@ -39,6 +39,8 @@ func setup(new_context: GameContext, new_controller: PlayerController) -> void:
 	combatant.radius = 0.35
 	combatant.died.connect(_on_died)
 	combatant.hit_taken.connect(_on_hit_taken)
+	combatant.afflicted.connect(func(status: StatusDefinition) -> void:
+		context.post("%s. %s" % [status.display_name, status.description]))
 	apply_level(true)
 	progress.leveled_up.connect(_on_leveled_up)
 	controller.landed.connect(_on_landed)
@@ -58,6 +60,7 @@ func _physics_process(delta: float) -> void:
 		_comfort_check_left = 1.0
 		vitals.health_regeneration = 0.35 + context.settlement.get_comfort(controller.global_position) * 0.04
 	vitals.update(delta)
+	controller.speed_factor = combatant.statuses.get_speed_factor()
 	if controller.is_sprinting and controller.is_moving():
 		vitals.use_stamina(minf(SPRINT_COST * delta, vitals.stamina))
 	if vitals.stamina < 1.0:
@@ -101,6 +104,7 @@ func apply_level(should_restore: bool = false) -> void:
 func respawn() -> void:
 	controller.teleport(respawn_position)
 	combatant.vitals.restore()
+	combatant.statuses.clear()
 	controller.set_physics_process(true)
 	respawned.emit()
 

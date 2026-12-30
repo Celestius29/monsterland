@@ -212,6 +212,67 @@ def resources():
     m.save()
 
 
+def materials():
+    """Shapes shared by many crafting materials. "dyed" and "gem" take the item's colour."""
+    m = Model("mat_heap"); m.lump("dyed", (0, .02, 0), .13, (1.2, .42, 1.1), .16, rows=9, cols=17)
+    for i in range(12): m.lump("dyed", (*(m.rng.uniform(-.15, .15, 1)), .015, *(m.rng.uniform(-.14, .14, 1))), m.rng.uniform(.010, .024), rows=5, cols=7, shade=m.rng.uniform(.6, 1.2))
+    m.save()
+    m = Model("mat_gland")
+    for x, y, z, r in ((0, .07, 0, .072), (.055, .045, .02, .050), (-.05, .05, -.015, .046)): m.lump("dyed", (x, y, z), r, (1, 1.15, 1), .07, rows=10, cols=15, shade=m.rng.uniform(.8, 1.1))
+    m.rod("leather", (0, .13, 0), (.02, .20, .01), .016, .009, 9); m.save()
+    m = Model("mat_vial")
+    m.rod("gem", (0, .012, 0), (0, .10, 0), .046, .046, 16); m.rod("glass", (0, 0, 0), (0, .15, 0), .052, .052, 16); m.rod("glass", (0, .15, 0), (0, .18, 0), .052, .022, 16); m.rod("glass", (0, .18, 0), (0, .205, 0), .022, .024, 14)
+    m.rod("timber", (0, .20, 0), (0, .24, 0), .019, .022, 10); m.save()
+    m = Model("mat_scale")
+    for x, y, a, k in ((-.05, .0, 14, 1), (.055, .01, -16, .85), (.0, .055, 2, .92)):
+        r = rot("z", a)[:2, :2]; o = np.array([(0, -.09), (.045, -.05), (.066, .01), (.05, .06), (0, .085), (-.05, .06), (-.066, .01), (-.045, -.05)]) * k
+        m.blade("dyed", o @ r.T + V(x, y + .09), .022, (0, 0, x * .4), m.rng.uniform(.75, 1.1))
+    m.save()
+    m = Model("mat_pearl"); m.lump("gem", (0, .07, 0), .062, rough=.012, rows=17, cols=25)
+    for s in (1, -1): m.lump("dyed", (0, .028, s * .012), .10, (1, .22, .8), .06, .7, 7, 17)
+    m.save()
+    m = Model("mat_feather")
+    for a, k in ((10, 1), (-14, .85)):
+        r = rot("z", a)[:2, :2]; o = np.array([(0, -.02), (.022, .05), (.036, .13), (.034, .22), (.016, .30), (0, .33), (-.018, .29), (-.032, .20), (-.026, .11), (-.014, .04)]) * k
+        m.blade("dyed", o @ r.T, .010, (0, 0, a * .0012), m.rng.uniform(.8, 1.1)); tip = r @ V(0, .32 * k)
+        m.rod("straw", (*(r @ V(0, -.09 * k)), a * .0012), (*tip, a * .0012), .0052, .0012, 6)
+    m.save()
+    m = Model("mat_plate")
+    for i, (x, z, a) in enumerate(((0, 0, 0), (.05, .03, 40), (-.04, .04, -25))): m.box("dyed", (.20 - i * .03, .035, .15), (x, .03 + i * .034, z), rot("y", a) @ rot("x", m.rng.uniform(-7, 7)), .012)
+    m.save()
+    m = Model("mat_crystal")
+    for x, h, lean in ((0, .26, .04), (.06, .17, .35), (-.055, .15, -.35), (.02, .12, .1)):
+        z = m.rng.uniform(-.03, .03); m.rod("gem", (x, 0, z), (x + lean * h, h * .72, z), .030, .027, 6); m.rod("gem", (x + lean * h, h * .72, z), (x + lean * h * 1.25, h, z), .027, .001, 6)
+    m.lump("stone", (0, .0, 0), .085, (1.1, .4, .9), .2); m.save()
+    m = Model("mat_tuft")
+    for i in range(70):
+        a, r = m.rng.uniform(0, 6.283), m.rng.uniform(.01, .10); m.rod("dyed", (np.cos(a) * .02, 0, np.sin(a) * .02), (np.cos(a) * r, m.rng.uniform(.10, .21), np.sin(a) * r), .005, .001, 5, m.rng.uniform(.65, 1.2), caps=False)
+    m.rod("leather", (0, .01, 0), (0, .035, 0), .029, .029); m.save()
+    m = Model("mat_shred")
+    for a, k, z in ((0, 1, 0), (70, .8, .02), (150, .7, -.02)):
+        r = rot("z", a)[:2, :2]; o = np.array([(0, -.03), (.03, .02), (.05, .10), (.028, .15), (.045, .22), (.0, .17), (-.022, .20), (-.03, .10), (-.05, .04)]) * k
+        m.blade("dyed", o @ r.T + V(0, .06), .006, (0, 0, z), m.rng.uniform(.7, 1.1))
+    m.save()
+    m = Model("mat_arc")
+    for i in range(10):
+        a, b = i / 10 * 3.0 + .1, (i + 1) / 10 * 3.0 + .1; k = .020 * np.sin((i + .5) / 10 * np.pi) + .006
+        m.rod("gem", (np.cos(a) * .12, np.sin(a) * .12, 0), (np.cos(b) * .12, np.sin(b) * .12, 0), k, k, 9)
+    m.save()
+    m = Model("mat_hide"); m.blade("dyed", [(-.05, -.15), (.05, -.15), (.09, -.18), (.12, -.13), (.09, -.06), (.10, .06), (.14, .12), (.10, .17), (.04, .13), (0, .19), (-.04, .13), (-.10, .17), (-.14, .12), (-.10, .06), (-.09, -.06), (-.12, -.13), (-.09, -.18)], .022); m.save()
+    m = Model("mat_tusk")
+    for s, k in ((1, 1), (-1, .8)):
+        pts = [V(s * (.03 + .09 * t - .05 * t * t * 1.4), .26 * t * k, s * .01) for t in np.linspace(0, 1, 9)]
+        for i in range(8): m.rod("dyed", pts[i], pts[i + 1], .026 * k * (1 - i / 8.6), .026 * k * (1 - (i + 1) / 8.6), 11, .75 + .3 * i / 8)
+    m.save()
+    m = Model("mat_meat"); m.lump("dyed", (0, .07, 0), .10, (1.35, .75, 1), .07, rows=11, cols=19); m.rod("masonry", (-.12, .07, 0), (-.23, .075, 0), .016, .014, 9); m.lump("masonry", (-.235, .09, 0), .022); m.lump("masonry", (-.235, .06, 0), .022); m.save()
+    m = Model("mat_cap")
+    for x, z, k in ((0, 0, 1), (.09, .03, .6), (-.075, .05, .7)): m.rod("straw", (x, 0, z), (x, .09 * k, z), .020 * k, .015 * k, 10); m.lump("dyed", (x, .095 * k, z), .072 * k, (1, .62, 1), .04, rows=10, cols=17)
+    m.save()
+    m = Model("evolution_stone")
+    m.lump("stone", (0, .06, 0), .105, (1.05, .75, 1), .16, .7)
+    m.rod("gem", (0, .05, 0), (0, .13, 0), .070, .066, 8); m.rod("gem", (0, .13, 0), (0, .185, 0), .066, .024, 8); m.save()
+
+
 def pieces():
     """Returns collision boxes per piece: (centre, size, tilt in degrees around X)."""
     solid = {}
@@ -298,6 +359,6 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     for head in ("axe", "pickaxe", "shovel"):
         tool(f"stone_{head}", head, False); tool(f"iron_{head}", head, True)
-    weapons(); resources()
+    weapons(); resources(); materials()
     import json
     print(json.dumps(pieces()))

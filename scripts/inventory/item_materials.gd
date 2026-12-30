@@ -2,15 +2,21 @@ class_name ItemMaterials
 extends RefCounted
 ## Shared materials for item and building models, chosen by surface name.
 
+const TINTED: Array[String] = ["dyed", "gem"]
+
 static var _materials: Dictionary[StringName, Material] = {}
+static var _tinted: Dictionary[String, Material] = {}
 
 
-static func apply(model: Node) -> void:
+## `tint` colours the parts of a shared model that are made to be coloured.
+static func apply(model: Node, tint: Color = Color.WHITE) -> void:
 	for node: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var instance := node as MeshInstance3D
 		for surface in instance.mesh.get_surface_count():
 			var original := instance.mesh.surface_get_material(surface)
 			var material := get_material(StringName(original.resource_name)) if original else null
+			if original and original.resource_name in TINTED:
+				material = _get_tinted(original.resource_name, tint)
 			if material:
 				instance.set_surface_override_material(surface, material)
 
@@ -59,6 +65,13 @@ static func _build() -> void:
 	var glass := _plain(Color(0.86, 0.93, 0.94, 0.22), 0.05, 0.0)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_materials[&"glass"] = glass
+
+
+static func _get_tinted(name: String, tint: Color) -> Material:
+	var key := name + tint.to_html()
+	if not _tinted.has(key):
+		_tinted[key] = _glowing(tint, tint, 0.9) if name == "gem" else _plain(tint, 0.55, 0.0)
+	return _tinted[key]
 
 
 static func _textured(texture: String, tint: Color, tiling: float) -> ShaderMaterial:

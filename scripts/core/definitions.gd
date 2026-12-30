@@ -9,11 +9,15 @@ static var props: Dictionary[StringName, PropDefinition] = {}
 static var items: Dictionary[StringName, ItemDefinition] = {}
 static var pieces: Dictionary[StringName, BuildPieceDefinition] = {}
 static var creatures: Dictionary[StringName, CreatureDefinition] = {}
+static var elements: Dictionary[Elements.Id, ElementDefinition] = {}
 
 
 static func load_all() -> void:
 	if not biomes.is_empty():
 		return
+	for resource: Resource in _load_folder("res://data/elements"):
+		var element := resource as ElementDefinition
+		elements[element.id] = element
 	for resource: Resource in _load_folder("res://data/props"):
 		var prop := resource as PropDefinition
 		props[prop.id] = prop
@@ -28,6 +32,13 @@ static func load_all() -> void:
 	for resource: Resource in _load_folder("res://data/creatures"):
 		var creature := resource as CreatureDefinition
 		creatures[creature.id] = creature
+
+
+static func get_biome(id: StringName) -> BiomeDefinition:
+	for biome: BiomeDefinition in biomes:
+		if biome.id == id:
+			return biome
+	return null
 
 
 static func _load_folder(path: String) -> Array[Resource]:

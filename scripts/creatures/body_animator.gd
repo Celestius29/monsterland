@@ -109,6 +109,7 @@ func update(delta: float, speed: float, is_airborne: bool, look: Vector2) -> voi
 	_pose_torso()
 	_pose_arms()
 	_pose_wings(delta)
+	_pose_buzzing()
 	_pose_tail_and_ears()
 	_pose_face()
 
@@ -232,6 +233,16 @@ func _pose_wings(delta: float) -> void:
 		var lag := _wing_spread * 0.45 * sin(_time * 19.0 - 0.9)
 		_set_rotation("wing_%s_hand" % side, Quaternion(Vector3.UP, WING_FOLDS["_hand"] * closed * direction)
 				* Quaternion(Vector3.BACK, direction * lag))
+
+
+## The wings of an insect never rest. Front and rear pairs beat against each other.
+func _pose_buzzing() -> void:
+	if not _bones.has("buzz_l1"):
+		return
+	for pair in 2:
+		var beat := 0.25 + 0.75 * sin(_time * 88.0 + pair * 1.9)
+		_turn("buzz_l%d" % (pair + 1), Vector3(0.0, 0.0, beat))
+		_turn("buzz_r%d" % (pair + 1), Vector3(0.0, 0.0, -beat))
 
 
 func _pose_tail_and_ears() -> void:

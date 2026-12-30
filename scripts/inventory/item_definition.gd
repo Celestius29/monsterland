@@ -2,7 +2,12 @@ class_name ItemDefinition
 extends Resource
 ## Static description of one kind of item.
 
-enum Category { RESOURCE, TOOL, WEAPON, FOOD, CHARM, PIECE }
+enum Category { RESOURCE, TOOL, WEAPON, FOOD, CHARM, PIECE, EVOLUTION }
+enum Rarity { COMMON, UNCOMMON, RARE, ANCIENT }
+
+const RARITY_NAMES: Array[String] = ["Common", "Uncommon", "Rare", "Ancient"]
+const RARITY_COLORS: Array[Color] = [
+	Color(0.80, 0.77, 0.70), Color(0.56, 0.76, 0.48), Color(0.45, 0.68, 0.92), Color(0.94, 0.74, 0.36)]
 
 @export var id: StringName
 @export var display_name: String
@@ -10,6 +15,13 @@ enum Category { RESOURCE, TOOL, WEAPON, FOOD, CHARM, PIECE }
 @export var category: Category = Category.RESOURCE
 @export_range(1, 999) var max_stack: int = 99
 @export_file("*.glb") var model: String
+@export var rarity: Rarity = Rarity.COMMON
+## What it is worth in coins. Merchants pay less and ask more. Zero cannot be traded.
+@export var value: int = 0
+## Colours a shared model, such as the nine evolution stones.
+@export var tint: Color = Color.WHITE
+## An evolution stone works on creatures of this element.
+@export var element: Elements.Id = Elements.Id.NONE
 
 @export_group("Tool")
 @export var tool: StringName

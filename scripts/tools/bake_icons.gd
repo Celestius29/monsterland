@@ -11,6 +11,8 @@ func _init() -> void:
 
 func _run() -> void:
 	Definitions.load_all()
+	# With "-- new", only what has no icon yet.
+	var only_new := "new" in OS.get_cmdline_user_args()
 	var view := SubViewport.new()
 	view.size = Vector2i(SIZE, SIZE) * 2
 	view.transparent_bg = true
@@ -37,11 +39,15 @@ func _run() -> void:
 	for folder: String in ["items", "creatures"]:
 		DirAccess.make_dir_recursive_absolute("res://assets/textures/icons/" + folder)
 	for id: StringName in Definitions.items:
+		if only_new and FileAccess.file_exists("res://assets/textures/icons/items/%s.png" % id):
+			continue
 		var model: Node3D = (load(Definitions.items[id].model) as PackedScene).instantiate()
-		ItemMaterials.apply(model)
+		ItemMaterials.apply(model, Definitions.items[id].tint)
 		var is_tool := Definitions.items[id].category in [ItemDefinition.Category.TOOL, ItemDefinition.Category.WEAPON]
 		await _bake(view, camera, model, "items/" + id, Vector3(-28, 35, 0), 42.0 if is_tool else 0.0)
 	for id: StringName in Definitions.creatures:
+		if only_new and FileAccess.file_exists("res://assets/textures/icons/creatures/%s.png" % id):
+			continue
 		var model := CreatureModel.new()
 		view.add_child(model)
 		var state := CreatureState.new()

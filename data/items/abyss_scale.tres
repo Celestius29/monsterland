@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"abyss_scale"
+display_name = "Abyss Scale"
+description = "Water beads on it and will not say where it has been."
+category = 0
+model = "res://assets/models/items/mat_scale.glb"
+max_stack = 99
+rarity = 2
+tint = Color(0.04, 0.09, 0.2, 1)
+value = 70

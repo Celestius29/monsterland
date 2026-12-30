@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"blight_sap"
+display_name = "Blighted Sap"
+description = "What ailed the wood, in a bottle."
+category = 0
+model = "res://assets/models/items/mat_vial.glb"
+max_stack = 99
+rarity = 2
+tint = Color(0.36, 0.06, 0.3, 1)
+value = 60

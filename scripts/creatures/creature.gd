@@ -7,6 +7,7 @@ signal fainted(creature: Creature, killer: Combatant)
 
 const GRAVITY: float = 22.0
 const ACCELERATION: float = 22.0
+const RUSH_SPEED: float = 24.0
 const TURN_RESPONSE: float = 7.0
 ## Feet are only fitted to the ground where it can be seen.
 const FOOTING_DISTANCE: float = 14.0
@@ -22,6 +23,8 @@ var wish_direction: Vector3
 var wish_speed: float = 0.0
 ## The point the creature turns and looks at while standing, or INF for none.
 var focus_point: Vector3 = Vector3.INF
+## Above zero it flies this high over the ground.
+var flight_height: float = 0.0
 ## Set once it has been befriended and is about to go.
 var is_leaving: bool = false
 
@@ -36,6 +39,8 @@ var _pastime_left: float = 0.0
 var _joy_left: float = 0.0
 var _feet: PackedVector3Array
 var _last_yaw: float = 0.0
+var _rush: Vector3
+var _rush_left: float = 0.0
 
 
 static func create(new_state: CreatureState, new_context: GameContext, new_brain: CreatureBrain) -> Creature:
@@ -56,6 +61,9 @@ func _ready() -> void:
 	combatant = Combatant.create(self)
 	combatant.hit_taken.connect(_on_hit_taken)
 	combatant.died.connect(_on_died)
+	combatant.afflicted.connect(_on_afflicted)
+	combatant.rushed.connect(_on_rushed)
+	combatant.statuses.changed.connect(_update_name_plate)
 	add_child(model)
 	add_child(_collider)
 	_name_plate.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -84,6 +92,10 @@ func refresh() -> void:
 	combatant.attack = state.get_attack()
 	combatant.defence = state.get_defence()
 	combatant.element = definition.element
+	combatant.passive = definition.passive
+	combatant.vitals.health_regeneration = 0.0
+	if definition.passive:
+		combatant.vitals.health_regeneration = combatant.vitals.max_health * definition.passive.regeneration
 	combatant.aim_height = shape.height * 0.55
 	combatant.radius = shape.radius
 	_cooldowns.clear()
@@ -99,6 +111,7 @@ func _physics_process(delta: float) -> void:
 	for i in _cooldowns.size():
 		_cooldowns[i] = maxf(_cooldowns[i] - delta, 0.0)
 	combatant.vitals.update(delta)
+	combatant.is_night = context.cycle.is_night()
 	brain.update(delta)
 	_update_cast(delta)
 	_move(delta)
@@ -124,8 +137,11 @@ func use_ability(index: int, target: Combatant) -> bool:
 	_cast_target = target
 	_cooldowns[index] = _casting.cooldown
 	model.animator.strike(_casting.wind_up + 0.25)
-	if _casting.kind == AbilityDefinition.Kind.BURST and combatant.team != Combatant.Team.PLAYER:
-		context.effects.warn(global_position, _casting.radius, _casting.wind_up)
+	if combatant.team != Combatant.Team.PLAYER:
+		if _casting.kind == AbilityDefinition.Kind.BURST:
+			context.effects.warn(global_position, _casting.radius, _casting.wind_up)
+		elif _casting.kind == AbilityDefinition.Kind.ZONE and target:
+			context.effects.warn(target.body.global_position, _casting.radius, _casting.wind_up)
 	return true
 
 
@@ -163,6 +179,16 @@ func leave_happily() -> void:
 	tween.tween_callback(queue_free)
 
 
+## Something that is not present cannot be seen, struck or walked into.
+func set_present(is_present: bool) -> void:
+	visible = is_present
+	collision_layer = PhysicsLayers.CREATURES if is_present else 0
+	if is_present:
+		combatant.add_to_group(Combatant.GROUP)
+	else:
+		combatant.remove_from_group(Combatant.GROUP)
+
+
 func call_out(volume: float = -4.0) -> void:
 	var definition := state.get_definition()
 	context.play(StringName("call_%d" % definition.voice), global_position, definition.voice_pitch / state.size, volume)
@@ -184,19 +210,28 @@ func _update_cast(delta: float) -> void:
 	if _cast_time_left <= 0.0:
 		var ability := _casting
 		_casting = null
-		AbilityExecutor.execute(ability, combatant, aim.normalized(), context.effects)
+		var place := _cast_target.body.global_position if is_instance_valid(_cast_target) else Vector3.INF
+		AbilityExecutor.execute(ability, combatant, aim.normalized(), context.effects, place)
 
 
 func _move(delta: float) -> void:
 	var definition := state.get_definition()
-	var goal := wish_direction * wish_speed
+	var goal := wish_direction * wish_speed * combatant.statuses.get_speed_factor()
 	if is_casting():
 		goal *= 0.15
 	var horizontal := Vector3(velocity.x, 0, velocity.z).move_toward(goal, ACCELERATION * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
+	if _rush_left > 0.0:
+		_rush_left -= delta
+		horizontal = _rush
+		velocity.x = _rush.x
+		velocity.z = _rush.z
 	var is_swimming := context.world.is_in_water(global_position + Vector3.UP * combatant.aim_height)
-	if definition.hovers:
+	if flight_height > 0.0:
+		var below := context.world.ground_height(global_position.x, global_position.z)
+		velocity.y = move_toward(velocity.y, clampf((below + flight_height - global_position.y) * 2.0, -5.0, 6.0), 16.0 * delta)
+	elif definition.hovers:
 		var ground := context.world.ground_height(global_position.x, global_position.z)
 		var wanted := ground + 0.35 + sin(Time.get_ticks_msec() * 0.002 + state.id) * 0.15
 		velocity.y = clampf((wanted - global_position.y) * 4.0, -5.0, 5.0)
@@ -228,7 +263,7 @@ func _animate(delta: float) -> void:
 		look.x = clampf(atan2(-local.x, -local.z), -1.1, 1.1)
 		look.y = clampf(atan2(local.y, Vector2(local.x, local.z).length()), -0.5, 0.6)
 	var speed := Vector2(velocity.x, velocity.z).length()
-	var is_airborne := not is_on_floor() and not state.get_definition().hovers and absf(velocity.y) > 2.5
+	var is_airborne := flight_height > 0.0 or not is_on_floor() and not state.get_definition().hovers and absf(velocity.y) > 2.5
 	var animator := model.animator
 	_pastime_left -= delta
 	if _pastime_left <= 0.0 or wish_speed > 0.0 or is_casting():
@@ -279,6 +314,18 @@ func _on_hit_taken(amount: float, hit: Hit) -> void:
 	brain.on_hit(hit)
 
 
+func _on_rushed(path: Vector3) -> void:
+	_rush = path.normalized() * RUSH_SPEED
+	_rush_left = path.length() / RUSH_SPEED
+
+
+func _on_afflicted(status: StatusDefinition) -> void:
+	if status.interrupts:
+		_casting = null
+	context.effects.show_number(global_position + Vector3.UP * (_name_plate.position.y + 0.25),
+			status.display_name, Color(0.86, 0.90, 1.0), 34)
+
+
 func _on_died(killer: Combatant) -> void:
 	_is_fainting = true
 	state.health_share = 0.0
@@ -296,7 +343,11 @@ func _on_died(killer: Combatant) -> void:
 func _update_name_plate() -> void:
 	var bars := roundi(combatant.vitals.get_health_share() * 10.0)
 	var health := "" if bars >= 10 else "\n" + "■".repeat(bars) + "□".repeat(10 - bars)
-	_name_plate.text = "%s  %d%s" % [state.get_display_name(), state.level, health]
+	var element := state.get_definition().element
+	var kind := "" if element == Elements.Id.NONE else "\n" + Elements.get_name_of(element)
+	if not combatant.statuses.get_active().is_empty():
+		kind += ", " + combatant.statuses.describe().to_lower()
+	_name_plate.text = "%s  %d%s%s" % [state.get_display_name(), state.level, kind, health]
 	match combatant.team:
 		Combatant.Team.PLAYER:
 			_name_plate.modulate = Color(0.72, 0.92, 0.72)

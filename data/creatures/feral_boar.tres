@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/gore.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/thick_coat.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("4")
+item = &"raw_meat"
+chance = 0.8
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("4")
+item = &"beast_hide"
+chance = 0.55
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("4")
+item = &"boar_tusk"
+chance = 0.22
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+kind = 1
+tactic = 1
+most = 2
+sight = 13.0
+patience = 5.5
+retreat_share = 0.22
+
+[resource]
+script = ExtResource("1")
+id = &"feral_boar"
+display_name = "Feral Boar"
+description = "Roots about in peace until someone stands too close. Its first charge is a warning. So is its second."
+element = 0
+temperament = 0
+stage = 1
+rarity = 0
+is_regular = false
+lineage = &""
+is_nocturnal = false
+model = "res://assets/models/creatures/feral_boar.glb"
+collision_radius = 0.36
+collision_height = 1.0
+hovers = false
+voice = 2
+voice_pitch = 0.75
+health = 62
+attack = 13
+defence = 13
+move_speed = 5.4
+evolutions = Array[ExtResource("6")]([])
+bond_difficulty = 1.0
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3")])
+passive = ExtResource("8")
+experience_reward = 26
+loot = Array[ExtResource("4")]([SubResource("s1"), SubResource("s2"), SubResource("s3")])
+mob = SubResource("s4")

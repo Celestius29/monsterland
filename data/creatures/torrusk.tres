@@ -1,10 +1,41 @@
 [gd_resource type="Resource" script_class="CreatureDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
-[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="a0"]
-[ext_resource type="Resource" path="res://data/abilities/brine_jet.tres" id="a1"]
-[ext_resource type="Resource" path="res://data/abilities/undertow.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/abilities/ram.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/brine_jet.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/undertow.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/slick_hide.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+item = &"tide_scale"
+chance = 0.7
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"river_pearl"
+chance = 0.14
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.25
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"tidalstone"
+chance = 0.005
+least = 1
+most = 1
 
 [resource]
 script = ExtResource("1")
@@ -12,22 +43,25 @@ id = &"torrusk"
 display_name = "Torrusk"
 description = "It ploughs river ice with its tusks so that others can drink."
 element = 3
-temperament = 2
+temperament = 0
+stage = 2
+rarity = 0
+is_regular = true
 lineage = &"current"
 is_nocturnal = false
 model = "res://assets/models/creatures/torrusk.glb"
 collision_radius = 0.6
 collision_height = 1.25
 hovers = false
-voice = 2
-voice_pitch = 0.6
-health = 118.0
-attack = 20.0
-defence = 20.0
-move_speed = 4.6
-evolves_into = &""
-evolution_level = 0
-bond_difficulty = 0.62
-abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2")])
-experience_reward = 64
-drops = Dictionary[StringName, int]({&"stone": 3})
+voice = 3
+voice_pitch = 0.79
+health = 103.0
+attack = 22.0
+defence = 18.0
+move_speed = 4.7
+evolutions = Array[ExtResource("6")]([])
+bond_difficulty = 0.46
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 52
+loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

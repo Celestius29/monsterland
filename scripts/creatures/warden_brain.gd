@@ -74,4 +74,4 @@ func _summon_wisps() -> void:
 		var at := arena_center + Vector3(cos(angle), 0.0, sin(angle)) * 9.0 + Vector3.UP
 		var wisp := creature.context.spawner.spawn(&"gloamwisp", maxi(creature.state.level - 6, 1), at)
 		wisp.brain.target = target
-		creature.context.effects.burst(at, Elements.COLORS[Elements.Id.GLOOM], 24, 3.0)
+		creature.context.effects.burst(at, Elements.get_color(Elements.Id.UMBRAL), 24, 3.0)

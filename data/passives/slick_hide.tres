@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PassiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/passive_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"slick_hide"
+display_name = "Slick Hide"
+description = "Little sticks to it."
+status_resistance = 0.5

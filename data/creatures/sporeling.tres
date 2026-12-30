@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/spore_burst.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/mob_profile.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/deep_roots.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("4")
+item = &"spore_cap"
+chance = 0.75
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("4")
+item = &"green_sap"
+chance = 0.2
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+kind = 1
+tactic = 3
+fewest = 2
+most = 4
+sight = 7.0
+patience = 1.0
+retreat_share = 0.5
+
+[resource]
+script = ExtResource("1")
+id = &"sporeling"
+display_name = "Sporeling"
+description = "Means no harm, and would like to be left where it is damp."
+element = 2
+temperament = 0
+stage = 1
+rarity = 0
+is_regular = false
+lineage = &""
+is_nocturnal = false
+model = "res://assets/models/creatures/sporeling.glb"
+collision_radius = 0.2
+collision_height = 0.62
+hovers = false
+voice = 3
+voice_pitch = 1.5
+health = 26
+attack = 7
+defence = 7
+move_speed = 3.2
+evolutions = Array[ExtResource("6")]([])
+bond_difficulty = 1.0
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3")])
+passive = ExtResource("8")
+experience_reward = 12
+loot = Array[ExtResource("4")]([SubResource("s1"), SubResource("s2")])
+mob = SubResource("s3")

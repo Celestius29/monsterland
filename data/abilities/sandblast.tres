@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sandblast"
+display_name = "Sandblast"
+description = "A breath of grit."
+element = 5
+kind = 5
+power = 17.0
+cooldown = 5.5
+reach = 6.5
+radius = 3.5
+wind_up = 0.45
+status_chance = 0.4

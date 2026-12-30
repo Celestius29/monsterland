@@ -18,6 +18,8 @@ const MAX_GENE: int = 31
 const GENE_NAMES: Array[StringName] = [&"vigour", &"might", &"hide", &"swiftness"]
 const MUTATION_CHANCE: float = 0.12
 
+static var _no_passive := PassiveDefinition.new()
+
 var id: int = 0
 var species: StringName
 var nickname: String = ""
@@ -32,6 +34,8 @@ var personality: Personality = Personality.STEADY
 var health_share: float = 1.0
 ## 0 to 100. How much a wild creature trusts the player.
 var trust: float = 0.0
+## 0 to 100. How close a companion is to the player. Grows with time spent together.
+var bond: float = 0.0
 var generation: int = 1
 var parents: Array[int] = []
 ## Hours until it hatches. Zero for creatures that are already born.
@@ -67,7 +71,7 @@ static func get_breeding_obstacle(a: CreatureState, b: CreatureState) -> String:
 ## Each gene comes from one parent at random, with a small chance to mutate.
 static func breed(a: CreatureState, b: CreatureState, random: RandomNumberGenerator) -> CreatureState:
 	var child := CreatureState.new()
-	child.species = _get_youngest_form(a.species)
+	child.species = get_youngest_form(a.species)
 	for gene: StringName in GENE_NAMES:
 		var value: int = (a if random.randf() < 0.5 else b).genes[gene]
 		if random.randf() < MUTATION_CHANCE:
@@ -98,19 +102,19 @@ func is_egg() -> bool:
 
 
 func get_max_health() -> float:
-	return _stat(get_definition().health, &"vigour", PERSONALITY_STATS[personality].x, 0.09) * size
+	return _stat(get_definition().health, &"vigour", PERSONALITY_STATS[personality].x, 0.09) * size * _passive().health_factor
 
 
 func get_attack() -> float:
-	return _stat(get_definition().attack, &"might", PERSONALITY_STATS[personality].y, 0.075)
+	return _stat(get_definition().attack, &"might", PERSONALITY_STATS[personality].y, 0.075) * _passive().attack_factor
 
 
 func get_defence() -> float:
-	return _stat(get_definition().defence, &"hide", PERSONALITY_STATS[personality].z, 0.075)
+	return _stat(get_definition().defence, &"hide", PERSONALITY_STATS[personality].z, 0.075) * _passive().defence_factor
 
 
 func get_speed() -> float:
-	return _stat(get_definition().move_speed, &"swiftness", PERSONALITY_STATS[personality].w, 0.004)
+	return _stat(get_definition().move_speed, &"swiftness", PERSONALITY_STATS[personality].w, 0.004) * _passive().speed_factor
 
 
 func get_experience_to_next() -> int:
@@ -128,26 +132,37 @@ func gain_experience(amount: int) -> void:
 	changed.emit()
 
 
-func can_evolve() -> bool:
-	var definition := get_definition()
-	return not is_egg() and not definition.evolves_into.is_empty() and level >= definition.evolution_level
+## Paths that are open right now. A stone of the creature's element stands in for the
+## level, but not for anything else a path asks for.
+func get_open_paths(place: EvolutionPlace, has_stone: bool = false) -> Array[EvolutionPath]:
+	var open: Array[EvolutionPath] = []
+	if not is_egg():
+		for path: EvolutionPath in get_definition().evolutions:
+			if path.get_obstacles(self, place, has_stone).is_empty():
+				open.append(path)
+	return open
 
 
-## Keeps everything that makes the individual itself, and changes the species.
-func evolve() -> bool:
-	if not can_evolve():
+## Keeps everything that makes the individual itself, and changes the species. The level
+## stays the same, however it was reached.
+func evolve(path: EvolutionPath, place: EvolutionPlace, has_stone: bool = false) -> bool:
+	if path not in get_open_paths(place, has_stone):
 		return false
-	species = get_definition().evolves_into
+	species = path.into
 	health_share = 1.0
 	changed.emit()
 	return true
+
+
+func grow_closer(amount: float) -> void:
+	bond = clampf(bond + amount, 0.0, 100.0)
 
 
 func to_data() -> Dictionary:
 	return {
 		"id": id, "species": species, "nickname": nickname, "level": level, "experience": experience,
 		"genes": genes, "hue": hue, "size": size, "personality": personality, "health_share": health_share,
-		"trust": trust, "generation": generation, "parents": parents, "hatch_hours": hatch_hours}
+		"trust": trust, "bond": bond, "generation": generation, "parents": parents, "hatch_hours": hatch_hours}
 
 
 ## Returns null if the species no longer exists.
@@ -167,10 +182,16 @@ static func from_data(data: Dictionary) -> CreatureState:
 	state.personality = data["personality"] as Personality
 	state.health_share = data["health_share"]
 	state.trust = data["trust"]
+	state.bond = data.get("bond", 0.0)
 	state.generation = data["generation"]
 	state.parents.assign(data["parents"])
 	state.hatch_hours = data["hatch_hours"]
 	return state
+
+
+func _passive() -> PassiveDefinition:
+	var passive := get_definition().passive
+	return passive if passive else _no_passive
 
 
 func _stat(base: float, gene: StringName, personality_factor: float, growth: float) -> float:
@@ -178,8 +199,9 @@ func _stat(base: float, gene: StringName, personality_factor: float, growth: flo
 	return base * (1.0 + growth * (level - 1)) * gene_factor * personality_factor
 
 
-static func _get_youngest_form(species_id: StringName) -> StringName:
+static func get_youngest_form(species_id: StringName) -> StringName:
 	for other: StringName in Definitions.creatures:
-		if Definitions.creatures[other].evolves_into == species_id:
-			return _get_youngest_form(other)
+		for path: EvolutionPath in Definitions.creatures[other].evolutions:
+			if path.into == species_id:
+				return get_youngest_form(other)
 	return species_id

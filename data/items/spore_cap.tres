@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spore_cap"
+display_name = "Spore Cap"
+description = "Do not sneeze."
+category = 0
+model = "res://assets/models/items/mat_cap.glb"
+max_stack = 99
+rarity = 0
+tint = Color(0.46, 0.3, 0.52, 1)
+value = 5

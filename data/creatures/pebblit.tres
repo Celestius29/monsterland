@@ -1,9 +1,40 @@
 [gd_resource type="Resource" script_class="CreatureDefinition" format=3]
 
 [ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="ab"]
-[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="a0"]
-[ext_resource type="Resource" path="res://data/abilities/stone_toss.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/stone_toss.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="6"]
+[ext_resource type="Resource" path="res://data/passives/stone_plates.tres" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("4")
+into = &"cragback"
+level = 13
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"hard_plate"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"geode_chip"
+chance = 0.04
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.1
+least = 1
+most = 1
 
 [resource]
 script = ExtResource("1")
@@ -12,21 +43,24 @@ display_name = "Pebblit"
 description = "Eats gravel for its plates. Rolls downhill for fun."
 element = 5
 temperament = 0
+stage = 1
+rarity = 0
+is_regular = true
 lineage = &"crag"
 is_nocturnal = false
 model = "res://assets/models/creatures/pebblit.glb"
 collision_radius = 0.26
-collision_height = 0.5
+collision_height = 0.55
 hovers = false
 voice = 1
 voice_pitch = 1.1
-health = 46.0
-attack = 10.0
-defence = 16.0
-move_speed = 3.4
-evolves_into = &"cragback"
-evolution_level = 13
-bond_difficulty = 0.25
-abilities = Array[ExtResource("ab")]([ExtResource("a0"), ExtResource("a1")])
-experience_reward = 18
-drops = Dictionary[StringName, int]({&"stone": 2})
+health = 51.0
+attack = 9.2
+defence = 12.2
+move_speed = 4.1
+evolutions = Array[ExtResource("4")]([SubResource("s1")])
+bond_difficulty = 0.22
+abilities = Array[ExtResource("6")]([ExtResource("2"), ExtResource("3")])
+passive = ExtResource("7")
+experience_reward = 16
+loot = Array[ExtResource("5")]([SubResource("s2"), SubResource("s3"), SubResource("s4")])

@@ -532,7 +532,7 @@ class Sculpt:
             ww[ww < .02] = 0
             ww /= ww.sum(1, keepdims=True)
             # Godot reads clockwise triangles as facing, glTF counter-clockwise: the importer flips.
-            return out.primitive(material, p, n, f, uv, c, order, ww, uv2, tangent, custom)
+            return out.compact(material, p, n, f, uv, c, order, ww, uv2, tangent, custom)
 
         def tangents(t, n):
             t = unit(t - n * (t * n).sum(1, keepdims=True) + V(1e-5, 2e-5, 1e-5))

@@ -15,9 +15,16 @@ enum Temperament {
 @export_multiline var description: String
 @export var element: Elements.Id = Elements.Id.NONE
 @export var temperament: Temperament = Temperament.CALM
+## Its place in the family: 1 is the youngest form.
+@export_range(1, 5) var stage: int = 1
+@export var rarity: ItemDefinition.Rarity = ItemDefinition.Rarity.COMMON
+## False for spirits and guardians, which are not among the 27 regular species.
+@export var is_regular: bool = true
 ## Species with the same lineage can raise young together.
 @export var lineage: StringName
 @export var is_nocturnal: bool = false
+## Set for animals and enemies that can never be befriended.
+@export var mob: MobProfile
 
 @export_group("Body")
 @export_file("*.glb") var model: String
@@ -35,12 +42,13 @@ enum Temperament {
 @export var move_speed: float = 4.5
 
 @export_group("Growth")
-@export var evolves_into: StringName
-@export var evolution_level: int = 0
+## Ways it can change into another form. More than one gives the player a choice.
+@export var evolutions: Array[EvolutionPath] = []
 ## 0 bonds easily, 1 almost never.
 @export_range(0.0, 1.0, 0.01) var bond_difficulty: float = 0.3
 
 @export_group("Combat")
 @export var abilities: Array[AbilityDefinition] = []
+@export var passive: PassiveDefinition
 @export var experience_reward: int = 20
-@export var drops: Dictionary[StringName, int] = {}
+@export var loot: Array[LootEntry] = []

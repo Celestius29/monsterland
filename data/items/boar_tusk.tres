@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"boar_tusk"
+display_name = "Boar Tusk"
+description = "Worn smooth on one side by digging."
+category = 0
+model = "res://assets/models/items/mat_tusk.glb"
+max_stack = 99
+rarity = 1
+tint = Color(0.8, 0.74, 0.6, 1)
+value = 12

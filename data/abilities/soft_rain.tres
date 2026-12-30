@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"soft_rain"
+display_name = "Soft Rain"
+description = "Rain that washes hurt away."
+element = 3
+kind = 3
+power = 22.0
+cooldown = 9.0
+reach = 9.0
+radius = 9.0
+wind_up = 0.6
+status_chance = 0.0

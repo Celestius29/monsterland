@@ -4,6 +4,7 @@ extends RefCounted
 ## companions have in common: picking abilities and closing in on a target.
 
 const THINK_INTERVAL: float = 0.25
+const RANGED: Array[AbilityDefinition.Kind] = [AbilityDefinition.Kind.PROJECTILE, AbilityDefinition.Kind.VOLLEY]
 
 var creature: Creature
 var target: Combatant
@@ -66,7 +67,7 @@ func fight(delta_speed: float = 1.0) -> void:
 			creature.use_ability(i, target)
 			break
 	var preferred := 0.7
-	if not creature.can_use(0) and abilities.size() > 1 and abilities[1].kind == AbilityDefinition.Kind.PROJECTILE:
+	if not creature.can_use(0) and abilities.any(func(ability: AbilityDefinition) -> bool: return ability.kind in RANGED):
 		preferred = 5.0
 	var speed := creature.state.get_speed() * delta_speed
 	if distance > preferred + 0.4:
@@ -86,8 +87,16 @@ func is_in_range(ability: AbilityDefinition, distance: float) -> bool:
 			return distance <= ability.reach * 0.85
 		AbilityDefinition.Kind.BURST:
 			return distance <= ability.radius * 0.75
-		AbilityDefinition.Kind.PROJECTILE:
+		AbilityDefinition.Kind.PROJECTILE, AbilityDefinition.Kind.ZONE:
 			return distance <= ability.reach and has_clear_shot()
+		AbilityDefinition.Kind.VOLLEY:
+			return distance <= ability.reach * 0.6 and has_clear_shot()
+		AbilityDefinition.Kind.DASH:
+			return distance > 1.5 and distance <= ability.reach * 0.9 and has_clear_shot()
+		AbilityDefinition.Kind.CONE:
+			return distance <= ability.reach * 0.7
+		AbilityDefinition.Kind.WARD:
+			return distance <= 9.0
 	return true
 
 
@@ -98,7 +107,21 @@ func has_clear_shot() -> bool:
 
 
 func _wants(ability: AbilityDefinition) -> bool:
-	return ability.kind != AbilityDefinition.Kind.MEND or creature.combatant.vitals.get_health_share() < 0.6
+	match ability.kind:
+		AbilityDefinition.Kind.MEND:
+			return _is_help_needed(ability.radius)
+		AbilityDefinition.Kind.WARD:
+			return creature.combatant.ward <= 0.0 and creature.combatant.vitals.get_health_share() < 0.85
+	return true
+
+
+func _is_help_needed(radius: float) -> bool:
+	for node: Node in creature.get_tree().get_nodes_in_group(Combatant.GROUP):
+		var ally := node as Combatant
+		if (ally.team == creature.combatant.team and ally.is_alive() and ally.vitals.get_health_share() < 0.6
+				and creature.combatant.get_distance_to(ally) <= radius):
+			return true
+	return false
 
 
 ## Land creatures turn along the shore instead of wading into deep water.

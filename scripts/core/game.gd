@@ -73,7 +73,9 @@ func _ready() -> void:
 	ambience.context = context
 	add_child(ambience)
 	context.objectives.completed.connect(_on_objective_completed)
-	cycle.hour_passed.connect(func(_hour: int) -> void: context.party.pass_time(1.0))
+	cycle.hour_passed.connect(func(_hour: int) -> void:
+		context.party.pass_time(1.0)
+		context.spawner.pass_hour())
 	settings.changed.connect(_apply_settings)
 	_apply_settings()
 	_restore()
@@ -115,7 +117,7 @@ func save_game() -> bool:
 	is_saved = save.write({
 		"time": cycle.time_of_day, "day": cycle.day_number, "next_id": context.ids.next_id,
 		"player": context.player.to_data(), "party": context.party.to_data(),
-		"settlement": context.settlement.to_data(), "objectives": context.objectives.to_data(),
+		"settlement": context.settlement.to_data(), "spawner": context.spawner.to_data(), "objectives": context.objectives.to_data(),
 		"is_warden_defeated": context.encounter.was_defeated}) == OK and is_saved
 	if not is_saved:
 		context.post("The world could not be saved. Check your disk space.")
@@ -136,6 +138,7 @@ func _restore() -> void:
 	cycle.day_number = save.data["day"]
 	context.settlement.load_data(save.data["settlement"])
 	context.party.load_data(save.data["party"])
+	context.spawner.load_data(save.data.get("spawner", {}))
 	context.objectives.load_data(save.data["objectives"])
 	context.encounter.was_defeated = save.data["is_warden_defeated"]
 	context.player.load_data(save.data["player"])
