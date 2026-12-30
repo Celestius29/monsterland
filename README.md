@@ -47,13 +47,12 @@ Two more to watch for: **Gloamwisps** come out after dark, and **the Hollow Ward
 
 ## Play
 
-There is no ready-made download yet, so the game runs from the Godot editor:
+**[Download Monsterland for Windows](https://github.com/Celestius29/monsterland/releases/latest)** (154 MB, 64-bit)
 
-1. Get [Godot 4.8](https://godotengine.org/download/windows/), the standard version.
-2. Download or clone this repository.
-3. In Godot, choose **Import**, pick `project.godot`, and press **F5**.
-
-The first start takes longer, because Godot has to import the pictures and models.
+1. Under **Assets**, choose the file ending in `windows.zip`.
+2. Extract it, then open `Monsterland.exe`. There is nothing to install.
+3. If Windows says "Windows protected your PC", choose **More info**, then **Run anyway**. It appears
+   because the game is not signed with a paid certificate.
 
 The game was made and tested on Windows 11 with an RTX 5070 laptop graphics card, where it usually
 runs at 115 to 145 frames a second. On a slower computer, choose **Settings > Graphics > Fast**.
@@ -99,6 +98,22 @@ The game saves every two minutes and when you leave. Worlds are kept in
 | `tools` | Python generators for models, textures and sounds |
 
 `scenes/world/Greybox.tscn` is the original movement test area.
+
+</details>
+
+<details>
+<summary>Running from source and building the download</summary>
+
+1. Get [Godot 4.8](https://godotengine.org/download/windows/), the standard version.
+2. Clone this repository. In Godot, choose **Import** and pick `project.godot`. The first import takes a while.
+3. Press **F5** to play.
+
+To build the Windows zip, install the export templates (**Editor > Manage Export Templates**), then run
+this from Git Bash with Python installed. The zip lands in `build/`.
+
+```
+sh tools/build_windows.sh <Godot console executable>
+```
 
 </details>
 
