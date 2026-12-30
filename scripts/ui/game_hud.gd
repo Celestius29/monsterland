@@ -223,6 +223,12 @@ func _on_selection_changed(index: int) -> void:
 		_name_time_left = 2.5
 
 
+## Call after the player's keys have changed.
+func refresh_keys() -> void:
+	_update_objective()
+	_update_companion()
+
+
 func _update_vitals() -> void:
 	var vitals := context.player.combatant.vitals
 	var progress := context.player.progress
@@ -241,7 +247,7 @@ func _update_objective() -> void:
 	_objective_title.text = objective.title
 	if objective.amount > 1:
 		_objective_title.text += "   %d / %d" % [context.objectives.get_count(objective.event), objective.amount]
-	_objective_hint.text = objective.hint
+	_objective_hint.text = KeyBindings.fill_in(objective.hint)
 
 
 func _update_companion() -> void:
@@ -256,7 +262,7 @@ func _update_companion() -> void:
 	if state.is_egg():
 		_companion_name.text = "%s egg" % state.get_display_name()
 	elif not is_out:
-		_companion_name.text += "   F call"
+		_companion_name.text += "   %s call" % KeyBindings.get_text(&"summon")
 	_companion_health.set_share(state.health_share)
 
 

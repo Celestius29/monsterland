@@ -27,6 +27,8 @@ const OTHER_ACTIONS: Array[StringName] = [
 @export var capture_mouse_on_start: bool = true
 ## Whether clicking takes the mouse back. Off while menus manage it.
 @export var recapture_on_click: bool = true
+## Whether one press of the sprint key sprints until the player stops moving.
+@export var is_sprint_toggled: bool = false
 
 ## Desired movement: x is right, y is backward. Never longer than 1, so moving
 ## diagonally is not faster than moving straight.
@@ -39,6 +41,8 @@ var move_vector: Vector2:
 
 var is_sprint_held: bool:
 	get:
+		if is_sprint_toggled:
+			return _is_sprint_on and is_mouse_captured
 		return is_mouse_captured and Input.is_action_pressed(&"sprint")
 
 var is_jump_held: bool:
@@ -52,10 +56,17 @@ var is_primary_held: bool:
 ## While false the player has the cursor, and gameplay input is ignored.
 var is_mouse_captured: bool = false
 
+var _is_sprint_on: bool = false
+
 
 func _ready() -> void:
 	if capture_mouse_on_start:
 		set_mouse_captured(true)
+
+
+func _process(_delta: float) -> void:
+	if _is_sprint_on and move_vector.is_zero_approx():
+		_is_sprint_on = false
 
 
 func _notification(what: int) -> void:
@@ -104,6 +115,8 @@ func _emit_gameplay_intent(event: InputEvent) -> void:
 		look_requested.emit(motion.screen_relative)
 	elif event.is_action_pressed(&"jump"):
 		jump_requested.emit()
+	elif event.is_action_pressed(&"sprint"):
+		_is_sprint_on = not _is_sprint_on
 	elif event.is_action_pressed(&"toggle_camera"):
 		camera_toggle_requested.emit()
 	elif event.is_action_pressed(&"interact"):

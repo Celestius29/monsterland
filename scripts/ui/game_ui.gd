@@ -55,6 +55,7 @@ func connect_game() -> void:
 	game.controller.input.mouse_capture_changed.connect(_on_mouse_capture_changed)
 	game.controller.input.action_requested.connect(_on_action)
 	context.player.downed.connect(_on_downed)
+	settings.changed.connect(hud.refresh_keys)
 	context.player.actions.nest_opened.connect(func() -> void: open(companion_screen))
 	context.player.actions.workbench_opened.connect(func() -> void: open(inventory_screen))
 
@@ -145,17 +146,17 @@ func _show_pause_home() -> void:
 	var resume := UiTheme.make_button("Resume", close)
 	column.add_child(resume)
 	resume.grab_focus.call_deferred()
-	column.add_child(UiTheme.make_button("Settings", func() -> void:
-		var panel := SettingsPanel.new()
-		_open_pause_column().add_child(panel)
-		panel.setup(settings)
-		panel.closed.connect(_show_pause_home)))
-	column.add_child(UiTheme.make_button("Controls", func() -> void:
-		var panel := ControlsPanel.new()
-		_open_pause_column().add_child(panel)
-		panel.closed.connect(_show_pause_home)))
+	column.add_child(UiTheme.make_button("Settings", _show_settings.bind(SettingsPanel.Page.SOUND)))
+	column.add_child(UiTheme.make_button("Controls", _show_settings.bind(SettingsPanel.Page.CONTROLS)))
 	column.add_child(UiTheme.make_button("Save and leave", func() -> void: menu_requested.emit()))
 	column.add_child(UiTheme.make_button("Save and quit", func() -> void: quit_requested.emit()))
+
+
+func _show_settings(page: SettingsPanel.Page) -> void:
+	var panel := SettingsPanel.new()
+	_open_pause_column().add_child(panel)
+	panel.setup(settings, page)
+	panel.closed.connect(_show_pause_home)
 
 
 func _open_pause_column() -> VBoxContainer:

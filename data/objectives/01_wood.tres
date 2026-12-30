@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"wood"
 title = "Gather wood"
-hint = "Hold the left mouse button on a tree. An axe is faster, but bare hands work."
+hint = "Hold {primary_action} on a tree. An axe is faster, but bare hands work."
 event = &"collect:wood"
 amount = 8
 experience = 25

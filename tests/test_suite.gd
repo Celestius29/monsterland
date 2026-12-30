@@ -87,10 +87,14 @@ func _release(key: Key) -> void:
 	_send_key(key, false)
 
 
+## Delivers each event at once. Otherwise it waits for the next drawn frame, which
+## on a busy computer can come after several physics ticks.
 func _tap(key: Key) -> void:
 	_send_key(key, true)
+	Input.flush_buffered_events()
 	await _ticks(1)
 	_send_key(key, false)
+	Input.flush_buffered_events()
 	await _ticks(1)
 
 

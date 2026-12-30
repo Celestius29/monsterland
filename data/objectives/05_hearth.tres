@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"hearth"
 title = "Light a hearth and rest"
-hint = "Craft a hearth, build it, then press E beside it."
+hint = "Craft a hearth, build it, then press {interact} beside it."
 event = &"rest"
 amount = 1
 experience = 40

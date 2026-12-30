@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"thatch_roof"
 display_name = "Thatched Roof"
-description = "Sheds rain. Press R to turn it."
+description = "Sheds rain. Press {rotate_piece} to turn it."
 category = 5
 model = "res://assets/models/items/thatch_roof.glb"
 max_stack = 99

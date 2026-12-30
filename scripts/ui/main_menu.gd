@@ -41,16 +41,16 @@ func show_home() -> void:
 	var fresh := _add_button(column, "New world", show_new_world)
 	if saves.is_empty():
 		_focus(fresh)
-	_add_button(column, "Settings", func() -> void:
-		var panel := SettingsPanel.new()
-		_open_column().add_child(panel)
-		panel.setup(settings)
-		panel.closed.connect(show_home))
-	_add_button(column, "Controls", func() -> void:
-		var panel := ControlsPanel.new()
-		_open_column().add_child(panel)
-		panel.closed.connect(show_home))
+	_add_button(column, "Settings", show_settings.bind(SettingsPanel.Page.SOUND))
+	_add_button(column, "Controls", show_settings.bind(SettingsPanel.Page.CONTROLS))
 	_add_button(column, "Quit", func() -> void: quit_requested.emit())
+
+
+func show_settings(page: SettingsPanel.Page) -> void:
+	var panel := SettingsPanel.new()
+	_open_column().add_child(panel)
+	panel.setup(settings, page)
+	panel.closed.connect(show_home)
 
 
 func show_new_world() -> void:

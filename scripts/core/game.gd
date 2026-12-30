@@ -153,6 +153,7 @@ func _apply_settings() -> void:
 	var camera := controller.camera_controller
 	camera.mouse_sensitivity = settings.mouse_sensitivity
 	camera.invert_y = settings.invert_y
+	controller.input.is_sprint_toggled = settings.is_sprint_toggled
 	camera.camera.fov = settings.field_of_view
 	cycle.set_quality(settings.quality)
 

@@ -59,6 +59,9 @@ runs at 115 to 145 frames a second. On a slower computer, choose **Settings > Gr
 
 ## Controls
 
+These are the starting keys. Change any of them, except Esc, under **Settings > Controls**, along with mouse
+sensitivity. **Settings > Sound** has separate volumes for music, nature and effects.
+
 | Key | Action |
 | --- | --- |
 | W A S D, Shift, Space | Move, sprint, jump or swim up |
@@ -79,7 +82,7 @@ The game saves every two minutes and when you leave. Worlds are kept in
 
 - Co-op for two to four players, with one player hosting.
 - Balancing. Difficulty and levelling are first guesses and need more play.
-- Not there yet: gamepad support, changing keys in the game, and buildings that need support.
+- Not there yet: gamepad support, and buildings that need support.
 
 ## How it is built
 

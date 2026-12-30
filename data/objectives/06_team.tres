@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"team"
 title = "Win three fights"
-hint = "Press F to call your companion, Q to send it at a target and C for its strongest skill."
+hint = "Press {summon} to call your companion, {command_attack} to send it at a target and {companion_ability} for its strongest skill."
 event = &"win"
 amount = 3
 experience = 60

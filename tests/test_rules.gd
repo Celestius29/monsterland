@@ -244,9 +244,90 @@ func test_settings_are_kept() -> void:
 	settings.volume = 0.35
 	settings.quality = Settings.Quality.HIGH
 	settings.invert_y = true
+	settings.music_volume = 0.2
+	settings.is_sprint_toggled = true
+	KeyBindings.change(settings.keys, &"interact", _key(KEY_K))
 	settings.save()
 	var loaded := Settings.new(path)
 	_check(is_equal_approx(loaded.volume, 0.35) and loaded.quality == Settings.Quality.HIGH and loaded.invert_y, "settings are restored")
+	_check(is_equal_approx(loaded.music_volume, 0.2) and loaded.is_sprint_toggled, "new settings are restored")
+	_check_equal(KeyBindings.get_code(&"interact", loaded.keys), "key:%d" % KEY_K, "changed keys are restored")
+	_check_equal(KeyBindings.get_code(&"summon", loaded.keys), "key:%d" % KEY_F, "other keys stay")
+	loaded.restore_controls()
+	_check(loaded.keys.is_empty() and not loaded.invert_y and is_equal_approx(loaded.volume, 0.35), "controls are reset alone")
+
+
+func test_every_changeable_action_exists() -> void:
+	for group: Dictionary in KeyBindings.GROUPS.values():
+		for action: StringName in group:
+			_check(InputMap.has_action(action) and InputMap.action_get_events(action).size() == 1, "%s has one key" % action)
+			_check(KeyBindings.get_code_text(KeyBindings.get_code(action, {})).length() > 0, "%s has a key name" % action)
+
+
+func test_changing_keys() -> void:
+	var keys: Dictionary[StringName, String] = {}
+	_check_equal(KeyBindings.change(keys, &"interact", _key(KEY_K)), "", "a free key is taken silently")
+	var message := KeyBindings.change(keys, &"interact", _key(KEY_W))
+	_check("Forward" in message and "K" in message, "a swap is announced (%s)" % message)
+	_check_equal(KeyBindings.get_code(&"move_forward", keys), "key:%d" % KEY_K, "the other action takes the old key")
+	KeyBindings.change(keys, &"interact", _key(KEY_K))
+	KeyBindings.change(keys, &"interact", _key(KEY_E))
+	_check_equal(keys, {} as Dictionary[StringName, String], "defaults are not stored")
+
+	for refused: Array in [[&"interact", _key(KEY_ESCAPE)], [&"move_left", _button(MOUSE_BUTTON_WHEEL_UP)],
+			[&"inventory", _button(MOUSE_BUTTON_LEFT)], [&"zoom_in", _key(KEY_W)], [&"primary_action", _key(KEY_TAB)]]:
+		_check(not KeyBindings.change(keys, refused[0], refused[1]).is_empty() and keys.is_empty(),
+				"%s refuses %s" % [refused[0], refused[1].as_text()])
+	KeyBindings.change(keys, &"summon", _button(MOUSE_BUTTON_XBUTTON1))
+	_check_equal(KeyBindings.get_code_text(keys[&"summon"]), "Mouse 4", "side buttons can be used")
+
+
+func test_damaged_keys_are_dropped() -> void:
+	var cleaned := KeyBindings.clean({&"jump": "key:%d" % KEY_J, &"sprint": "rubbish", &"interact": 5,
+			&"inventory": "mouse:1", &"unknown": "key:65", &"summon": "key:%d" % KEY_ESCAPE, &"dismantle": "mouse:77"})
+	_check_equal(cleaned, {&"jump": "key:%d" % KEY_J} as Dictionary[StringName, String], "only valid keys are kept")
+
+
+func test_hints_follow_the_keys() -> void:
+	_check_equal(KeyBindings.fill_in("Press {interact}. {primary_action} or {primary_action}"),
+			"Press E. Left click or left click", "keys are filled in")
+	KeyBindings.apply({&"interact": "key:%d" % KEY_K})
+	_check_equal(KeyBindings.fill_in("{interact} rest"), "K rest", "hints use the changed key")
+	KeyBindings.apply({})
+	_check_equal(KeyBindings.fill_in("{interact} rest"), "E rest", "and the default again")
+	for objective: String in ResourceLoader.list_directory("res://data/objectives"):
+		var hint: String = load("res://data/objectives/" + objective).hint
+		_check(not "{" in KeyBindings.fill_in(hint) and not "_" in KeyBindings.fill_in(hint), "%s names real actions" % objective)
+
+
+func test_sounds_use_their_volume() -> void:
+	for bus: StringName in SoundPreview.SOUNDS:
+		_check(AudioServer.get_bus_index(bus) >= 0, "%s bus exists" % bus)
+	_check_equal([SoundPlayer.get_loop_bus(&"music_boss"), SoundPlayer.get_loop_bus(&"ambience_night"), SoundPlayer.get_loop_bus(&"fire")],
+			[&"Music", &"Nature", &"Effects"], "loops are sorted")
+	var settings := Settings.new(FOLDER + "/none.cfg")
+	settings.music_volume = 0.0
+	settings.effects_volume = 0.5
+	settings.apply(get_viewport())
+	_check(AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")), "zero is silent")
+	_check_near(AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"Effects")), -6.02, 0.05, "half is 6 dB quieter")
+	settings.restore_sound()
+	settings.apply(get_viewport())
+	_check(not AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Music")), "music returns")
+
+
+func _key(key: Key) -> InputEventKey:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.pressed = true
+	return event
+
+
+func _button(button: MouseButton) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	return event
 
 
 func test_generator_is_deterministic() -> void:

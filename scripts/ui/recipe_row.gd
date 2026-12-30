@@ -14,7 +14,6 @@ var _button: Button
 func _init(new_item: ItemDefinition) -> void:
 	item = new_item
 	add_theme_stylebox_override("panel", UiTheme.make_box(Color(0.14, 0.14, 0.128, 0.9), 6, 10))
-	tooltip_text = item.description
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	add_child(row)
@@ -40,6 +39,7 @@ func _init(new_item: ItemDefinition) -> void:
 
 
 func refresh(inventory: Inventory, stations: Array[StringName]) -> void:
+	tooltip_text = KeyBindings.fill_in(item.description)
 	for child: Node in _needs.get_children():
 		if child is Label:
 			var ingredient: StringName = child.get_meta(&"ingredient")

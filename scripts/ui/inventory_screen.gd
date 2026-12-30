@@ -50,7 +50,7 @@ func _build_bag() -> Control:
 		_slots.append(slot)
 		(bar if i < Inventory.HOTBAR_SIZE else grid).add_child(slot)
 	column.add_child(grid)
-	column.add_child(UiTheme.make_label("Bar, keys 1 to 8", 18, UiTheme.MUTED))
+	column.add_child(UiTheme.make_label("Your bar", 18, UiTheme.MUTED))
 	column.add_child(bar)
 	var tip := UiTheme.make_label("Drag items, or click one and then its new place.", 18, UiTheme.MUTED)
 	column.add_child(tip)

@@ -259,35 +259,35 @@ func _update_prompt(item: ItemDefinition) -> void:
 	var hint := ""
 	if _plan:
 		title = Definitions.pieces[item.piece].display_name
-		hint = _plan.obstacle if not _plan.obstacle.is_empty() else "Click to build   R turn"
+		hint = _plan.obstacle if not _plan.obstacle.is_empty() else "{primary_action} to build   {rotate_piece} turn"
 		if target.get_structure():
-			hint += "   X take down"
+			hint += "   {dismantle} take down"
 	elif target.is_in_reach and target.get_prop():
 		var prop := target.get_prop().definition
 		title = prop.display_name
 		hint = Harvesting.get_obstacle(prop, item)
 		if hint.is_empty():
-			hint = "Hold click to gather" if _can_work_with(item) else "Switch to a tool or bare hands"
+			hint = "Hold {primary_action} to gather" if _can_work_with(item) else "Switch to a tool or bare hands"
 	elif target.get_creature():
 		var creature := target.get_creature()
 		title = "%s, level %d" % [creature.state.get_display_name(), creature.state.level]
 		if creature.brain is WildBrain and item:
 			if item.trust > 0.0:
-				hint = "Right-click to feed   Trust %d%%" % roundi(creature.state.trust)
+				hint = "{secondary_action} to feed   Trust %d%%" % roundi(creature.state.trust)
 			elif item.category == ItemDefinition.Category.CHARM:
-				hint = "Right-click to throw   Chance %d%%" % roundi(100.0 * BondRules.get_charm_chance(
+				hint = "{secondary_action} to throw   Chance %d%%" % roundi(100.0 * BondRules.get_charm_chance(
 						creature.state, creature.combatant.vitals.get_health_share()))
 	elif target.is_in_reach and target.get_structure():
 		var piece := target.get_structure().definition
 		title = piece.display_name
 		var uses: Dictionary[StringName, String] = {
-			&"hearth": "E rest   ", &"workbench": "E craft   ", &"nest": "E raise young   "}
-		hint = uses.get(piece.station, "") + "X take down"
+			&"hearth": "{interact} rest   ", &"workbench": "{interact} craft   ", &"nest": "{interact} raise young   "}
+		hint = uses.get(piece.station, "") + "{dismantle} take down"
 	elif target.is_in_reach and target.collider and target.collider.has_meta(&"station"):
 		title = "Altar of the Hollow"
 		hint = context.encounter.get_prompt()
-		hint = "E " + hint.to_lower() if not hint.is_empty() else ""
+		hint = "{interact} " + hint.to_lower() if not hint.is_empty() else ""
 	elif item and item.id in [&"earth", &"stone"] and target.is_in_reach:
 		title = item.display_name
-		hint = "Right-click to raise ground"
-	target_changed.emit(title, hint)
+		hint = "{secondary_action} to raise ground"
+	target_changed.emit(title, KeyBindings.fill_in(hint))

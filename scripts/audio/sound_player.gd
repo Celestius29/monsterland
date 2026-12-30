@@ -17,6 +17,7 @@ func play_at(sound: StringName, position: Vector3, pitch: float = 1.0, volume: f
 	player.unit_size = 6.0
 	player.max_distance = 55.0
 	player.attenuation_filter_cutoff_hz = 9000.0
+	player.bus = &"Effects"
 	player.stream = _get_stream(sound)
 	player.pitch_scale = pitch * randf_range(0.95, 1.05)
 	player.volume_db = volume
@@ -28,6 +29,7 @@ func play_at(sound: StringName, position: Vector3, pitch: float = 1.0, volume: f
 
 func play(sound: StringName, volume: float = 0.0) -> void:
 	var player := AudioStreamPlayer.new()
+	player.bus = &"Effects"
 	player.stream = _get_stream(sound)
 	player.volume_db = volume
 	add_child(player)
@@ -44,6 +46,7 @@ func set_loop(sound: StringName, volume: float, fade_seconds: float = 3.0) -> vo
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_end = roundi(stream.get_length() * stream.mix_rate)
 		var player := AudioStreamPlayer.new()
+		player.bus = get_loop_bus(sound)
 		player.stream = stream
 		player.volume_db = -60.0
 		add_child(player)
@@ -53,6 +56,12 @@ func set_loop(sound: StringName, volume: float, fade_seconds: float = 3.0) -> vo
 	if not is_equal_approx(loop.get_meta(&"goal", -60.0), volume):
 		loop.set_meta(&"goal", volume)
 		create_tween().tween_property(loop, "volume_db", volume, fade_seconds)
+
+
+static func get_loop_bus(sound: StringName) -> StringName:
+	if sound.begins_with("music_"):
+		return &"Music"
+	return &"Nature" if sound.begins_with("ambience_") else &"Effects"
 
 
 func _track(player: Node, finished: Signal) -> void:

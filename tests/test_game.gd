@@ -396,6 +396,67 @@ func test_screens_open_and_close() -> void:
 	_check_equal(_player.selected, 2, "number keys choose from the bar")
 
 
+func test_changing_a_key_in_the_menu() -> void:
+	var ui := _main.ui
+	ui.open(ui.pause_menu)
+	ui._show_settings(SettingsPanel.Page.CONTROLS)
+	await _frames_for(0.1)
+	var list: KeyList = ui.pause_menu.find_children("*", "KeyList", true, false)[0]
+	list._buttons[&"inventory"].pressed.emit()
+	await _tap(KEY_ESCAPE)
+	_check(ui.current == ui.pause_menu and list._waiting.is_empty(), "Esc cancels the change, not the menu")
+	list._buttons[&"inventory"].pressed.emit()
+	await _tap(KEY_I)
+	_check_equal(list._buttons[&"inventory"].text, "I", "the new key is shown")
+	list._buttons[&"move_forward"].pressed.emit()
+	await _tap(KEY_B)
+	_check_equal(list._buttons[&"companions"].text, "W", "the action that had the key gets the old one")
+	_check("I" in ui.hud._objective_hint.text or not "bag" in ui.hud._objective_hint.text, "hints are refreshed")
+	ui.close()
+	await _tap(KEY_TAB)
+	_check(ui.current == null, "Tab no longer opens the bag")
+	await _tap(KEY_I)
+	_check(ui.current == ui.inventory_screen, "I does")
+	ui.close()
+	var before := _body.global_position
+	_hold(KEY_B)
+	await _ticks(60)
+	_release(KEY_B)
+	_check(_body.global_position.distance_to(before) > 2.0, "B walks")
+	_main.settings.restore_controls()
+	_main.settings.apply(get_viewport())
+	await _tap(KEY_TAB)
+	_check(ui.current == ui.inventory_screen, "restoring defaults brings Tab back")
+	ui.close()
+
+
+func test_every_settings_page_opens() -> void:
+	var ui := _main.ui
+	ui.open(ui.pause_menu)
+	for page: SettingsPanel.Page in SettingsPanel.Page.values():
+		ui._show_settings(page)
+		await _frames_for(0.05)
+		var panel: SettingsPanel = ui.pause_menu.find_children("*", "SettingsPanel", true, false)[-1]
+		_check(panel._page.get_child_count() >= 4, "%s has controls" % SettingsPanel.PAGE_NAMES[page])
+		_check(ui.pause_menu.size.y < 1000.0, "%s fits the window (%d)" % [SettingsPanel.PAGE_NAMES[page], ui.pause_menu.size.y])
+	ui.close()
+
+
+func test_sprint_can_be_a_single_press() -> void:
+	_main.settings.is_sprint_toggled = true
+	_main.settings.apply(get_viewport())
+	_hold(KEY_W)
+	await _ticks(10)
+	await _tap(KEY_SHIFT)
+	await _ticks(10)
+	_check(_body.input.is_sprint_held, "one press keeps sprinting")
+	_release(KEY_W)
+	await _ticks(10)
+	_check(not _body.input.is_sprint_held, "stopping ends it")
+	_main.settings.restore_controls()
+	_main.settings.apply(get_viewport())
+
+
 func test_every_companion_page_opens() -> void:
 	for species: StringName in [&"cindlet", &"rimehorn"]:
 		_add_companion(species, 12)

@@ -39,7 +39,7 @@ func show_stack(item: StringName, amount: int) -> void:
 	tooltip_text = ""
 	if not is_empty:
 		var definition := Definitions.items[item]
-		tooltip_text = "%s\n%s" % [definition.display_name, definition.description]
+		tooltip_text = "%s\n%s" % [definition.display_name, KeyBindings.fill_in(definition.description)]
 
 
 func _draw() -> void:

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"evolve"
 title = "Help a companion evolve"
-hint = "Most are ready at level 11 to 13. Press B and choose Evolve."
+hint = "Most are ready at level 11 to 13. Press {companions} and choose Evolve."
 event = &"evolve"
 amount = 1
 experience = 120
