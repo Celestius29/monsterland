@@ -9,13 +9,13 @@ const POINTS: int = TILE / STEP + 1
 const REACH: int = 8
 ## Sunk slightly so coarse slopes do not poke through detailed ones at the border.
 const SINK: float = 1.0
-const TREE_CARD_SIZE: float = 18.0
 const TREE_REACH: int = 4
 
 class Tile:
 	var coord: Vector2i
 	var arrays: Array
 	var has_water: bool
+	var grass_colors: PackedColorArray
 	var trees: Dictionary[StringName, PackedFloat32Array] = {}
 
 var world: TerrainWorld
@@ -98,6 +98,7 @@ static func _build(generator: TerrainGenerator, coord: Vector2i, with_trees: boo
 			var i := z * POINTS + x
 			result.indices.append_array([i, i + 1, i + POINTS, i + 1, i + POINTS + 1, i + POINTS])
 	tile.arrays = result.to_arrays()
+	tile.grass_colors = generator.get_grass_colors(Rect2(origin, Vector2(TILE, TILE)))
 
 	if with_trees:
 		for tree: PlacedProp in generator.get_trees(Rect2(origin, Vector2(TILE, TILE))):
@@ -120,7 +121,7 @@ func _on_built(tile: Tile) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tile.arrays, [], {},
 			Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	mesh.surface_set_material(0, world.materials.distant_ground)
-	_add_instance(node, mesh)
+	ChunkView.apply_tint(_add_instance(node, mesh), tile.grass_colors)
 	if tile.has_water:
 		var plane := PlaneMesh.new()
 		plane.size = Vector2(TILE, TILE)
@@ -141,11 +142,19 @@ func _on_built(tile: Tile) -> void:
 	_tiles[tile.coord] = node
 
 
-func _add_instance(parent: Node3D, mesh: Mesh) -> void:
+func _add_instance(parent: Node3D, mesh: Mesh) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
+	return instance
+
+
+## Side of the square picture that a whole tree fits in.
+static func card_size(tree: PropLibrary.PropVariant) -> float:
+	var bounds := tree.local * tree.mesh.get_aabb()
+	var reach := maxf(maxf(-bounds.position.x, bounds.end.x), maxf(-bounds.position.z, bounds.end.z))
+	return maxf(bounds.end.y, reach * 2.0) * 1.03
 
 
 func _get_tree_mesh(id: StringName) -> Mesh:
@@ -155,10 +164,11 @@ func _get_tree_mesh(id: StringName) -> Mesh:
 	material.set_shader_parameter(&"card", load("res://assets/textures/foliage/distant_%s.png" % id))
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var half := TREE_CARD_SIZE * 0.5
+	var size := card_size(world.library.get_variant(id, 0))
+	var half := size * 0.5
 	for i in 2:
 		var turn := Basis(Vector3.UP, i * PI / 2.0)
-		var corners := [Vector3(-half, 0, 0), Vector3(half, 0, 0), Vector3(half, TREE_CARD_SIZE, 0), Vector3(-half, TREE_CARD_SIZE, 0)]
+		var corners := [Vector3(-half, 0, 0), Vector3(half, 0, 0), Vector3(half, size, 0), Vector3(-half, size, 0)]
 		var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
 		for corner: int in [0, 2, 1, 0, 3, 2]:
 			tool.set_uv(uvs[corner])

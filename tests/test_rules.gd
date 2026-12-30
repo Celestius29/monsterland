@@ -346,6 +346,44 @@ func test_generator_is_deterministic() -> void:
 	_check_equal(first.shrine_position, second.shrine_position, "the shrine stays in place")
 
 
+## What players dug is stored as differences from the generated ground, so the
+## ground of existing worlds must never change. Fingerprints are from version 0.6.0.
+func test_old_worlds_keep_their_ground() -> void:
+	var expected := {7: "49925dc0470e2771e8c7ea01b047db48", 1234: "a0fe06630f0ddea253ad6187f7f90659",
+			99: "e999712e556d26f18f980da7a3f151de"}
+	for world_seed: int in expected:
+		var generator := TerrainGenerator.new(world_seed, 1)
+		var heights := PackedStringArray()
+		for i in 400:
+			heights.append("%.2f" % generator.height_at(((i * 7919) % 6001) - 3000.0, ((i * 104729) % 6007) - 3000.0))
+		_check_equal(",".join(heights).md5_text(), expected[world_seed], "version 1 ground of seed %d" % world_seed)
+	var old_chunk := TerrainGenerator.new(7, 1).generate(Vector2i(28, 21))
+	for prop: PlacedProp in old_chunk.props:
+		_check(not prop.definition.id in [&"crag", &"great_boulder", &"cliff_shelf"], "no new rocks in old worlds")
+
+
+func test_terrain_version_is_remembered() -> void:
+	var root := "user://test_versions"
+	var save := WorldSave.create("Version", 5, root)
+	_check_equal(WorldSave.open(save.folder).get_terrain_version(), TerrainGenerator.LATEST_VERSION, "new worlds use the latest terrain")
+	save.data.erase("terrain_version")
+	save.write({})
+	_check_equal(WorldSave.open(save.folder).get_terrain_version(), 1, "older worlds keep the first terrain")
+	OS.move_to_trash(ProjectSettings.globalize_path(root))
+
+
+func test_climates_grow_known_plants() -> void:
+	for biome: BiomeDefinition in Definitions.biomes:
+		_check(not biome.trees.is_empty(), "%s has trees" % biome.id)
+		var ids: Array[StringName] = biome.trees.keys()
+		ids.append_array(biome.undergrowth.keys())
+		ids.append_array(biome.added_undergrowth.keys())
+		for id: StringName in ids:
+			_check(Definitions.props.has(id), "%s grows known %s" % [biome.id, id])
+		for id: StringName in biome.trees:
+			_check(ResourceLoader.exists("res://assets/textures/foliage/distant_%s.png" % id), "%s can be seen from afar" % id)
+
+
 func test_chunk_borders_match() -> void:
 	var generator := TerrainGenerator.new(99)
 	for i in 40:

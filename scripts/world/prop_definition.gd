@@ -15,11 +15,16 @@ extends Resource
 ## Multiplies the model's own colours. Used for ore veins.
 @export var tint: Color = Color.WHITE
 @export var glow: Color = Color.BLACK
+## Share of the upper sides covered in snow. Only for models with shared leaves.
+@export_range(0.0, 1.0, 0.05) var snow_cover: float = 0.0
 
 @export_group("Harvesting")
 ## Zero means decoration: it cannot be touched or collided with.
 @export var collision_radius: float = 0.0
 @export var collision_height: float = 0.0
+## Used instead of an upright capsule for things that lie down. Size in metres
+## before scaling, standing on the ground.
+@export var collision_box: Vector3 = Vector3.ZERO
 ## Seconds of work by hand. Zero means it cannot be harvested.
 @export var hardness: float = 0.0
 @export var preferred_tool: StringName

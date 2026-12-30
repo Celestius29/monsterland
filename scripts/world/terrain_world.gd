@@ -34,11 +34,11 @@ var _is_settled: bool = false
 var _jobs: JobQueue
 
 
-func setup(world_seed: int, world_folder: String) -> void:
+func setup(world_seed: int, world_folder: String, version: int = TerrainGenerator.LATEST_VERSION) -> void:
 	Definitions.load_all()
 	materials = WorldMaterials.new()
 	library = PropLibrary.new(materials)
-	generator = TerrainGenerator.new(world_seed)
+	generator = TerrainGenerator.new(world_seed, version)
 	storage = WorldStorage.new(world_folder)
 	_jobs = JobQueue.new(clampi(OS.get_processor_count() - 3, 2, 12))
 	_rebuild_offsets()

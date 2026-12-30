@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"elder_oak"
+display_name = "Elder Oak"
+models = Array[String](["res://assets/models/trees/ancient_1.glb"])
+scale_range = Vector2(0.85, 1.1)
+sink = 0.0
+tilt_with_ground = false
+visible_distance = 0.0
+casts_shadow = true
+snow_cover = 0.0
+collision_radius = 1.35
+collision_height = 9.0
+hardness = 9.0
+preferred_tool = &"axe"
+required_tier = 0
+drops = Dictionary[StringName, int]({
+&"wood": 16,
+&"fibre": 4,
+&"resin": 2
+})

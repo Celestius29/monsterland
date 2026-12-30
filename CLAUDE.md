@@ -2,8 +2,8 @@
 
 ## 1. Project Identity
 
-MONSTERLAND is an original 3D sandbox creature-collection
-adventure RPG for Windows PC.
+MONSTERLAND is an original, single-player, realistic 3D fantasy
+open world: a creature-collection adventure RPG for Windows PC.
 
 The game combines:
 - Exploration of diggable terrain, and construction from snapping pieces.
@@ -12,7 +12,8 @@ The game combines:
 - Real-time action combat.
 - Creature evolution and genetics.
 - Crafting and settlement development.
-- Cooperative multiplayer in a later milestone.
+- NPCs, settlements, quests, dungeons and the story of the Worldroot.
+- Cooperative multiplayer after the single-player expansion.
 
 The game must have its own identity, creature designs,
 world lore, mechanics and visual assets.
@@ -58,7 +59,7 @@ Combat:
 - Enemy AI and boss encounters.
 
 Creatures:
-- Original, realistic organic models with fur.
+- Original, realistic organic models with fur, feathers, scales or stone.
 - Data-driven species definitions.
 - Individual creature identities.
 - Personality and behaviour.
@@ -162,8 +163,7 @@ Never claim a feature works without testing it.
 
 Never overwrite functioning systems without justification.
 
-Do not implement multiple major milestones
-in a single task.
+Finish, test and commit one milestone before starting the next.
 
 ## 8. Git
 
@@ -178,17 +178,36 @@ Never delete user-created assets.
 
 ## 9. Current Development Stage
 
-Stage: Single-player game playable from start to finish
+Stage: Single-player expansion, ten milestones.
 
-Done: player and camera, realistic streamed world, digging, inventory,
-crafting, building, creatures, combat, companions, evolution, breeding,
-the Hollow Warden, objectives, menus, audio and saving.
+FEATURE_CHECKLIST.md lists every requested feature and its state.
+DEVELOPMENT_LOG.md records what was done, decided, tested and left open.
+Read both before starting, and update both with every milestone.
 
-Art direction: realistic, not voxel. CC0 photo-scanned nature, listed in
-CREDITS.md, and original models made by the scripts in tools/.
+Milestones follow one another without waiting for approval. The game must
+be playable, and all tests must pass, after each one.
 
-Next milestone:
-Cooperative multiplayer with an authoritative host.
+### Art direction
+
+High-fidelity, realistic 3D fantasy. Never voxels, cubes or flat low-poly
+shapes. The Witcher 3, Palworld and Valheim are references for quality and
+mood only; never copy their designs or assets.
+
+- Physically based materials. Fur, feathers, skin, stone, wood and metal
+  must each look like themselves.
+- CC0 photo-scanned nature, listed in CREDITS.md, and original models made
+  by the scripts in tools/.
+- Natural light and restrained bloom and colour.
+- Measure an expensive effect before keeping it. Results are in the log.
+
+### Rules that protect players' worlds
+
+- Never change what an old terrain version returns. Raise
+  TerrainGenerator.LATEST_VERSION instead.
+- New saved values are read with a default, so older saves still open.
+- Keep collision and interaction apart from how things look.
+
+Later: cooperative multiplayer with an authoritative host.
 
 ## 10. Communication
 

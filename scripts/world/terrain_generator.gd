@@ -2,12 +2,17 @@ class_name TerrainGenerator
 extends RefCounted
 ## Builds the world from a seed. The same seed and place always give the same
 ## result. Holds no mutable state after _init, so worker threads can share it.
+##
+## Worlds remember which version shaped them, because what players dug is stored as
+## differences from the generated ground. Never change what an old version returns.
 
+const LATEST_VERSION: int = 2
 const SEA: int = ChunkData.SEA_LEVEL
 const SNOW_LINE: float = 88.0
 const TREE_CELL: int = 5
 const PADDED: int = ChunkData.SIZE + 3
 const SHRINE_RADIUS: float = 13.0
+const TERRACE_HEIGHT: float = 9.0
 
 ## Surface height, biome and slope at one point.
 class Column:
@@ -15,6 +20,7 @@ class Column:
 	var biome: BiomeDefinition
 
 var world_seed: int
+var version: int
 ## Centre of the Warden's arena, on the ground.
 var shrine_position: Vector3
 
@@ -29,13 +35,22 @@ var _humidity := FastNoiseLite.new()
 var _tunnel_a := FastNoiseLite.new()
 var _tunnel_b := FastNoiseLite.new()
 var _patches := FastNoiseLite.new()
+var _warp := FastNoiseLite.new()
+var _lakes := FastNoiseLite.new()
+var _dunes := FastNoiseLite.new()
+var _cliff_regions := FastNoiseLite.new()
+var _crags := FastNoiseLite.new()
 
 var _climates: PackedVector2Array
 var _hill_heights: PackedFloat32Array
+var _dune_heights: PackedFloat32Array
+var _cliffs: PackedFloat32Array
+var _peaks: PackedFloat32Array
 
 
-func _init(new_seed: int) -> void:
+func _init(new_seed: int, new_version: int = LATEST_VERSION) -> void:
 	world_seed = new_seed
+	version = new_version
 	_configure(_continent, 1, 0.0016, 3)
 	_configure(_hills, 2, 0.008, 3)
 	_configure(_detail, 9, 0.045, 3)
@@ -48,9 +63,17 @@ func _init(new_seed: int) -> void:
 	_configure(_tunnel_a, 7, 0.018, 2)
 	_configure(_tunnel_b, 8, 0.018, 2)
 	_configure(_patches, 10, 0.06, 2)
+	_configure(_warp, 12, 0.006, 2)
+	_configure(_lakes, 13, 0.0034, 2)
+	_configure(_dunes, 14, 0.011, 2)
+	_configure(_cliff_regions, 15, 0.0045, 2)
+	_configure(_crags, 16, 0.16, 3)
 	for biome: BiomeDefinition in Definitions.biomes:
 		_climates.append(Vector2(biome.temperature, biome.humidity))
 		_hill_heights.append(biome.hill_height)
+		_dune_heights.append(biome.dune_height)
+		_cliffs.append(biome.cliffs)
+		_peaks.append(biome.peaks)
 	shrine_position = _find_shrine()
 
 
@@ -75,16 +98,34 @@ func generate(coord: Vector2i) -> ChunkData:
 			lowest = minf(lowest, column.height)
 			highest = maxf(highest, column.height)
 
-	_fill_ground(chunk, heights, biomes, floori(lowest) - 5, ceili(highest) + 3)
+	_fill_ground(chunk, heights, biomes, floori(lowest) - 6, ceili(highest) + 4)
 	_carve_caves(chunk, origin, heights)
 	chunk.rebuild_all_tops()
-	chunk.grass_color = biomes[PADDED * (PADDED / 2) + PADDED / 2].grass_color
+	chunk.grass_colors = get_grass_colors(Rect2(origin, Vector2(ChunkData.SIZE, ChunkData.SIZE)))
 	_place_trees(chunk, origin)
 	_place_undergrowth(chunk, origin, heights, biomes)
 	return chunk
 
 
 func sample(x: float, z: float) -> Column:
+	return _sample_version_1(x, z) if version == 1 else _sample_version_2(x, z)
+
+
+## Colour of living ground at the four corners of an area.
+func get_grass_colors(area: Rect2) -> PackedColorArray:
+	var colors := PackedColorArray()
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var at := area.position + area.size * corner
+		var climate := Vector2(_temperature.get_noise_2d(at.x, at.y), _humidity.get_noise_2d(at.x, at.y)) * 2.2
+		var sum := Color(0, 0, 0, 0)
+		for i in _climates.size():
+			var closeness := 1.0 / (climate.distance_squared_to(_climates[i]) + 0.01)
+			sum += Definitions.biomes[i].grass_color * closeness * closeness * closeness
+		colors.append(sum / sum.a)
+	return colors
+
+
+func _sample_version_1(x: float, z: float) -> Column:
 	var climate := Vector2(_temperature.get_noise_2d(x, z), _humidity.get_noise_2d(x, z)) * 2.2
 	var best := 0
 	var best_distance := INF
@@ -122,6 +163,75 @@ func sample(x: float, z: float) -> Column:
 
 	var column := Column.new()
 	column.height = clampf(height, 6.0, ChunkData.HEIGHT - 12.0)
+	column.biome = Definitions.biomes[best]
+	return column
+
+
+## Adds to version 1: bent instead of evenly round landforms, lakes, wind-blown
+## dunes, terraces that end in cliffs, and higher, sharper mountains.
+func _sample_version_2(x: float, z: float) -> Column:
+	var climate := Vector2(_temperature.get_noise_2d(x, z), _humidity.get_noise_2d(x, z)) * 2.2
+	# A little unevenness makes one climate fray into the next.
+	var fray := Vector2(_patches.get_noise_2d(x, z), _patches.get_noise_2d(z + 700.0, x)) * 0.045
+	var best := 0
+	var best_distance := INF
+	var hill_height := 0.0
+	var dune_height := 0.0
+	var cliffs := 0.0
+	var peaks := 0.0
+	var weight_sum := 0.0
+	for i in _climates.size():
+		var frayed := (climate + fray).distance_squared_to(_climates[i])
+		if frayed < best_distance:
+			best_distance = frayed
+			best = i
+		var closeness := 1.0 / (climate.distance_squared_to(_climates[i]) + 0.01)
+		var weight := closeness * closeness * closeness
+		hill_height += _hill_heights[i] * weight
+		dune_height += _dune_heights[i] * weight
+		cliffs += _cliffs[i] * weight
+		peaks += _peaks[i] * weight
+		weight_sum += weight
+	hill_height /= weight_sum
+	dune_height /= weight_sum
+	cliffs /= weight_sum
+	peaks /= weight_sum
+
+	var bent_x := x + _warp.get_noise_2d(x, z) * 55.0
+	var bent_z := z + _warp.get_noise_2d(x + 5200.0, z - 1300.0) * 55.0
+	var height := SEA + 7.5 + _continent.get_noise_2d(bent_x, bent_z) * 34.0
+	height += _hills.get_noise_2d(bent_x, bent_z) * hill_height * 1.15
+	if dune_height > 0.4:
+		# Long ridges across the wind: the gentle side leads up to a sharp crest.
+		var crest := 1.0 - absf(_dunes.get_noise_2d(bent_x, bent_z * 0.42)) * 1.9
+		height += crest * absf(crest) * dune_height
+
+	var region := smoothstep(0.10, 0.46, _mountain_regions.get_noise_2d(x, z))
+	if region > 0.0:
+		var ridge := clampf(_mountains.get_noise_2d(bent_x, bent_z) * 0.5 + 0.5, 0.0, 1.0)
+		var spur := clampf(_mountains.get_noise_2d(bent_z * 2.3, bent_x * 2.3) * 0.5 + 0.5, 0.0, 1.0)
+		height += region * (7.0 + (ridge * ridge * 62.0 + spur * ridge * 16.0) * peaks)
+	height += _detail.get_noise_2d(x, z) * (0.45 + region * 2.0)
+
+	cliffs *= smoothstep(-0.05, 0.28, _cliff_regions.get_noise_2d(x, z))
+	if cliffs > 0.02 and height > SEA + 3.0:
+		var level := (height - SEA) / TERRACE_HEIGHT
+		var stepped := floorf(level) + smoothstep(0.74, 0.95, level - floorf(level))
+		height = lerpf(height, SEA + stepped * TERRACE_HEIGHT + 0.6, cliffs * smoothstep(3.0, 7.0, height - SEA))
+
+	if height > SEA - 4.0:
+		var width := 0.10 + maxf(height - SEA, 0.0) * 0.0065
+		var bank := smoothstep(0.014, width, absf(_rivers.get_noise_2d(bent_x, bent_z)))
+		height = lerpf(SEA - 3.5, height, bank)
+		var basin := smoothstep(0.34, 0.56, _lakes.get_noise_2d(bent_x, bent_z)) * (1.0 - region)
+		height = lerpf(height, SEA - 6.5, basin)
+	if shrine_position != Vector3.ZERO:
+		var distance := Vector2(x - shrine_position.x, z - shrine_position.z).length()
+		var flat := smoothstep(SHRINE_RADIUS + 14.0, SHRINE_RADIUS + 1.0, distance)
+		height = lerpf(height, shrine_position.y, flat)
+
+	var column := Column.new()
+	column.height = clampf(height, 6.0, ChunkData.HEIGHT - 10.0)
 	column.biome = Definitions.biomes[best]
 	return column
 
@@ -188,15 +298,29 @@ func get_trees(area: Rect2) -> Array[PlacedProp]:
 			if not area.has_point(Vector2(x, z)):
 				continue
 			var column := sample(x, z)
-			if (column.biome.tree.is_empty() or roll >= column.biome.tree_chance
+			if (column.biome.trees.is_empty() or roll >= column.biome.tree_chance
 					or column.height < SEA + 1.8 or column.height > SNOW_LINE - 4.0
 					or is_near_shrine(x, z, 3.0)):
 				continue
 			if absf(height_at(x + 1.0, z) - column.height) + absf(height_at(x, z + 1.0) - column.height) > 1.3:
 				continue
-			trees.append(_make_prop(column.biome.tree, Vector3(x, column.height, z),
+			trees.append(_make_prop(_pick_tree(column.biome, cell_x, cell_z), Vector3(x, column.height, z),
 					Vector3.UP, cell_x, cell_z, 1))
 	return trees
+
+
+## Kinds of tree gather in groves instead of being mixed evenly.
+func _pick_tree(biome: BiomeDefinition, cell_x: int, cell_z: int) -> StringName:
+	var total := 0.0
+	for id: StringName in biome.trees:
+		total += biome.trees[id]
+	var grove := _patches.get_noise_2d(cell_x * 0.9 + 90.0, cell_z * 0.9) * 0.5 + 0.5
+	var roll := fposmod(lerpf(chance(cell_x, cell_z, 23), grove, 0.55), 1.0) * total
+	for id: StringName in biome.trees:
+		roll -= biome.trees[id]
+		if roll < 0.0:
+			return id
+	return biome.trees.keys()[0]
 
 
 func is_near_shrine(x: float, z: float, margin: float) -> bool:
@@ -237,6 +361,8 @@ func _fill_ground(chunk: ChunkData, heights: PackedFloat32Array,
 			var slope := Vector2(heights[i + 1] - heights[i - 1],
 					heights[i + PADDED] - heights[i - PADDED]).length() * 0.5
 			var surface := surface_material(origin.x + x, origin.y + z, height, slope, biomes[i])
+			# From version 2, steep rock is uneven, with ledges and small overhangs.
+			var roughness := smoothstep(0.95, 1.7, slope) * 2.3 if version > 1 else 0.0
 			var filler := surface
 			if surface == biomes[i].surface:
 				filler = biomes[i].filler
@@ -245,6 +371,8 @@ func _fill_ground(chunk: ChunkData, heights: PackedFloat32Array,
 			var cell := from * ChunkData.AREA + z * ChunkData.SIZE + x
 			for y in range(from, to):
 				var depth := height - y
+				if roughness > 0.0:
+					depth += _crags.get_noise_3d(origin.x + x, y * 1.6, origin.y + z) * roughness
 				chunk.density[cell] = ChunkData.encode_density(depth)
 				if depth < 1.2:
 					chunk.materials[cell] = surface
@@ -303,20 +431,29 @@ func _place_undergrowth(chunk: ChunkData, origin: Vector2i,
 			if not _has_ground_below(chunk, ground):
 				continue
 
-			var roll := chance(world_x, world_z, 42)
-			var threshold := 0.0
-			for id: StringName in biome.undergrowth:
-				threshold += biome.undergrowth[id]
-				if roll < threshold:
-					var prop := _make_prop(id, ground, normal, world_x, world_z, 2)
-					if prop.definition.is_decoration():
-						_add_decoration(chunk, id, prop.transform)
-					else:
-						chunk.props.append(prop)
-					break
+			var id := _pick_undergrowth(biome, chance(world_x, world_z, 42))
+			if not id.is_empty():
+				var prop := _make_prop(id, ground, normal, world_x, world_z, 2)
+				if prop.definition.is_decoration():
+					_add_decoration(chunk, id, prop.transform)
+				else:
+					chunk.props.append(prop)
 			if (biome.grass_density > 0.0 and height < SNOW_LINE - 8.0 and normal.y > 0.78
 					and surface_material(world_x, world_z, height, 0.0, biome) == biome.surface):
 				_add_grass(chunk, ground, normal, biome.grass_density, random)
+
+
+## Empty for most places. Later additions come last, so earlier plants stay put.
+func _pick_undergrowth(biome: BiomeDefinition, roll: float) -> StringName:
+	for id: StringName in biome.undergrowth:
+		roll -= biome.undergrowth[id]
+		if roll < 0.0:
+			return id
+	for id: StringName in biome.added_undergrowth:
+		roll -= biome.added_undergrowth[id]
+		if roll < 0.0:
+			return id if version > 1 or Definitions.props[id].is_decoration() else &""
+	return &""
 
 
 func _add_grass(chunk: ChunkData, ground: Vector3, normal: Vector3,

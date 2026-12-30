@@ -31,7 +31,7 @@ func setup(new_save: WorldSave, new_settings: Settings) -> void:
 
 func _ready() -> void:
 	add_child(world)
-	world.setup(save.data["seed"], save.folder)
+	world.setup(save.data["seed"], save.folder, save.get_terrain_version())
 	distant.world = world
 	add_child(distant)
 	add_child(cycle)

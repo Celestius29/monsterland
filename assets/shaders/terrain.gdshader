@@ -2,11 +2,15 @@ shader_type spatial;
 // Blends up to eight ground materials with triplanar projection, so tunnels and
 // cliffs are textured as well as flat ground.
 
+#include "res://assets/shaders/ground_tint.gdshaderinc"
+
 uniform sampler2DArray albedo_layers : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 // RG normal, B roughness.
 uniform sampler2DArray surface_layers : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D variation : filter_linear_mipmap, repeat_enable;
 uniform vec3 tints[8];
+// How far each layer takes on the colour of the plants growing on it.
+uniform float living[8];
 uniform float sea_level = 40.0;
 // Distant terrain sets this, and is cut away where detailed chunks are shown.
 uniform bool is_distant = false;
@@ -46,6 +50,7 @@ void fragment() {
 	vec3 fine_dx = dFdx(fine_at);
 	vec3 fine_dy = dFdy(fine_at);
 
+	vec3 plant_color = ground_tint(clamp(local_position.xz / (is_distant ? 128.0 : 16.0), 0.0, 1.0));
 	vec3 color = vec3(0.0);
 	vec3 bump = vec3(0.0);
 	float roughness = 0.0;
@@ -87,7 +92,8 @@ void fragment() {
 		// ground instead of cross-fading.
 		float luma = dot(layer_color, vec3(0.33));
 		weight = pow(weight, 2.0) * (0.15 + luma * 1.6);
-		color += layer_color * tints[layer] * weight;
+		vec3 bare = layer_color * tints[layer];
+		color += mix(bare, plant_color * (0.35 + luma * 6.5), living[layer]) * weight;
 		bump += layer_bump * weight;
 		roughness += layer_roughness * weight;
 		total += weight;
@@ -96,7 +102,9 @@ void fragment() {
 	bump /= total;
 	roughness /= total;
 
-	color *= 0.80 + 0.40 * variation_sample.r;
+	// Two sizes of light and dark patches keep wide views from looking tiled.
+	float broad = texture(variation, world_position.xz * 0.0017 + 0.4).r;
+	color *= (0.78 + 0.44 * variation_sample.r) * (0.74 + 0.52 * broad);
 	color = mix(color, color * vec3(1.10, 1.0, 0.84), variation_sample.g * 0.7);
 
 	// Damp ground along the waterline.

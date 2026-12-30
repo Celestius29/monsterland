@@ -4,6 +4,8 @@ extends Node3D
 
 signal hour_passed(hour: int)
 
+const FOG_DENSITY: float = 0.00105
+
 @export_range(1.0, 120.0, 1.0, "suffix:min") var day_length: float = 24.0
 @export_range(0.0, 24.0, 0.01, "suffix:h") var time_of_day: float = 8.5
 @export var day_number: int = 1
@@ -25,7 +27,7 @@ func _ready() -> void:
 		light.directional_shadow_split_3 = 0.45
 		light.directional_shadow_blend_splits = true
 		light.shadow_normal_bias = 1.6
-		light.light_angular_distance = 0.5
+		light.light_angular_distance = 0.6
 		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 		add_child(light)
 	_moon.light_color = Color(0.55, 0.68, 1.0)
@@ -63,11 +65,16 @@ func set_quality(quality: Settings.Quality) -> void:
 	environment.ssao_enabled = quality != Settings.Quality.LOW
 	environment.volumetric_fog_enabled = quality != Settings.Quality.LOW
 	_has_volumetric_fog = environment.volumetric_fog_enabled
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 6144][quality], true)
+	RenderingServer.directional_soft_shadow_filter_set_quality([
+			RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
+			RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][quality])
+	RenderingServer.global_shader_parameter_set(&"reflection_steps", [0, 14, 24][quality])
 
 
 func set_underwater(is_underwater: bool) -> void:
 	environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	environment.fog_density = 0.11 if is_underwater else 0.0011
+	environment.fog_density = 0.11 if is_underwater else FOG_DENSITY
 	environment.fog_sky_affect = 1.0 if is_underwater else 0.0
 	environment.volumetric_fog_enabled = _has_volumetric_fog and not is_underwater
 
@@ -89,29 +96,33 @@ func _setup_environment() -> void:
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_sky_contribution = 0.62
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
-	environment.tonemap_exposure = 1.25
+	environment.tonemap_exposure = 1.3
 	environment.ssao_enabled = true
-	environment.ssao_radius = 1.4
-	environment.ssao_intensity = 2.2
+	environment.ssao_radius = 1.6
+	environment.ssao_intensity = 2.4
 	environment.ssil_enabled = true
+	environment.ssil_intensity = 1.2
 	environment.glow_enabled = true
-	environment.glow_intensity = 0.55
-	environment.glow_bloom = 0.04
+	environment.glow_intensity = 0.42
+	environment.glow_bloom = 0.02
+	environment.glow_hdr_threshold = 1.3
 	environment.fog_enabled = true
-	environment.fog_density = 0.0011
-	environment.fog_aerial_perspective = 0.75
-	environment.fog_sun_scatter = 0.12
+	environment.fog_density = FOG_DENSITY
+	environment.fog_aerial_perspective = 0.55
 	environment.fog_sky_affect = 0.0
 	environment.volumetric_fog_enabled = true
-	environment.volumetric_fog_density = 0.0045
-	environment.volumetric_fog_length = 90.0
-	environment.volumetric_fog_ambient_inject = 0.15
+	environment.volumetric_fog_length = 110.0
+	environment.volumetric_fog_detail_spread = 1.6
+	# Fog that mostly scatters forwards shows shafts of light when looking at the sun.
+	environment.volumetric_fog_anisotropy = 0.62
+	environment.volumetric_fog_ambient_inject = 0.10
 	environment.volumetric_fog_sky_affect = 0.0
 	environment.adjustment_enabled = true
-	environment.adjustment_contrast = 1.06
-	environment.adjustment_saturation = 1.12
+	environment.adjustment_contrast = 1.05
+	environment.adjustment_saturation = 1.04
 	var node := WorldEnvironment.new()
 	node.environment = environment
 	add_child(node)
@@ -123,16 +134,28 @@ func _apply() -> void:
 	_point_light(_sun, to_sun)
 	_point_light(_moon, -to_sun)
 	var height := to_sun.y
-	var strength := smoothstep(-0.02, 0.24, height)
-	_sun.light_energy = 2.5 * strength
-	_sun.light_color = Color(1.0, 0.50, 0.24).lerp(Color(1.0, 0.95, 0.87), smoothstep(0.02, 0.42, height))
-	_sun.visible = strength > 0.0
-	_moon.light_energy = 0.42 * smoothstep(0.02, 0.2, -height)
-	_moon.visible = _moon.light_energy > 0.0
 	var day := smoothstep(-0.10, 0.22, height)
-	environment.fog_light_color = Color(0.030, 0.042, 0.075).lerp(Color(0.60, 0.70, 0.82), day)
-	environment.ambient_light_energy = lerpf(3.6, 1.0, day)
-	environment.volumetric_fog_density = lerpf(0.006, 0.0035, day)
+	# How close the sun is to the horizon, seen from either side.
+	var low := smoothstep(-0.16, 0.03, height) * (1.0 - smoothstep(0.10, 0.48, height))
+	var is_morning := time_of_day < 12.0
+
+	var strength := smoothstep(-0.02, 0.20, height)
+	_sun.light_energy = lerpf(2.1, 2.9, smoothstep(0.1, 0.7, height)) * strength
+	var low_color := Color(1.0, 0.62, 0.38) if is_morning else Color(1.0, 0.48, 0.22)
+	_sun.light_color = low_color.lerp(Color(1.0, 0.94, 0.85), smoothstep(0.02, 0.46, height))
+	_sun.visible = strength > 0.0
+	_sun.light_volumetric_fog_energy = lerpf(1.0, 1.25, low)
+	_moon.light_energy = 0.55 * smoothstep(0.02, 0.2, -height)
+	_moon.visible = _moon.light_energy > 0.0
+
+	# Haze takes the colour of the light around it, and mist gathers before noon.
+	var haze := Color(0.026, 0.038, 0.066).lerp(Color(0.56, 0.66, 0.78), day)
+	environment.fog_light_color = haze.lerp(Color(0.80, 0.62, 0.52) if is_morning else Color(0.78, 0.48, 0.34), low * 0.55)
+	environment.fog_sun_scatter = lerpf(0.10, 0.32, low) * day
+	var mist := smoothstep(4.0, 6.5, time_of_day) * (1.0 - smoothstep(7.5, 10.5, time_of_day))
+	environment.volumetric_fog_density = lerpf(0.0045, 0.0032, day) + low * 0.0008 + mist * 0.0058
+	environment.ambient_light_color = Color(0.20, 0.27, 0.42).lerp(Color(0.62, 0.62, 0.56), day).lerp(Color(0.72, 0.54, 0.46), low * 0.5)
+	environment.ambient_light_energy = lerpf(9.0, 0.95, day)
 
 
 func _point_light(light: DirectionalLight3D, toward: Vector3) -> void:

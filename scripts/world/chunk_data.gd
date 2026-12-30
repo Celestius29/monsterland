@@ -25,7 +25,9 @@ var water: PackedByteArray
 var props: Array[PlacedProp] = []
 ## Transforms of small plants by prop id.
 var decorations: Dictionary[StringName, Array] = {}
-var grass_color: Color = Color.WHITE
+## Colour of living ground at the corners (0, 0), (1, 0), (0, 1) and (1, 1), so it
+## changes smoothly across the land.
+var grass_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
 
 
 static func index_of(x: int, y: int, z: int) -> int:

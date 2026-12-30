@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"highland_fir"
+display_name = "Highland Fir"
+models = Array[String](["res://assets/models/trees/fir_1.glb", "res://assets/models/trees/fir_2.glb", "res://assets/models/trees/fir_3.glb"])
+scale_range = Vector2(0.65, 1.1)
+sink = 0.0
+tilt_with_ground = false
+visible_distance = 0.0
+casts_shadow = true
+snow_cover = 0.0
+collision_radius = 0.32
+collision_height = 8.0
+hardness = 3.2
+preferred_tool = &"axe"
+required_tier = 0
+drops = Dictionary[StringName, int]({
+&"wood": 4,
+&"resin": 1
+})

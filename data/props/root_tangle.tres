@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"root_tangle"
+display_name = "Root Tangle"
+models = Array[String](["res://assets/models/nature/root_cluster_01/root_cluster_01.gltf"])
+scale_range = Vector2(0.7, 1.2)
+sink = 0.25
+tilt_with_ground = true
+visible_distance = 150.0
+casts_shadow = true
+snow_cover = 0.0
+collision_radius = 1.0
+collision_height = 1.0
+hardness = 2.6
+preferred_tool = &"axe"
+required_tier = 0
+drops = Dictionary[StringName, int]({
+&"wood": 3,
+&"fibre": 3
+})
+collision_box = Vector3(3.4, 1.0, 2.0)

@@ -14,10 +14,16 @@ extends Resource
 @export var surface: TerrainMaterial.Id = TerrainMaterial.Id.GRASS
 @export var filler: TerrainMaterial.Id = TerrainMaterial.Id.DIRT
 @export var hill_height: float = 8.0
+## Height of wind-blown ridges. The rest of this group is used from version 2.
+@export_range(0.0, 20.0, 0.5) var dune_height: float = 0.0
+## How strongly slopes break into terraces with cliffs between them.
+@export_range(0.0, 1.0, 0.01) var cliffs: float = 0.0
+## Multiplies the height of mountains.
+@export_range(0.0, 2.0, 0.05) var peaks: float = 1.0
 
 @export_group("Plants")
-## Prop id of the main tree. Empty means none.
-@export var tree: StringName
+## Prop id of each kind of tree to how common it is.
+@export var trees: Dictionary[StringName, float] = {}
 ## Chance that each 5 x 5 m cell holds a tree.
 @export_range(0.0, 1.0, 0.01) var tree_chance: float = 0.1
 ## Tufts of grass per square metre.
@@ -25,6 +31,9 @@ extends Resource
 @export var grass_color: Color = Color(0.32, 0.42, 0.14)
 ## Prop or decoration id to chance per square metre.
 @export var undergrowth: Dictionary[StringName, float] = {}
+## Plants and rocks added later. Worlds from version 1 only get the ones without
+## collision, so that no boulder appears inside a finished house.
+@export var added_undergrowth: Dictionary[StringName, float] = {}
 
 @export_group("Life")
 ## Species id to relative spawn weight.

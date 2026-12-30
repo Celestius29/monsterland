@@ -546,23 +546,34 @@ func _on_ground(point: Vector3) -> Vector3:
 
 
 ## A flat spot near the start without plants or buildings.
-func _find_open_ground() -> Vector3:
+## A gentle, empty spot. Nothing stands on or rises between it and `reach` metres to
+## the north, where creatures are placed.
+func _find_open_ground(reach: float = 5.0) -> Vector3:
 	await _go_to(_home)
-	for radius in range(3, 40):
+	for radius in range(3, 46):
 		for i in 12:
 			var angle := i * TAU / 12.0 + radius
 			var spot := _on_ground(_home + Vector3(cos(angle), 0, sin(angle)) * radius)
 			var slope := 0.0
 			for offset: Vector3 in [Vector3(2, 0, 0), Vector3(-2, 0, 0), Vector3(0, 0, 2), Vector3(0, 0, -2)]:
 				slope = maxf(slope, absf(_ground(spot + offset) - spot.y))
-			if (slope < 0.7 and spot.y > ChunkBuild.WATER_HEIGHT + 0.5
-					and _context.world.get_props_near(spot, 4.5).is_empty()
+			if (slope < 0.6 and spot.y > ChunkBuild.WATER_HEIGHT + 0.5
 					and _context.settlement.get_distance_to_nearest(spot) > 6.0
+					and _is_line_open(spot, reach)
 					and _used_spots.all(func(used: Vector3) -> bool: return used.distance_to(spot) > 6.0)):
 				_used_spots.append(spot)
 				return spot
 	_check(false, "found open ground")
 	return _home
+
+
+func _is_line_open(spot: Vector3, reach: float) -> bool:
+	var end := _on_ground(spot + Vector3(0, 0, -reach))
+	for step in range(0, int(reach) + 3):
+		var at := spot.lerp(end, step / reach)
+		if _ground(at) > at.y + 0.5 or not _context.world.get_props_near(_on_ground(at), 2.8).is_empty():
+			return false
+	return absf(end.y - spot.y) < reach * 0.35
 
 
 func _find_prop(filter: Callable) -> PlacedProp:
@@ -613,7 +624,7 @@ func _give(item: StringName, slot: int, amount: int = 1) -> void:
 
 func _spawn(species: StringName, level: int, distance: float,
 		personality: CreatureState.Personality = CreatureState.Personality.STEADY) -> Creature:
-	var spot := await _find_open_ground()
+	var spot := await _find_open_ground(distance)
 	await _go_to(spot + Vector3.UP * 0.2)
 	var creature := _context.spawner.spawn(species, level, _on_ground(spot + Vector3(0, 0, -distance)) + Vector3.UP * 0.3)
 	creature.state.personality = personality

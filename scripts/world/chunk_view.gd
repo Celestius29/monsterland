@@ -2,6 +2,11 @@ class_name ChunkView
 extends Node3D
 ## Shows one chunk and, while the player is near, provides its collision.
 
+const TINT_NAMES: Array[StringName] = [&"tint_00", &"tint_10", &"tint_01", &"tint_11"]
+## Measured to the middle of the chunk.
+const GRASS_DETAIL_DISTANCE: float = 26.0
+const GRASS_DISTANCE: float = 82.0
+
 var version: int = -1
 
 var _ground := MeshInstance3D.new()
@@ -26,6 +31,7 @@ func apply(build: ChunkBuild, chunk: ChunkData, materials: WorldMaterials, libra
 				Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		mesh.surface_set_material(0, materials.ground)
 	_ground.mesh = mesh
+	apply_tint(_ground, chunk.grass_colors)
 	_faces = build.faces
 	_apply_water(build, materials)
 	_apply_batches(build, chunk, library)
@@ -93,19 +99,36 @@ func _apply_batches(build: ChunkBuild, chunk: ChunkData, library: PropLibrary) -
 	_batches.clear()
 	for batch: ChunkBuild.Batch in build.batches:
 		var definition := Definitions.props[batch.prop_id]
-		var multimesh := MultiMesh.new()
-		multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		multimesh.mesh = library.get_variant(batch.prop_id, batch.variant).mesh
-		multimesh.instance_count = batch.count
-		multimesh.buffer = batch.buffer
-		var instance := MultiMeshInstance3D.new()
-		instance.multimesh = multimesh
+		var instance := _add_batch(batch, library.get_variant(batch.prop_id, batch.variant).mesh)
+		if batch.prop_id == &"grass":
+			instance.visibility_range_end = GRASS_DETAIL_DISTANCE
+			var far := _add_batch(batch, library.distant_grass)
+			far.visibility_range_begin = GRASS_DETAIL_DISTANCE
+			far.visibility_range_end = GRASS_DISTANCE
+			for tufts: MultiMeshInstance3D in [instance, far]:
+				tufts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				apply_tint(tufts, chunk.grass_colors)
+			continue
 		if definition.visible_distance > 0.0:
 			# Distance is measured to the chunk, so allow for its half diagonal.
 			instance.visibility_range_end = definition.visible_distance + 12.0
 		if not definition.casts_shadow:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if batch.prop_id == &"grass":
-			instance.set_instance_shader_parameter(&"tint", chunk.grass_color)
-		add_child(instance)
-		_batches.append(instance)
+
+
+func _add_batch(batch: ChunkBuild.Batch, mesh: Mesh) -> MultiMeshInstance3D:
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = mesh
+	multimesh.instance_count = batch.count
+	multimesh.buffer = batch.buffer
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multimesh
+	add_child(instance)
+	_batches.append(instance)
+	return instance
+
+
+static func apply_tint(instance: GeometryInstance3D, colors: PackedColorArray) -> void:
+	for i in 4:
+		instance.set_instance_shader_parameter(TINT_NAMES[i], colors[i])

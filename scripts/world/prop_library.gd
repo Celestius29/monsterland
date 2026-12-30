@@ -7,6 +7,9 @@ class PropVariant:
 	## Turns and scales the mesh as its source file does, with its foot at zero.
 	var local: Transform3D
 
+## A lighter tuft with fewer blades, for grass some way off.
+var distant_grass: Mesh
+
 var _variants: Dictionary[StringName, Array] = {}
 
 
@@ -21,8 +24,9 @@ func _init(materials: WorldMaterials) -> void:
 			root.free()
 		_variants[id] = variants
 	var tuft := PropVariant.new()
-	tuft.mesh = _make_grass_mesh(materials.grass)
+	tuft.mesh = _make_grass_mesh(materials.grass, 44, 3)
 	_variants[&"grass"] = [tuft] as Array[PropVariant]
+	distant_grass = _make_grass_mesh(materials.grass, 15, 1)
 
 
 func variant_count(id: StringName) -> int:
@@ -40,7 +44,7 @@ func _make_variant(instance: MeshInstance3D, root: Node3D, definition: PropDefin
 	variant.mesh = instance.mesh.duplicate()
 	for surface in variant.mesh.get_surface_count():
 		var original := instance.mesh.surface_get_material(surface)
-		var shared := materials.find(StringName(original.resource_name)) if original else null
+		var shared := materials.find_snowy(StringName(original.resource_name), definition.snow_cover) if original else null
 		if shared:
 			variant.mesh.surface_set_material(surface, shared)
 		elif original is BaseMaterial3D:
@@ -74,18 +78,39 @@ func _adjust(original: BaseMaterial3D, definition: PropDefinition) -> BaseMateri
 	return material
 
 
-## Three crossed cards, slightly fanned out.
-static func _make_grass_mesh(material: Material) -> ArrayMesh:
+## A tuft of curved blades of different length. `segments` is how often each bends.
+static func _make_grass_mesh(material: Material, blades: int, segments: int) -> ArrayMesh:
+	var random := RandomNumberGenerator.new()
+	random.seed = 5
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 3:
-		var turn := Basis(Vector3.UP, i * PI / 3.0)
-		var corners := [Vector3(-0.5, 0, 0.04), Vector3(0.5, 0, 0.04), Vector3(0.5, 0.62, -0.10), Vector3(-0.5, 0.62, -0.10)]
-		var uvs := [Vector2(0.01, 1), Vector2(0.99, 1), Vector2(0.99, 0), Vector2(0.01, 0)]
-		for corner: int in [0, 2, 1, 0, 3, 2]:
-			tool.set_uv(uvs[corner])
-			tool.set_normal(Vector3.UP)
-			tool.add_vertex(turn * corners[corner])
+	var first := 0
+	for i in blades:
+		var around := random.randf() * TAU
+		var root := Vector3(cos(around), 0.0, sin(around)) * sqrt(random.randf()) * 0.58
+		var lean := Vector3(cos(around + random.randfn(0.0, 0.9)), 0.0, sin(around + random.randfn(0.0, 0.9)))
+		var across := lean.cross(Vector3.UP).normalized()
+		var is_seed_head := segments > 1 and random.randf() < 0.07
+		var length := random.randf_range(0.20, 0.58) * (1.45 if is_seed_head else 1.0)
+		var width := random.randf_range(0.0045, 0.0085) * (0.5 if is_seed_head else 1.0) * (1.0 if segments > 1 else 2.4)
+		var bend := random.randf_range(0.10, 0.55) * length
+		var shade := random.randf()
+		for k in segments + 1:
+			var t := float(k) / segments
+			var center := root + Vector3.UP * length * (t - 0.16 * t * t * bend / length) + lean * bend * t * t
+			var along := (Vector3.UP * length + lean * bend * 2.0 * t).normalized()
+			var half := width * (1.0 - t * 0.88) if not is_seed_head or k < segments - 1 else width * 1.9 * (1.4 - t)
+			for side: float in [-1.0, 1.0]:
+				tool.set_uv(Vector2(side * 0.5 + 0.5, t))
+				tool.set_color(Color(shade, 1.0 if is_seed_head and k >= segments - 1 else 0.0, 0.0))
+				tool.set_normal((along.cross(across) + across * side * 0.45).normalized())
+				tool.set_tangent(Plane(across, 1.0))
+				tool.add_vertex(center + across * half * side)
+		for k in segments:
+			var a := first + k * 2
+			for corner: int in [a, a + 1, a + 3, a, a + 3, a + 2]:
+				tool.add_index(corner)
+		first += (segments + 1) * 2
 	var mesh := tool.commit()
 	mesh.surface_set_material(0, material)
 	return mesh

@@ -1,4 +1,4 @@
-"""Turns downloaded CC0 scans into game-ready terrain layers, foliage cards and trees.
+"""Turns downloaded CC0 scans into game-ready terrain layers, bark, bushes and crystals.
 
 Run: python tools/build_nature_assets.py <folder with the Poly Haven downloads>
 See CREDITS.md for the source assets.
@@ -18,11 +18,16 @@ ROOT = Path(__file__).resolve().parent.parent / "assets"
 SOURCE = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 
 # Order matters: it is the layer order used by TerrainMaterials and the terrain shader.
-TERRAIN = {"grass": "leafy_grass", "forest": "forest_ground_04", "dirt": "dirt_floor", "rock": "rock_face_03",
+TERRAIN = {"grass": "leafy_grass", "forest": "forest_leaves_03", "dirt": "dirt_floor", "rock": "rock_face_03",
            "sand": "coast_sand_01", "snow": "snow_02", "savanna": "withered_grass", "gravel": "river_small_rocks"}
 OTHER = {"building/timber": "weathered_brown_planks", "building/stone": "old_stone_wall",
          "building/thatch": "thatch_roof_angled", "building/linen": "rough_linen",
-         "building/leather": "brown_leather", "bark/pine": "pine_bark", "bark/broadleaf": "bark_brown_02"}
+         "building/leather": "brown_leather", "bark/pine": "pine_bark", "bark/brown": "bark_brown_02",
+         "bark/broadleaf": "jolcham_oak_bark_01"}
+
+
+# How much of its colour a scan keeps. The red rock and earth would tint whole landscapes.
+SATURATION = {"rock_face_03": .38, "dirt_floor": .62, "withered_grass": .7, "forest_leaves_03": .85}
 
 
 def load(path):
@@ -36,142 +41,17 @@ def save(array, path, **options):
 def material(job):
     """Albedo with baked occlusion, plus one map holding normal XY and roughness."""
     out, name, target_luma = job
+    keep = SATURATION.get(name, 1)
     albedo, normal, arm = (load(SOURCE / "tex" / f"{name}_{kind}.jpg") for kind in ("diff", "nor", "arm"))
     albedo = albedo * (0.45 + 0.55 * arm[..., :1])
+    albedo = albedo * keep + albedo.mean(-1, keepdims=True) * (1 - keep)
     if target_luma:  # Evens out exposure so that layers blend without a visible step.
         albedo = albedo * (target_luma / albedo.mean())
     save(albedo, ROOT / "textures" / f"{out}_albedo.jpg", quality=92, subsampling=0)
     save(np.dstack([normal[..., :2], arm[..., 1]]), ROOT / "textures" / f"{out}_surface.jpg", quality=94, subsampling=0)
 
 
-def cut_out(image, low=0.10, high=0.18, smallest=600):
-    """Finds separate sprites on the black background of a scan atlas."""
-    luma = image.max(-1)
-    mask = ndi.binary_opening(luma > low, iterations=1)
-    labels, _ = ndi.label(mask)
-    sprites = []
-    for index, area in enumerate(ndi.find_objects(labels), 1):
-        inside = labels[area] == index
-        if inside.sum() >= smallest:
-            sprites.append((image[area], inside * np.clip((luma[area] - low) / (high - low), 0, 1)))
-    return sprites
-
-
-def bleed(rgb, alpha):
-    """Spreads leaf colour into transparent pixels so mipmaps get no dark fringe."""
-    nearest = ndi.distance_transform_edt(alpha < 0.5, return_distances=False, return_indices=True)
-    return np.where(alpha[..., None] < 0.5, rgb[tuple(nearest)], rgb)
-
-
-def stamp(canvas, sprite, alpha, center, angle, scale, shade):
-    size = int(max(sprite.shape[:2]) * scale * 1.5)
-    image = Image.fromarray((np.dstack([sprite, alpha]) * 255).astype(np.uint8), "RGBA")
-    image = image.resize((max(2, int(sprite.shape[1] * scale)), max(2, int(sprite.shape[0] * scale))), Image.LANCZOS)
-    frame = Image.new("RGBA", (size, size))
-    frame.paste(image, ((size - image.width) // 2, (size - image.height) // 2))
-    image = np.asarray(frame.rotate(angle, Image.BICUBIC), dtype=np.float32) / 255
-    x, y = int(center[0] - size / 2), int(center[1] - size / 2)
-    h, w = canvas.shape[:2]
-    x0, y0, x1, y1 = max(x, 0), max(y, 0), min(x + size, w), min(y + size, h)
-    if x1 <= x0 or y1 <= y0:
-        return
-    part = image[y0 - y:y1 - y, x0 - x:x1 - x]
-    a = part[..., 3:]
-    region = canvas[y0:y1, x0:x1]
-    region[..., :3] = region[..., :3] * (1 - a) + part[..., :3] * shade * a
-    region[..., 3:] = np.maximum(region[..., 3:], a)
-
-
-def line(canvas, a, b, width, color):
-    steps = int(np.hypot(*(b - a)) * 1.5) + 2
-    for t in np.linspace(0, 1, steps):
-        x, y = a + (b - a) * t
-        r = max(width * (1 - 0.6 * t), 0.8)
-        x0, x1, y0, y1 = int(x - r), int(x + r) + 1, int(y - r), int(y + r) + 1
-        if 0 <= x0 and 0 <= y0 and x1 < canvas.shape[1] and y1 < canvas.shape[0]:
-            canvas[y0:y1, x0:x1] = (*color, 1)
-
-
-def broadleaf_card(_):
-    """A leafy spray, stem at the bottom centre, made of scanned leaves."""
-    rng = np.random.default_rng(4)
-    atlas = load(SOURCE / "mod/tree_small_02/textures/tree_small_02_leaves_diff_1k.jpg")[:900, :430]
-    leaves = [s for s in cut_out(atlas, smallest=2500) if 0.35 < s[0].shape[0] / s[0].shape[1] < 1.6][:12]
-    canvas = np.zeros((1024, 1024, 4), np.float32)
-    twigs = []
-    for i in range(15):
-        root = np.array([512 + rng.normal(0, 12), 1000 - i * 48.0])
-        side = -1 if i % 2 else 1
-        length = 420 * (1 - (i / 17) ** 2) * rng.uniform(0.75, 1.05)
-        angle = np.radians(90 - side * rng.uniform(38, 66))
-        tip = root + np.array([np.cos(angle), -np.sin(angle)]) * length
-        twigs.append((root, tip))
-    line(canvas, np.array([512., 1020.]), np.array([512., 180.]), 6, (.20, .15, .10))
-    for root, tip in twigs:
-        line(canvas, root, tip, 3.5, (.22, .17, .11))
-    spots = [(r + (t - r) * k + rng.normal(0, 26, 2)) for r, t in twigs for k in np.linspace(.08, 1.04, 26)]
-    spots += [np.array([512 + rng.normal(0, 60), rng.uniform(90, 420)]) for _ in range(90)]
-    rng.shuffle(spots)
-    for i, spot in enumerate(spots):
-        s, a = leaves[rng.integers(len(leaves))]
-        depth = 0.55 + 0.6 * i / len(spots)
-        # The scanned leaves are bluish; warm them towards sunlit foliage.
-        tint = np.array([1.12, 1.04, 0.62]) * depth * rng.uniform(0.85, 1.12)
-        stamp(canvas, s, a, spot, rng.uniform(0, 360), rng.uniform(.36, .56), tint)
-    finish_card(canvas, "broadleaf")
-
-
-def pine_card(_):
-    rng = np.random.default_rng(9)
-    canvas = np.zeros((1024, 1024, 4), np.float32)
-    twigs = [(np.array([512., 1015.]), np.array([512., 60.]))]
-    for i in range(24):
-        root = np.array([512., 990. - i * 38])
-        side = -1 if i % 2 else 1
-        length = 430 * (1 - (i / 26) ** 1.5) * rng.uniform(.8, 1)
-        angle = np.radians(90 - side * rng.uniform(42, 58))
-        twigs.append((root, root + np.array([np.cos(angle), -np.sin(angle)]) * length))
-    colors = np.array([[.05, .10, .055], [.09, .17, .08], [.14, .25, .11], [.22, .34, .15]])
-    for layer in range(3):
-        for root, tip in twigs:
-            axis = tip - root
-            length = np.hypot(*axis)
-            along = axis / max(length, 1)
-            if layer == 0:
-                line(canvas, root, tip, 5, (.19, .13, .08))
-            for t in np.arange(0.02, 1, 5.0 / max(length, 5)):
-                for side in (-1, 1):
-                    a = np.radians(rng.uniform(28, 62)) * side
-                    d = np.array([along[0] * np.cos(a) - along[1] * np.sin(a), along[0] * np.sin(a) + along[1] * np.cos(a)])
-                    p = root + axis * t
-                    c = colors[min(layer + rng.integers(0, 2), 3)] * rng.uniform(.8, 1.2)
-                    line(canvas, p, p + d * rng.uniform(26, 46), 1.6, c)
-    finish_card(canvas, "pine")
-
-
-def finish_card(canvas, name):
-    rgb, alpha = canvas[..., :3], canvas[..., 3]
-    small = Image.fromarray((np.clip(np.dstack([bleed(rgb, alpha), alpha]), 0, 1) * 255).astype(np.uint8), "RGBA")
-    small.resize((512, 512), Image.BOX).save(ROOT / f"textures/foliage/{name}.png", optimize=True)
-
-
-def grass_card(_):
-    """Four scanned tufts side by side: green ones that the shader tints per biome."""
-    atlas = load(SOURCE / "mod/grass_medium_01/textures/grass_medium_01_diff_1k.jpg")
-    tufts = [s for s in cut_out(atlas[745:1012], low=.075, high=.16, smallest=3500) if s[0].shape[1] < 330]
-    tufts.sort(key=lambda s: -s[0].shape[1])
-    canvas = np.zeros((256, 1024, 4), np.float32)
-    for i in range(4):
-        s, a = tufts[i % len(tufts)]
-        image = Image.fromarray((np.dstack([s, a]) * 255).astype(np.uint8), "RGBA").resize((250, 236), Image.LANCZOS)
-        canvas[18:254, i * 256 + 3:i * 256 + 253] = np.asarray(image, np.float32) / 255
-    rgb, alpha = canvas[..., :3], np.clip(canvas[..., 3] * 1.35, 0, 1)
-    rgb = bleed(rgb, alpha)
-    luma = rgb.mean(-1, keepdims=True)
-    save(np.dstack([(luma * .65 + rgb * .35) / max(luma.mean(), .01) * .5, alpha]), ROOT / "textures/foliage/grass.png", optimize=True)
-
-
-# --- Trees ---
+# --- Cacti, bushes and crystals (trees are in build_trees.py) ---
 
 class TreeMesh:
     def __init__(self, seed):
@@ -240,64 +120,6 @@ class TreeMesh:
         out.node(True, name="Tree", mesh=out.mesh("Tree", primitives))
         out.save(path)
         return sum(len(p[3]) for p in self.wood + self.cards)
-
-
-def broadleaf(job):
-    seed, flat = job
-    t, name = TreeMesh(seed), ("savanna" if flat else "broadleaf") + f"_{seed % 10}"
-    r = t.rng
-    height = r.uniform(3.6, 4.6) if flat else r.uniform(5.5, 7.5)
-    trunk = [np.zeros(3) - [0, .4, 0]]
-    lean = r.normal(0, .12 if flat else .05, 3) * [1, 0, 1]
-    for i in range(1, 9):
-        trunk.append(np.array([0, height * i / 8, 0]) + lean * i + r.normal(0, .05, 3) * [1, 0, 1])
-    radius = .24 if flat else .30
-    t.tube(trunk, radius * np.array([1.75, 1.12, 1, .92, .85, .76, .66, .55, .4]), 10)
-    count = 9 if flat else 13
-    tips = []
-    for i in range(count):
-        level = r.uniform(.72, 1) if flat else r.uniform(.42, 1)
-        start = trunk[int(level * 8)]
-        a = i * 2.4 + r.normal(0, .3)
-        rise = r.uniform(.25, .55) if flat else r.uniform(.35, .95) + (level - .5)
-        length = r.uniform(2.1, 3.1) if flat else r.uniform(2.2, 3.4) * (1.25 - .5 * level)
-        points = t.branch(start, [np.cos(a), rise, np.sin(a)], length, .105, .12)
-        tips += [points[3], points[4], points[5], points[6]]
-        for k in (2, 4):
-            b = a + r.choice([-1, 1]) * r.uniform(.5, 1.1)
-            twig = t.branch(points[k], [np.cos(b), rise * .8, np.sin(b)], length * .55, .05, .15, 4)
-            tips += [twig[2], twig[4]]
-    if not flat:
-        tips += [trunk[8] + r.normal(0, .5, 3) for _ in range(6)]
-    tips = np.array(tips)
-    center = tips.mean(0) - [0, .6, 0]
-    for tip in tips:
-        out = tip - center
-        out = out / (np.linalg.norm(out) + .01) + r.normal(0, .45, 3) + (np.array([0, .1, 0]) if flat else 0)
-        t.card(tip - out * .3, out, r.uniform(1.25, 1.8), center)
-    return name, t.save(ROOT / f"models/trees/{name}.glb", "bark_broadleaf", "leaf_broadleaf")
-
-
-def pine(seed):
-    t, name = TreeMesh(seed), f"pine_{seed % 10}"
-    r = t.rng
-    height = r.uniform(9.5, 14)
-    trunk = [np.array([r.normal(0, .02) * i, -.4 + (height + .4) * i / 9, r.normal(0, .02) * i]) for i in range(10)]
-    t.tube(trunk, np.linspace(.27, .03, 10) * np.array([1.5] + [1] * 9), 9)
-    y, a = height * r.uniform(.12, .2), 0.0
-    while y < height * .98:
-        k = 1 - y / height
-        for _ in range(5 if k > .3 else 4):
-            a += 2 * np.pi / 4.6 + r.normal(0, .2)
-            length = (0.35 + 2.7 * k ** .8) * r.uniform(.8, 1.1)
-            d = np.array([np.cos(a), -.22 + .55 * (1 - k), np.sin(a)])
-            start = np.array([0, y + r.normal(0, .08), 0])
-            if k > .25:
-                t.branch(start, d, length * .8, .035, .02, 3)
-            t.card(start + d * length * .08, d, length * 1.05, np.array([0, y - 1.0, 0]))
-        y += .30 + .32 * k
-    t.card(np.array([0, height - .9, 0]), [0, 1, 0], 1.3, np.array([0, height - 2, 0]))
-    return name, t.save(ROOT / f"models/trees/{name}.glb", "bark_pine", "leaf_pine")
 
 
 def cactus(seed):
@@ -377,18 +199,42 @@ def crystals(seed):
     return name, len(pos) // 3
 
 
+def birch_bark(_):
+    """White bark with dark, ragged cross marks, painted over the grain of a smooth scan."""
+    rng = np.random.default_rng(3)
+    grain = load(SOURCE / "tex/sakura_bark_diff.jpg").mean(-1)
+    grain = (grain - ndi.gaussian_filter(grain, 60, mode="wrap")) * 1.6
+    size = grain.shape[0]
+    marks = np.zeros((size, size), np.float32)
+    ys, xs = np.mgrid[0:size, 0:size]
+    for _ in range(150):
+        x, y = rng.integers(0, size, 2)
+        wide, tall = rng.uniform(16, 90) * (2.2 if rng.random() < .08 else 1), rng.uniform(1.5, 5)
+        if rng.random() < .07:
+            tall *= 6
+        dx = (xs - x + size / 2) % size - size / 2
+        dy = (ys - y + size / 2) % size - size / 2 + 5 * np.sin(dx * .05 + y)
+        marks = np.maximum(marks, np.clip(1.4 - (dx / wide) ** 2 - (dy / tall) ** 2, 0, 1))
+    marks = np.clip(marks * (1 + grain * 2), 0, 1)
+    stain = ndi.gaussian_filter(rng.random((size, size)), 50, mode="wrap")
+    stain = (stain - stain.min()) / np.ptp(stain)
+    pale = np.array([.80, .77, .71]) * (1 + grain[..., None] * .9) * (.80 + .25 * stain[..., None])
+    save(pale * (1 - marks[..., None]) + np.array([.10, .085, .075]) * marks[..., None], ROOT / "textures/bark/birch_albedo.jpg", quality=92)
+    height = grain * .6 - marks * .5
+    gy, gx = np.gradient(ndi.gaussian_filter(height, 1.2, mode="wrap"))
+    save(np.dstack([.5 - gx * 5, .5 + gy * 5, .55 + .35 * marks]), ROOT / "textures/bark/birch_surface.jpg", quality=94)
+
+
 def run(job):
     return job[0](job[1])
 
 
 if __name__ == "__main__":
-    lumas = {"grass": .27, "forest": .22, "dirt": .27, "rock": .36, "sand": .55, "snow": .82, "savanna": .36, "gravel": .36}
+    lumas = {"grass": .27, "forest": .21, "dirt": .27, "rock": .36, "sand": .55, "snow": .82, "savanna": .36, "gravel": .36}
     jobs = [(material, (f"terrain/{k}", v, lumas[k])) for k, v in TERRAIN.items()]
     jobs += [(material, (k, v, None)) for k, v in OTHER.items()]
-    jobs += [(f, 0) for f in (broadleaf_card, pine_card, grass_card)]
-    jobs += [(broadleaf, (s, False)) for s in (11, 12, 13)] + [(broadleaf, (s, True)) for s in (21, 22)]
     jobs += [(berry_bush, s) for s in (51, 52)] + [(crystals, s) for s in (61, 62)]
-    jobs += [(pine, s) for s in (31, 32, 33)] + [(cactus, s) for s in (41, 42)]
+    jobs += [(cactus, s) for s in (41, 42)] + [(birch_bark, 0)]
     with ProcessPoolExecutor(8) as pool:
         for result in pool.map(run, jobs):
             if result:

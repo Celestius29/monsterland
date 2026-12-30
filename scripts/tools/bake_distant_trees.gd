@@ -10,8 +10,13 @@ func _init() -> void:
 func _bake() -> void:
 	Definitions.load_all()
 	var library := PropLibrary.new(WorldMaterials.new())
-	var size := DistantTerrain.TREE_CARD_SIZE
+	var trees: Dictionary[StringName, bool] = {}
 	for biome: BiomeDefinition in Definitions.biomes:
+		for id: StringName in biome.trees:
+			trees[id] = true
+	for id: StringName in trees:
+		var variant := library.get_variant(id, 0)
+		var size := DistantTerrain.card_size(variant)
 		var view := SubViewport.new()
 		view.size = Vector2i(512, 512)
 		view.transparent_bg = true
@@ -35,7 +40,6 @@ func _bake() -> void:
 		sun.light_energy = 0.7
 		view.add_child(sun)
 		var tree := MeshInstance3D.new()
-		var variant := library.get_variant(biome.tree, 0)
 		tree.mesh = variant.mesh
 		tree.transform = variant.local
 		view.add_child(tree)
@@ -44,7 +48,6 @@ func _bake() -> void:
 		await RenderingServer.frame_post_draw
 		var image := view.get_texture().get_image()
 		image.fix_alpha_edges()
-		image.resize(256, 256, Image.INTERPOLATE_LANCZOS)
-		image.save_png("res://assets/textures/foliage/distant_%s.png" % biome.tree)
+		image.save_png("res://assets/textures/foliage/distant_%s.png" % id)
 		view.queue_free()
 	quit()

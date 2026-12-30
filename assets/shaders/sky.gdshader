@@ -12,6 +12,14 @@ float hash(vec3 p) {
 	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
 }
 
+float cloud_shape(vec2 plane) {
+	float broad = texture(cloud_noise, plane * 0.031 + TIME * 0.0006).r;
+	float shape = texture(cloud_noise, plane * 0.085 + TIME * 0.0010).r;
+	float fine = texture(cloud_noise, plane * 0.27 + TIME * 0.0016).r;
+	float wisps = texture(cloud_noise, plane * 0.83 - TIME * 0.0021).r;
+	return broad * 0.42 + shape * 0.36 + fine * 0.15 + wisps * 0.07;
+}
+
 void sky() {
 	float elevation = sun_direction.y;
 	float day = smoothstep(-0.10, 0.22, elevation);
@@ -40,19 +48,24 @@ void sky() {
 	}
 	color += vec3(0.25, 0.32, 0.45) * pow(max(dot(EYEDIR, moon_direction), 0.0), 60.0) * 0.12 * night;
 
-	if (EYEDIR.y > 0.015) {
-		vec2 plane = EYEDIR.xz / (EYEDIR.y + 0.12);
-		float shape = texture(cloud_noise, plane * 0.055 + TIME * 0.0009).r * 0.68
-				+ texture(cloud_noise, plane * 0.19 - TIME * 0.0014).r * 0.24
-				+ texture(cloud_noise, plane * 0.6 + TIME * 0.002).r * 0.08;
-		float edge = 1.0 - cloudiness * 0.72;
-		float cover = smoothstep(edge, edge + 0.24, shape);
-		float thick = smoothstep(edge + 0.05, edge + 0.42, shape);
-		vec3 lit = mix(vec3(0.020, 0.026, 0.042), vec3(1.05, 1.03, 1.0), day);
-		lit = mix(lit, vec3(1.25, 0.62, 0.36), dusk * 0.75);
-		vec3 shade = mix(lit * 0.42, vec3(0.42, 0.50, 0.62) * day, 0.45);
-		vec3 cloud = mix(lit, shade, thick * 0.85) + lit * pow(toward_sun, 14.0) * (1.0 - thick) * 0.7;
-		color = mix(color, cloud, cover * smoothstep(0.015, 0.22, EYEDIR.y) * 0.94);
+	if (EYEDIR.y > 0.012) {
+		vec2 plane = EYEDIR.xz / (EYEDIR.y + 0.10);
+		float shape = cloud_shape(plane);
+		float edge = 0.80 - cloudiness * 0.52;
+		float cover = smoothstep(edge, edge + 0.16, shape);
+		float thick = smoothstep(edge, edge + 0.38, shape);
+		// Compare with the cloud a little nearer the sun: less cloud there means this
+		// side is lit, more means it lies in shade.
+		vec2 toward = normalize(sun_direction.xz * sign(elevation + 0.05) + vec2(0.0001)) * 0.32;
+		float shaded = clamp((cloud_shape(plane + toward) - edge) * 2.6 + thick * 0.35, 0.0, 1.0);
+		vec3 lit = mix(vec3(0.022, 0.028, 0.045), vec3(1.10, 1.07, 1.02), day);
+		lit = mix(lit, vec3(1.35, 0.60, 0.33), dusk * 0.8);
+		vec3 shade = mix(vec3(0.010, 0.014, 0.024), vec3(0.40, 0.46, 0.56), day);
+		shade = mix(shade, vec3(0.34, 0.24, 0.32), dusk * 0.7);
+		vec3 cloud = mix(lit, shade, shaded * 0.88);
+		cloud += lit * pow(toward_sun, 16.0) * (1.0 - thick) * 0.9;
+		float haze = smoothstep(0.012, 0.20, EYEDIR.y);
+		color = mix(color, mix(horizon, cloud, 0.35 + 0.65 * haze), cover * haze * 0.96);
 	}
 	if (EYEDIR.y < 0.0) {
 		color = mix(horizon, horizon * 0.45, smoothstep(0.0, -0.35, EYEDIR.y));

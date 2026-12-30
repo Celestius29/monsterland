@@ -11,14 +11,25 @@ humidity = -0.3
 surface = 5
 filler = 2
 hill_height = 12.0
-tree = &"redpine"
-tree_chance = 0.09
+dune_height = 0.0
+cliffs = 0.55
+peaks = 1.35
+trees = Dictionary[StringName, float]({
+&"frostfir": 8,
+&"deadwood": 0.6
+})
+tree_chance = 0.1
 grass_density = 0.0
-grass_color = Color(0.5, 0.5, 0.4, 1)
+grass_color = Color(0.4, 0.41, 0.34, 1)
 undergrowth = Dictionary[StringName, float]({
 &"boulder": 0.005,
 &"iron_boulder": 0.0025,
 &"lumen_cluster": 0.001
+})
+added_undergrowth = Dictionary[StringName, float]({
+&"crag": 0.0008,
+&"great_boulder": 0.0012,
+&"fallen_log": 0.0003
 })
 creatures = Dictionary[StringName, float]({
 &"frostuft": 4.0,

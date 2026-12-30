@@ -2,8 +2,16 @@ class_name WorldMaterials
 extends RefCounted
 ## Builds the materials shared by all terrain, plants and water.
 
-const FOLIAGE_TINTS: Dictionary[StringName, Color] = {
-	&"broadleaf": Color(0.98, 1.0, 0.86), &"pine": Color(1.25, 1.2, 1.05)}
+const LEAVES: Array[StringName] = [&"broadleaf", &"birch", &"fir", &"pine", &"acacia", &"palm"]
+## Name in the tree models to texture, colour and moss.
+const BARKS: Dictionary[StringName, Array] = {
+	&"broadleaf": ["broadleaf", Color(1.05, 1.02, 0.96), 0.55],
+	&"birch": ["birch", Color(0.92, 0.92, 0.92), 0.12],
+	&"pine": ["pine", Color(0.95, 0.92, 0.90), 0.2],
+	&"redpine": ["pine", Color(1.30, 0.98, 0.82), 0.0],
+	&"acacia": ["brown", Color(0.95, 0.82, 0.66), 0.0],
+	&"palm": ["brown", Color(1.15, 1.05, 0.90), 0.0],
+	&"dead": ["brown", Color(1.35, 1.32, 1.28), 0.0]}
 
 var ground: ShaderMaterial
 var distant_ground: ShaderMaterial
@@ -25,30 +33,50 @@ func _init() -> void:
 	distant_water.set_shader_parameter(&"is_distant", true)
 
 	grass = make_shader_material("grass")
-	grass.set_shader_parameter(&"card", load("res://assets/textures/foliage/grass.png"))
 
-	for kind: StringName in [&"broadleaf", &"pine"]:
+	for kind: StringName in BARKS:
 		var bark := make_shader_material("bark")
-		bark.set_shader_parameter(&"albedo", load("res://assets/textures/bark/%s_albedo.jpg" % kind))
-		bark.set_shader_parameter(&"surface", load("res://assets/textures/bark/%s_surface.jpg" % kind))
+		bark.set_shader_parameter(&"albedo", load("res://assets/textures/bark/%s_albedo.jpg" % BARKS[kind][0]))
+		bark.set_shader_parameter(&"surface", load("res://assets/textures/bark/%s_surface.jpg" % BARKS[kind][0]))
+		bark.set_shader_parameter(&"tint", BARKS[kind][1])
+		bark.set_shader_parameter(&"moss", BARKS[kind][2])
 		_by_name[&"bark_" + kind] = bark
+	for kind: StringName in LEAVES:
 		var leaf := make_shader_material("foliage")
 		leaf.set_shader_parameter(&"card", load("res://assets/textures/foliage/%s.png" % kind))
-		leaf.set_shader_parameter(&"tint", FOLIAGE_TINTS[kind])
+		leaf.set_shader_parameter(&"card_normal", load("res://assets/textures/foliage/%s_normal.png" % kind))
 		_by_name[&"leaf_" + kind] = leaf
-	_by_name[&"cactus"] = _plain(Color(0.22, 0.34, 0.15), 0.7)
-	_by_name[&"berry"] = _plain(Color(0.75, 0.16, 0.05), 0.25)
-	var lumen := _plain(Color(0.30, 0.75, 0.82), 0.12)
-	lumen.emission_enabled = true
-	lumen.emission = Color(0.12, 0.62, 0.72)
-	lumen.emission_energy_multiplier = 1.6
-	lumen.rim_enabled = true
+	var cactus := _plain(Color(0.115, 0.165, 0.075), 0.6)
+	cactus.normal_enabled = true
+	cactus.normal_texture = make_noise_texture(0.09, 3, true)
+	cactus.normal_scale = 0.7
+	cactus.uv1_scale = Vector3(1, 2, 1)
+	cactus.rim_enabled = true
+	cactus.rim = 0.5
+	cactus.rim_tint = 0.4
+	_by_name[&"cactus"] = cactus
+	_by_name[&"berry"] = _plain(Color(0.52, 0.10, 0.035), 0.22)
+	# Clear stone, lit from within, brightest where it is thinnest.
+	var lumen := make_shader_material("lumen")
 	_by_name[&"lumen"] = lumen
 
 
 ## Returns null for materials that came with a model and should be kept.
 func find(material_name: StringName) -> Material:
 	return _by_name.get(material_name)
+
+
+## The same leaves with snow lying on them.
+func find_snowy(material_name: StringName, cover: float) -> Material:
+	var material: ShaderMaterial = find(material_name) as ShaderMaterial
+	if cover <= 0.0 or not material or not String(material_name).begins_with("leaf_"):
+		return find(material_name)
+	var key := StringName("%s_snow_%d" % [material_name, roundi(cover * 100.0)])
+	if not _by_name.has(key):
+		var snowy: ShaderMaterial = material.duplicate()
+		snowy.set_shader_parameter(&"snow_cover", cover)
+		_by_name[key] = snowy
+	return _by_name[key]
 
 
 func _make_ground() -> ShaderMaterial:
@@ -68,9 +96,10 @@ func _make_ground() -> ShaderMaterial:
 	material.set_shader_parameter(&"sea_level", float(ChunkData.SEA_LEVEL))
 	# The scans are photographed bare, so living ground gets a push towards green.
 	material.set_shader_parameter(&"tints", PackedVector3Array([
-		Vector3(0.90, 1.05, 0.60), Vector3(0.86, 0.92, 0.66), Vector3(1, 0.95, 0.88),
-		Vector3(0.70, 0.84, 1.02), Vector3(1.05, 1, 0.92), Vector3(1, 1, 1.02),
-		Vector3(1.25, 1.02, 0.62), Vector3(1, 1, 1)]))
+		Vector3(0.90, 1.05, 0.60), Vector3(0.86, 0.92, 0.66), Vector3(0.84, 0.80, 0.74),
+		Vector3(0.86, 0.90, 0.95), Vector3(0.98, 0.95, 0.88), Vector3(0.80, 0.83, 0.88),
+		Vector3(1.0, 0.92, 0.70), Vector3(1, 1, 1)]))
+	material.set_shader_parameter(&"living", PackedFloat32Array([0.72, 0.10, 0, 0, 0, 0, 0.62, 0]))
 	return material
 
 

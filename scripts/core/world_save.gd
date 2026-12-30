@@ -21,7 +21,8 @@ static func create(world_name: String, world_seed: int, root: String = ROOT) -> 
 	var error := DirAccess.make_dir_recursive_absolute(save.folder)
 	if error != OK:
 		push_error("Cannot create %s: %s" % [save.folder, error_string(error)])
-	save.data = {"format": FORMAT, "name": world_name, "seed": world_seed, "played_at": Time.get_unix_time_from_system()}
+	save.data = {"format": FORMAT, "name": world_name, "seed": world_seed,
+			"terrain_version": TerrainGenerator.LATEST_VERSION, "played_at": Time.get_unix_time_from_system()}
 	save.write({})
 	return save
 
@@ -47,6 +48,11 @@ static func list(root: String = ROOT) -> Array[WorldSave]:
 			saves.append(save)
 	saves.sort_custom(func(a: WorldSave, b: WorldSave) -> bool: return a.data["played_at"] > b.data["played_at"])
 	return saves
+
+
+## Worlds from before versions were recorded all use the first one.
+func get_terrain_version() -> int:
+	return data.get("terrain_version", 1)
 
 
 func has_progress() -> bool:

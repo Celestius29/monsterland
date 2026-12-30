@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deadwood"
+display_name = "Dead Tree"
+models = Array[String](["res://assets/models/trees/dead_1.glb", "res://assets/models/trees/dead_2.glb"])
+scale_range = Vector2(0.7, 1.1)
+sink = 0.0
+tilt_with_ground = false
+visible_distance = 0.0
+casts_shadow = true
+snow_cover = 0.0
+collision_radius = 0.32
+collision_height = 5.0
+hardness = 2.2
+preferred_tool = &"axe"
+required_tier = 0
+drops = Dictionary[StringName, int]({
+&"wood": 3
+})

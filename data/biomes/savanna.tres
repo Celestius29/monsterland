@@ -11,16 +11,31 @@ humidity = 0.02
 surface = 6
 filler = 2
 hill_height = 6.0
-tree = &"amberwood"
-tree_chance = 0.13
-grass_density = 1.8
-grass_color = Color(0.50, 0.42, 0.21, 1)
+dune_height = 0.0
+cliffs = 0.75
+peaks = 0.6
+trees = Dictionary[StringName, float]({
+&"amberwood": 8,
+&"quiver_tree": 0.8,
+&"deadwood": 0.4
+})
+tree_chance = 0.085
+grass_density = 1.9
+grass_color = Color(0.375, 0.325, 0.175, 1)
 undergrowth = Dictionary[StringName, float]({
 &"boulder": 0.004,
 &"iron_boulder": 0.0008,
 &"sunberry_bush": 0.002,
 &"sunflare": 0.01,
 &"shrub": 0.012
+})
+added_undergrowth = Dictionary[StringName, float]({
+&"ursinia": 0.012,
+&"twigs": 0.008,
+&"thicket": 0.003,
+&"crag": 0.0006,
+&"great_boulder": 0.0014,
+&"fallen_log": 0.0003
 })
 creatures = Dictionary[StringName, float]({
 &"cindlet": 3.0,

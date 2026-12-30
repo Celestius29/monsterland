@@ -4,14 +4,17 @@
 
 No attribution is required. It is given gladly.
 
-**Textures:** leafy_grass, forest_ground_04, dirt_floor, rock_face_03, coast_sand_01, snow_02,
+**Textures:** leafy_grass, forest_leaves_03, dirt_floor, rock_face_03, coast_sand_01, snow_02,
 withered_grass, river_small_rocks, weathered_brown_planks, old_stone_wall, thatch_roof_angled,
-rough_linen, brown_leather, pine_bark, bark_brown_02
+rough_linen, brown_leather, pine_bark, bark_brown_02, jolcham_oak_bark_01, sakura_bark
 
-**Models:** rock_07, rock_09, moon_rock_02, rock_moss_set_01, tree_stump_01, fern_02, shrub_03,
-weed_plant_02, dandelion_01, flower_gazania
+**Models:** rock_07, rock_09, boulder_01, moon_rock_02, rock_moss_set_01, tree_stump_01,
+dead_tree_trunk_02, root_cluster_01, dry_branches_medium_01, fern_02, shrub_02, shrub_03,
+weed_plant_02, nettle_plant, periwinkle_plant, celandine_01, dandelion_01, flower_gazania,
+flower_ursinia, crystalline_iceplant, quiver_tree_02
 
-**Leaf and grass pictures** were cut from tree_small_02 and grass_medium_01.
+**Leaf pictures** were cut from fir_tree_01, pine_tree_01, island_tree_01, jacaranda_tree and
+tree_small_02.
 
 ## Fonts (SIL Open Font License 1.1)
 
