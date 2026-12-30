@@ -31,6 +31,16 @@ extends Resource
 @export var required_tier: int = 0
 ## Item id to amount.
 @export var drops: Dictionary[StringName, int] = {}
+## Days until it can be picked again. Zero never comes back.
+@export var regrows_after: int = 0
+## What stands there until then, or empty for nothing.
+@export var picked_form: StringName
+## This is what is left after picking.
+@export var is_picked: bool = false
+## Low enough to walk through.
+@export var is_walkable: bool = false
+## Plants per square metre where it grows in patches.
+@export var patch_density: float = 0.0
 
 
 func is_harvestable() -> bool:

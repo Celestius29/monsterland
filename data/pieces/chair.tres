@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"chair"
+display_name = "Chair"
+model = "res://assets/models/village/chair.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.45, 0)
+box_sizes = PackedVector3Array(0.46, 0.9, 0.44)
+box_tilts = PackedFloat32Array(0)
+station = &"seat"
+comfort = 1

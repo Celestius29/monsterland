@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_manage"
+title = "See who is with you"
+hint = "Press {companions}."
+event = &"opened_companions"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &""
+is_lesson = true
+stage = "Friends in the wild"
+needs_people = true
+tip = "{companions} shows your companions: their skills, their gifts, and what they still need to grow into something new. Six can travel with you, and the rest wait at home."

@@ -3,12 +3,16 @@ extends Node3D
 ## Sun, moon, sky, fog and exposure through the day.
 
 signal hour_passed(hour: int)
+## Time jumped ahead, by this many hours.
+signal skipped(hours: float)
 
 const FOG_DENSITY: float = 0.00105
 
-@export_range(1.0, 120.0, 1.0, "suffix:min") var day_length: float = 24.0
+@export_range(1.0, 120.0, 1.0, "suffix:min") var day_length: float = 36.0
 @export_range(0.0, 24.0, 0.01, "suffix:h") var time_of_day: float = 8.5
 @export var day_number: int = 1
+## How fast time runs. The first lessons slow it down, so a new traveller sees the hamlet awake.
+var pace: float = 1.0
 
 var environment := Environment.new()
 
@@ -38,7 +42,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var before := int(time_of_day)
-	time_of_day += delta * 24.0 / (day_length * 60.0)
+	time_of_day += delta * pace * 24.0 / (day_length * 60.0)
 	if time_of_day >= 24.0:
 		time_of_day -= 24.0
 		day_number += 1
@@ -54,6 +58,7 @@ func skip(hours: float) -> void:
 		time_of_day -= 24.0
 		day_number += 1
 	_apply()
+	skipped.emit(hours)
 
 
 func is_night() -> bool:

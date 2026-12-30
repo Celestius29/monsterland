@@ -10,3 +10,4 @@ description = "Sticky, golden, and it burns."
 category = 0
 model = "res://assets/models/items/resin.glb"
 max_stack = 99
+value = 3

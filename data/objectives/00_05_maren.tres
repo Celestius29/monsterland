@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_maren"
+title = "Meet the keeper"
+hint = "Someone is waving by the fire. Walk up to her and press {interact}."
+event = &"met_maren"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &"maren"
+is_lesson = true
+stage = "Moving about"
+needs_people = true
+is_essential = true
+tip = "Press {interact} to talk, open, rest at a fire, and use whatever you point at."

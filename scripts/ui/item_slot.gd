@@ -1,7 +1,7 @@
 class_name ItemSlot
 extends Control
-## Shows one inventory slot. Can be dragged onto another slot of the same
-## inventory when `inventory` is set.
+## Shows one inventory slot. Can be dragged onto another slot when
+## `inventory` is set.
 
 signal clicked(index: int)
 
@@ -39,7 +39,7 @@ func show_stack(item: StringName, amount: int) -> void:
 	tooltip_text = ""
 	if not is_empty:
 		var definition := Definitions.items[item]
-		tooltip_text = "%s\n%s" % [definition.display_name, KeyBindings.fill_in(definition.description)]
+		tooltip_text = "%s\n%s" % [definition.display_name, definition.describe()]
 
 
 func _draw() -> void:
@@ -61,12 +61,13 @@ func _get_drag_data(_at: Vector2) -> Variant:
 	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	preview.size = Vector2(SIZE, SIZE)
 	set_drag_preview(preview)
-	return index
+	return self
 
 
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
-	return inventory != null and data is int
+	return inventory != null and data is ItemSlot
 
 
 func _drop_data(_at: Vector2, data: Variant) -> void:
-	inventory.move(data, index)
+	var source: ItemSlot = data
+	source.inventory.swap_with(source.index, inventory, index)

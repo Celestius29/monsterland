@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fruit_tart"
+display_name = "Fruit Tart"
+description = "Too pretty to cut. Cut it."
+category = 3
+model = "res://assets/models/food/fruit_tart.glb"
+max_stack = 20
+rarity = 1
+value = 20
+tags = Array[StringName]([&"dairy", &"dish", &"fruit", &"grain"])
+health_restored = 55.0
+stamina_restored = 50.0
+trust = 42.0
+boost = 7
+boost_strength = 0.3
+boost_seconds = 420.0
+is_drink = false

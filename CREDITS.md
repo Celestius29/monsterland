@@ -19,6 +19,8 @@ tree_small_02.
 **Fabrics:** rough_linen, brown_leather, fabric_leather_01, fabric_leather_02, wool_boucle, knitted_fleece,
 poly_wool_herringbone, cotton_jersey, denim_fabric, hessian_230
 
+**House walls:** white_plaster_rough_01
+
 ## People
 
 - **Bodies and faces:** the base body, its face shapes, skins, teeth, brows and lashes come from

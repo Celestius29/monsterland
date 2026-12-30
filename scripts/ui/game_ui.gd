@@ -6,12 +6,26 @@ extends CanvasLayer
 signal menu_requested
 signal quit_requested
 
+## The screens that have a key of their own, by action.
+const SCREENS: Dictionary[StringName, StringName] = {
+	&"inventory": &"inventory_screen", &"companions": &"companion_screen", &"map": &"map_screen", &"journal": &"journal_screen"}
+## What the lessons hear when a screen opens.
+const OPENED_EVENTS: Dictionary[StringName, StringName] = {
+	&"InventoryScreen": &"opened_bag", &"CompanionScreen": &"opened_companions", &"JournalScreen": &"opened_journal"}
+
 var game: Game
 var settings: Settings
 var hud := GameHud.new()
 var inventory_screen := InventoryScreen.new()
 var companion_screen := CompanionScreen.new()
 var pause_menu := PanelContainer.new()
+var journal_screen := JournalScreen.new()
+var map_screen := MapScreen.new()
+var trade_screen := TradeScreen.new()
+var starter_screen := StarterScreen.new()
+var dialogue_panel := DialoguePanel.new()
+var cooking_screen := CookingScreen.new()
+var chest_screen := ChestScreen.new()
 ## The open screen, or null while playing.
 var current: Control
 
@@ -43,11 +57,16 @@ func connect_game() -> void:
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shade.hide()
 	_root.add_child(_shade)
-	for screen: Control in [inventory_screen, companion_screen, pause_menu]:
+	for screen: Control in _get_screens():
 		_shade.add_child(screen)
 		screen.hide()
 	inventory_screen.setup(context)
-	companion_screen.setup(context)
+	for screen: Control in [companion_screen, journal_screen, map_screen, trade_screen, starter_screen, cooking_screen, chest_screen]:
+		screen.call(&"setup", context)
+	starter_screen.chosen.connect(close)
+	dialogue_panel.finished.connect(func() -> void:
+		if current == dialogue_panel:
+			close())
 	_build_downed()
 	_root.move_child(_loading, -1)
 	game.loading_progressed.connect(_loading_bar.set_share)
@@ -57,6 +76,21 @@ func connect_game() -> void:
 	context.player.downed.connect(_on_downed)
 	settings.changed.connect(hud.refresh_keys)
 	context.player.actions.nest_opened.connect(func() -> void: open(companion_screen))
+	context.player.actions.talk_started.connect(_talk)
+	context.player.actions.notices_opened.connect(func() -> void: open(journal_screen))
+	context.player.actions.starter_shown.connect(func(index: int) -> void:
+		starter_screen.show_starter(index)
+		open(starter_screen))
+	context.player.actions.cooking_opened.connect(func(station: Structure) -> void:
+		cooking_screen.show_station(station)
+		open(cooking_screen))
+	context.player.actions.chest_opened.connect(func(chest: Structure) -> void:
+		chest_screen.show_chest(chest)
+		open(chest_screen))
+	context.player.combatant.hit_taken.connect(func(_amount: float, _hit: Hit) -> void:
+		if current == cooking_screen:
+			close())
+	context.screen_requested.connect(_on_screen_requested)
 	context.player.actions.workbench_opened.connect(func() -> void: open(inventory_screen))
 
 
@@ -64,16 +98,19 @@ func open(screen: Control) -> void:
 	if not game.has_started or not game.context.player.combatant.is_alive():
 		return
 	if current:
-		current.hide()
+		_leave(current)
 	current = screen
+	# A conversation leaves the world in view.
+	_shade.color.a = 0.0 if screen in [dialogue_panel, cooking_screen] else 0.45
 	_shade.show()
 	screen.show()
-	if screen == inventory_screen:
-		inventory_screen.refresh()
-	elif screen == companion_screen:
-		companion_screen.refresh()
-	else:
+	if screen == pause_menu:
 		_show_pause_home()
+	elif screen.has_method(&"refresh"):
+		screen.call(&"refresh")
+	var kind: StringName = (screen.get_script() as Script).get_global_name() if screen.get_script() != null else &""
+	if OPENED_EVENTS.has(kind):
+		game.context.objectives.notify(OPENED_EVENTS[kind])
 	get_tree().paused = screen == pause_menu
 	game.controller.input.set_mouse_captured(false)
 	_center.call_deferred(screen)
@@ -82,11 +119,42 @@ func open(screen: Control) -> void:
 func close() -> void:
 	if not current:
 		return
-	current.hide()
+	_leave(current)
 	current = null
 	_shade.hide()
 	get_tree().paused = false
 	game.controller.input.set_mouse_captured(true)
+
+
+func _get_screens() -> Array[Control]:
+	return [inventory_screen, companion_screen, journal_screen, map_screen, trade_screen, starter_screen, cooking_screen, chest_screen, dialogue_panel, pause_menu]
+
+
+func _leave(screen: Control) -> void:
+	screen.hide()
+	if screen == dialogue_panel:
+		dialogue_panel.leave()
+	elif screen == cooking_screen:
+		cooking_screen.leave()
+
+
+func _talk(npc: Npc) -> void:
+	game.controller.face(npc.global_position - game.controller.global_position)
+	open(dialogue_panel)
+	if current == dialogue_panel:
+		dialogue_panel.begin(npc)
+
+
+func _on_screen_requested(kind: StringName, npc: Npc) -> void:
+	match kind:
+		&"trade":
+			trade_screen.show_merchant(npc.definition)
+			open(trade_screen)
+		&"starter":
+			starter_screen.show_starter(0)
+			open(starter_screen)
+		_:
+			push_error("Nobody knows how to show %s" % kind)
 
 
 func _input(event: InputEvent) -> void:
@@ -97,21 +165,34 @@ func _input(event: InputEvent) -> void:
 	elif get_viewport().gui_get_focus_owner() is LineEdit:
 		# Letters belong to the name being typed.
 		return
-	elif event.is_action_pressed(&"inventory") or event.is_action_pressed(&"companions"):
-		var wanted: Control = inventory_screen if event.is_action_pressed(&"inventory") else companion_screen
-		if current == pause_menu:
+	else:
+		var wanted: Control = null
+		for action: StringName in SCREENS:
+			if event.is_action_pressed(action):
+				wanted = get(SCREENS[action])
+		if not wanted or current == pause_menu:
 			return
-		if current == wanted:
+		# While talking or choosing, those keys only end the talk.
+		if current == wanted or current in [dialogue_panel, starter_screen]:
 			close()
 		else:
 			open(wanted)
-	else:
-		return
 	get_viewport().set_input_as_handled()
 
 
 func _center(screen: Control) -> void:
 	screen.reset_size()
+	if screen == dialogue_panel:
+		screen.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE, 60)
+		screen.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		screen.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		return
+	if screen == cooking_screen:
+		# To one side, so the fire stays in view.
+		screen.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_KEEP_SIZE, 60)
+		screen.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		screen.grow_vertical = Control.GROW_DIRECTION_BOTH
+		return
 	screen.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
 	screen.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	screen.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -132,11 +213,8 @@ func _on_mouse_capture_changed(is_captured: bool) -> void:
 
 
 func _on_action(action: StringName) -> void:
-	match action:
-		&"inventory":
-			open(inventory_screen)
-		&"companions":
-			open(companion_screen)
+	if SCREENS.has(action):
+		open(get(SCREENS[action]))
 
 
 func _show_pause_home() -> void:

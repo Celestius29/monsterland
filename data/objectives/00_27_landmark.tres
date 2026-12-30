@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_landmark"
+title = "Find a waystone"
+hint = "Old stones stand on open ground. Lay a hand on one with {interact}."
+event = &"landmark"
+amount = 1
+experience = 60
+rewards = Dictionary[StringName, int]({})
+mark = &"waystone"
+is_lesson = true
+stage = "Finding your way"
+needs_people = true
+tip = "A waystone shows you the land around it and takes away your aches."

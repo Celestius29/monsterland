@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_danger"
+title = "Ask Maren about danger"
+hint = "She knows how to get out of trouble."
+event = &"heard_danger"
+amount = 1
+experience = 40
+rewards = Dictionary[StringName, int]({})
+mark = &"maren"
+is_lesson = true
+stage = "Holding your own"
+needs_people = true
+tip = "Everything warns you before it strikes. Roll or guard, then hit back while it recovers. If it is too much, run, break its line of sight or get to a camp. Enemies give up after a while. If you fall you wake where you last rested, with everything you had."

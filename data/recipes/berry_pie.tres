@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cooking/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"berry_pie"
+method = &"oven"
+seconds = 11.0
+ingredients = Dictionary[StringName, int]({&"sunberry": 5, &"flour": 1, &"egg": 1})
+discovery = 2
+hint = ""

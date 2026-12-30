@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_craft"
+title = "Make a flint dagger"
+hint = "Open your bag with {inventory} and find it on the right. It needs no workbench."
+event = &"craft:flint_dagger"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &""
+is_lesson = true
+stage = "Making things"
+needs_people = true
+tip = "Everything you can make is on the right of your bag. Some things need a workbench, a hearth or a kitchen nearby."

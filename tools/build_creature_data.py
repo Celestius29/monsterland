@@ -115,6 +115,8 @@ def main():
                 paths.append(path)
             common, uncommon, stone = MATERIALS[family["element"]]
             loot = [(common, (.5, .7, .85)[stage - 1], 1, stage), (uncommon, (.04, .14, .28)[stage - 1], 1, 1), ("lumen_shard", (.10, .25, .5)[stage - 1], 1, 1)]
+            if family["element"] == "tide":
+                loot.append(("river_fish", .35, 1, 1))
             if stage > 1:
                 loot.append((stone, (.005, .01)[stage - 2], 1, 1))
             stats = [a * b for a, b in zip(STAGES[stage], ROLES[form["role"]])]

@@ -120,6 +120,7 @@ func dodge() -> void:
 	_time = 0.0
 	controller.model.act(_action)
 	context.play(&"roll", controller.global_position, 1.0, -6.0)
+	context.objectives.notify(&"dodged")
 
 
 ## Lets go of whatever is going on, as when falling or changing hands.

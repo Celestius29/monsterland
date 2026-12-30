@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_bond"
+title = "Win it over"
+hint = "Hold a bond charm and throw it with {secondary_action}. Your chance is shown. Tire the creature with a light blow first, or feed it berries, and the chance rises."
+event = &"bond"
+amount = 1
+experience = 60
+rewards = Dictionary[StringName, int]({&"bond_charm": 2})
+mark = &"creature"
+is_lesson = true
+stage = "Friends in the wild"
+needs_people = true
+tip = "Hold a charm and point at a creature to see your chance. It rises when the creature is tired, burning, chilled or otherwise troubled, and when it trusts you. Food earns trust. Rare, grown and high-level creatures are harder."

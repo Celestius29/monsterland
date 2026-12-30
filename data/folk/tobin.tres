@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NpcDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/people/npc_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tobin"
+dialogue = {"start": [{"if": "!met_tobin", "go": "hello"}, {"go": "chat"}], "hello": {"say": ["A customer! No, don't deny it, I can hear your pockets.", "Tobin Reed, buyer and seller of nearly everything. If you've cut it, picked it or pulled it off a boar, I'll give you coins for it. And coins, my friend, become other things."], "do": "event:met_tobin; give:bond_charm 1", "choices": [{"say": "Show me what you have.", "do": "trade"}, {"say": "How do prices work?", "go": "prices"}, {"say": "Goodbye."}]}, "prices": {"say": ["Fairly! I pay a bit under half of what I ask, or I'd be out on the road with you.", "Bring me ten of one thing and the tenth fetches less. New day, new prices. That's the whole trade, and I've told you for free."], "choices": [{"say": "Let's see the goods.", "do": "trade"}, {"say": "Goodbye."}]}, "chat": {"say": ["Buying, selling, or hiding from Corin?"], "choices": [{"say": "Show me what you have.", "do": "trade"}, {"say": "How do prices work?", "go": "prices"}, {"say": "Goodbye."}]}}
+display_name = "Tobin Reed"
+trade = "Merchant"
+temper = 3
+place = &"greenvale_hamlet"
+voice_pitch = 1.1
+appearance = {"name": "Tobin", "frame": "broad", "tone": 7, "age": 0.18, "eye_color": "3d2817", "hair_color": "4c3a32", "beard_color": "4c3a32", "shapes": {"brow_angle": 0.28, "smile": 0.5, "eye_open": 0.3, "kin_a": 0.8, "kin_b": -0.2, "face_round": 0.3, "lips": 0.2, "heavy": 0.15}, "parts": {"hair": "hair_curls", "beard": "beard_moustache", "brows": "brow_arched", "shirt": "linen_shirt", "outer": "tunic", "trousers": "loose_trousers", "boots": "ankle_boots", "belt": "satchel", "jewellery": "earrings"}, "dyes": {"outer": "8a5a24", "shirt": "cfc3a8", "trousers": "4a4038"}, "height": 1.02}
+bed = &"store_bed"
+work = PackedStringArray("stall arrange", "stall stand", "stall talk", "store_table arrange")
+meals = PackedStringArray("hall_eat_3 eat", "bench_2 eat")
+leisure = PackedStringArray("chat_1 talk", "bench_2 sit", "chat_4 talk", "stall_front look")
+greetings = PackedStringArray("You look like someone with a full bag!", "Two of those for the price of two!", "Fresh this morning. Most of it.")
+goods = Dictionary[StringName, int]({&"bond_charm": 6, &"sunberry": 15, &"fibre": 20, &"resin": 10, &"wood": 20, &"stone": 20, &"lantern": 2, &"arrow": 40, &"lumen_shard": 2, &"flour": 8, &"honey": 2, &"river_fish": 4, &"mussels": 10, &"citrus": 6, &"ember_pepper": 3, &"note_seafood_platter": 1})
+buys = PackedInt32Array(0, 3, 4, 2, 1)

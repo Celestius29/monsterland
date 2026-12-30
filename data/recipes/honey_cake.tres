@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cooking/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"honey_cake"
+method = &"oven"
+seconds = 10.0
+ingredients = Dictionary[StringName, int]({&"honey": 1, &"flour": 1, &"egg": 2})
+discovery = 2
+hint = ""

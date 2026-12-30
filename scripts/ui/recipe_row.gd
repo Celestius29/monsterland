@@ -39,7 +39,7 @@ func _init(new_item: ItemDefinition) -> void:
 
 
 func refresh(inventory: Inventory, stations: Array[StringName]) -> void:
-	tooltip_text = KeyBindings.fill_in(item.description)
+	tooltip_text = item.describe()
 	for child: Node in _needs.get_children():
 		if child is Label:
 			var ingredient: StringName = child.get_meta(&"ingredient")

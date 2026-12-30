@@ -10,3 +10,4 @@ description = "Rust-red stone, heavier than it looks."
 category = 0
 model = "res://assets/models/items/iron_ore.glb"
 max_stack = 99
+value = 6

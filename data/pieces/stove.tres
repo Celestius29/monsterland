@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"stove"
+display_name = "Kitchen Stove"
+model = "res://assets/models/village/stove.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.6, 0)
+box_sizes = PackedVector3Array(1.5, 1.2, 0.8)
+box_tilts = PackedFloat32Array(0)
+light_energy = 0.9
+light_offset = Vector3(0, 0.5, 0.5)
+light_color = Color(1, 0.5, 0.2, 1)
+station = &"stove"
+comfort = 4

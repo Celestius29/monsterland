@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"smithy"
+display_name = "Smithy"
+model = "res://assets/models/village/smithy.glb"
+snap = 2
+box_centers = PackedVector3Array(-2.6, 1.3, -1.9, -2.6, 1.3, 1.9, 2.6, 1.3, -1.9, 2.6, 1.3, 1.9, 0, 1.125, -1.9, 0, 3.336, 1.308, 0, 3.336, -1.308, 2.62, 2.987, 0, -2.62, 2.987, 0, -1.5, 0.5, -1.05, -1.5, 2.5, -1.35, 1, 0.43, 0.1, 1.5, 0.5, -1.55)
+box_sizes = PackedVector3Array(0.24, 2.6, 0.24, 0.24, 2.6, 0.24, 0.24, 2.6, 0.24, 0.24, 2.6, 0.24, 5.2, 2.85, 0.28, 6, 0.3, 3.046, 6, 0.3, 3.046, 0.22, 0.799, 2.2, 0.22, 0.799, 2.2, 1.7, 1.4, 1.3, 1.3, 3, 0.8, 0.55, 0.9, 0.5, 1.9, 1, 0.42)
+box_tilts = PackedFloat32Array(0, 0, 0, 0, 0, 36, -36, 0, 0, 0, 0, 0, 0)
+light_energy = 2.2
+light_offset = Vector3(-1.4, 1.2, -0.9)
+light_color = Color(1.0, 0.48, 0.18, 1)

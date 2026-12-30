@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NpcDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/people/npc_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"odran"
+dialogue = {"start": [{"if": "!met_odran", "go": "hello"}, {"if": "quest:good_iron:ready", "go": "good_iron_ready"}, {"go": "chat"}], "hello": {"say": ["Odran. Smith.", "You're holding that wrong. Doesn't matter. You'll learn or you'll drop it."], "do": "event:met_odran", "choices": [{"say": "What do you sell?", "do": "trade"}, {"say": "Any advice on weapons?", "go": "weapons"}, {"say": "Goodbye."}]}, "chat": {"say": ["What."], "choices": [{"say": "Do you need anything for the forge?", "if": "can:good_iron", "go": "good_iron_offer"}, {"say": "Let me see your work.", "do": "trade"}, {"say": "Any advice on weapons?", "go": "weapons"}, {"say": "Goodbye."}]}, "weapons": {"say": ["Dagger, you hit often. Sword, you hit well. Hammer, you hit once.", "Hold the swing for a heavy blow. It knocks them off their feet if they're not ready. Bow's for people who don't like being hit."], "choices": [{"say": "Clear enough.", "go": "chat"}, {"say": "Goodbye."}]}, "good_iron_ready": {"say": ["That clanking. Is that for me?"], "choices": [{"say": "Four, as you asked.", "do": "finish:good_iron", "go": "good_iron_done"}]}, "good_iron_done": {"say": ["Good weight. No slag.", "Here. Three ingots I had put by. Don't spend them on something silly."], "choices": [{"say": "Glad to help.", "go": "chat"}, {"say": "Goodbye."}]}, "good_iron_offer": {"say": ["Ore. That's what I need. No carts since spring.", "Red boulders, up where it gets rocky. You want a pickaxe, not your fists. Bring me four."], "choices": [{"say": "Four lumps of ore. Done.", "do": "quest:good_iron", "go": "good_iron_taken"}, {"say": "Not now.", "go": "chat"}]}, "good_iron_taken": {"say": ["A stone pickaxe will do it. A bench will make you one."]}}
+display_name = "Odran Pike"
+trade = "Blacksmith"
+temper = 1
+place = &"greenvale_hamlet"
+voice_pitch = 0.72
+appearance = {"name": "Odran", "frame": "broad", "tone": 3, "age": 0.42, "eye_color": "2b1a0e", "hair_color": "1e1918", "beard_color": "1e1918", "shapes": {"brow_angle": 0.28, "smile": -0.1, "eye_open": 0.3, "kin_b": 0.4, "muscle": 0.85, "heavy": 0.3, "jaw_width": 0.5, "brow_height": -0.3}, "parts": {"hair": "hair_cropped", "beard": "beard_short", "brows": "brow_heavy", "shirt": "undershirt", "outer": "jerkin", "trousers": "leather_trousers", "boots": "traveller_boots", "gloves": "gauntlets", "belt": "belt_plain"}, "dyes": {"shirt": "6a5f50", "outer": "3a2a1e"}, "scar": 1, "height": 1.06}
+bed = &"smith_bed"
+work = PackedStringArray("anvil hammer", "forge mend", "anvil hammer", "smith_yard look")
+meals = PackedStringArray("hall_eat_2 eat", "hall_eat_1 eat")
+leisure = PackedStringArray("smith_yard look", "bench_4 sit")
+greetings = PackedStringArray("Hm.", "Don't touch that. Hot.", "You again. Good.")
+goods = Dictionary[StringName, int]({&"iron_ingot": 4, &"stone_axe": 1, &"stone_pickaxe": 1, &"stone_hammer": 1, &"flint_dagger": 2, &"hunting_bow": 1, &"arrow": 40})
+buys = PackedInt32Array(0, 1, 2)

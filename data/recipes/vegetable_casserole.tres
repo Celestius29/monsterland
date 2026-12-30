@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cooking/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"vegetable_casserole"
+method = &"oven"
+seconds = 11.0
+ingredients = Dictionary[StringName, int]({&"tomato": 2, &"any:vegetable": 2})
+discovery = 1
+hint = "Tomatoes, and others like them, in an oven."

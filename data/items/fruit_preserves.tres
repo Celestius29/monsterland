@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fruit_preserves"
+display_name = "Fruit Preserves"
+description = "Summer, with a lid on."
+category = 3
+model = "res://assets/models/food/fruit_preserves.glb"
+max_stack = 20
+rarity = 0
+value = 21
+tags = Array[StringName]([&"dish", &"flower", &"fruit", &"sweet"])
+health_restored = 35.0
+stamina_restored = 30.0
+trust = 34.0
+boost = 7
+boost_strength = 0.15
+boost_seconds = 300.0
+is_drink = false

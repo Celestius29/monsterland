@@ -68,3 +68,5 @@ shore_mobs = Dictionary[StringName, float]({
 &"mire_ooze": 1.6,
 &"pond_turtle": 1.6
 })
+crops = Dictionary[StringName, float]({&"mushroom_ring": 0.035, &"glowcap_cluster": 0.02, &"honey_stump": 0.04, &"basil_patch": 0.016, &"pear_tree": 0.022, &"grape_bush": 0.022, &"sage_bush": 0.014, &"bean_vine": 0.012, &"feverleaf_patch": 0.012})
+shore_crops = Dictionary[StringName, float]({&"kelp_drift": 0.16, &"mussel_rock": 0.16})

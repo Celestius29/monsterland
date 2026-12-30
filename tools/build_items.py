@@ -50,6 +50,10 @@ class Model:
                     if np.cross(q[1] - q[0], q[2] - q[0]) @ n < 0:
                         q = q[::-1]
                     polygons.append((q, n, u))
+        for s in np.array(np.meshgrid((1, -1), (1, -1), (1, -1))).reshape(3, -1).T:  # Corners.
+            q = np.array([s * (half - bevel * (1 - np.eye(3)[a])) for a in range(3)])
+            f = [[0, 1, 2]] if np.cross(q[1] - q[0], q[2] - q[0]) @ s > 0 else [[0, 2, 1]]
+            self.add(material, q @ turn.T + at, np.tile(turn @ (s * .57735), (3, 1)), q[:, :2] + jitter, f, shade)
         for q, n, axis in polygons:
             others = [a for a in range(3) if a != axis]
             a = long if long in others else others[0]

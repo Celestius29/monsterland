@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/quest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"two_more"
+title = "A Fuller Fire"
+giver = &"maren"
+description = "Maren says two creatures by one fire is company, and three is a home."
+goal = "Bond with two more creatures"
+report = "Tell Maren"
+event = &"bond"
+amount = 2
+items = Dictionary[StringName, int]({})
+rewards = Dictionary[StringName, int]({&"keepers_charm": 3})
+coins = 30
+experience = 80
+teaches = Array[StringName]([])

@@ -26,6 +26,13 @@ var view_distance: int = 9:
 		view_distance = clampi(value, 4, 20)
 		_rebuild_offsets()
 
+## Plants that were picked grow back as the days pass.
+var today: int = 1:
+	set(value):
+		if today != value:
+			today = value
+			_regrow()
+
 var _chunks: Dictionary[Vector2i, Chunk] = {}
 var _pending: Dictionary[Vector2i, bool] = {}
 var _offsets: Array[Vector2i] = []
@@ -150,7 +157,7 @@ func get_props_near(point: Vector3, radius: float) -> Array[PlacedProp]:
 
 ## True if digging or raising ground here would uproot something or touch the arena.
 func is_protected(center: Vector3, radius: float) -> bool:
-	if generator.is_near_shrine(center.x, center.z, radius + 1.0):
+	if generator.is_near_shrine(center.x, center.z, radius + 1.0) or generator.is_settled(center.x, center.z, radius):
 		return true
 	if center.y - radius < 3.0:
 		return true
@@ -198,8 +205,12 @@ func remove_prop(prop: PlacedProp) -> void:
 	if not chunk or not chunk.data.props.has(prop):
 		return
 	chunk.data.props = chunk.data.props.filter(func(other: PlacedProp) -> bool: return other != prop)
+	if prop.definition.regrows_after > 0:
+		chunk.data.resting.append(prop)
+		if not prop.definition.picked_form.is_empty():
+			chunk.data.props.append(_make_picked(prop))
 	var changes := storage.get_changes(coord)
-	changes.removed_props[prop.id] = 1
+	changes.removed_props[prop.id] = today
 	changes.is_dirty = true
 	_mark_for_rebuild(coord)
 	prop_removed.emit(prop)
@@ -223,6 +234,62 @@ func clear_decorations(center: Vector3, radius: float) -> void:
 
 
 # --- Internals ---
+
+func _regrow() -> void:
+	for coord: Vector2i in _chunks:
+		var data := _chunks[coord].data
+		if data.resting.is_empty():
+			continue
+		var changes := storage.get_changes(coord)
+		var due := data.resting.filter(func(prop: PlacedProp) -> bool: return _is_due(prop, changes, today) and not _is_disturbed(prop, changes))
+		if due.is_empty():
+			continue
+		var ids := due.map(func(prop: PlacedProp) -> int: return prop.id)
+		var props := data.props.filter(func(prop: PlacedProp) -> bool: return prop.id not in ids)
+		props.append_array(due)
+		data.props = props
+		data.resting = data.resting.filter(func(prop: PlacedProp) -> bool: return prop.id not in ids)
+		_mark_for_rebuild(coord)
+
+
+static func _is_due(prop: PlacedProp, changes: WorldStorage.Changes, day: int) -> bool:
+	return day - changes.removed_props[prop.id] >= prop.definition.regrows_after
+
+
+## Nothing comes back where the ground was dug up, or where someone has built.
+static func _is_disturbed(prop: PlacedProp, changes: WorldStorage.Changes) -> bool:
+	var at := prop.transform.origin
+	for clearing: Vector3 in changes.clearings:
+		if Vector2(at.x, at.z).distance_to(Vector2(clearing.x, clearing.y)) < clearing.z:
+			return true
+	var column := (floori(at.z) & 15) * ChunkData.SIZE + (floori(at.x) & 15)
+	return changes.samples.keys().any(func(index: int) -> bool: return index % ChunkData.AREA == column)
+
+
+static func _make_picked(prop: PlacedProp) -> PlacedProp:
+	var picked := PlacedProp.new()
+	picked.id = prop.id
+	picked.definition = Definitions.props[prop.definition.picked_form]
+	picked.variant = prop.variant
+	picked.transform = prop.transform
+	return picked
+
+
+## Leaves out what is gone for good, and sorts out what is growing back.
+static func _apply_removals(data: ChunkData, changes: WorldStorage.Changes, day: int) -> void:
+	var kept: Array[PlacedProp] = []
+	for prop: PlacedProp in data.props:
+		if not changes.removed_props.has(prop.id):
+			kept.append(prop)
+		elif prop.definition.regrows_after > 0 and not _is_disturbed(prop, changes):
+			if _is_due(prop, changes, day):
+				kept.append(prop)
+				continue
+			data.resting.append(prop)
+			if not prop.definition.picked_form.is_empty():
+				kept.append(_make_picked(prop))
+	data.props = kept
+
 
 func _index(point: Vector3i) -> int:
 	return ChunkData.index_of(point.x & 15, point.y, point.z & 15)
@@ -360,12 +427,12 @@ func _request_chunk(coord: Vector2i) -> void:
 	if _pending.has(coord):
 		return
 	_pending[coord] = true
-	_jobs.add(_generate.bind(coord, storage.get_changes(coord)), _on_chunk_generated)
+	_jobs.add(_generate.bind(coord, storage.get_changes(coord), today), _on_chunk_generated)
 
 
 ## Runs on a worker thread. `changes` is not modified while the chunk is pending,
 ## because only loaded chunks can be edited.
-func _generate(coord: Vector2i, changes: WorldStorage.Changes) -> ChunkData:
+func _generate(coord: Vector2i, changes: WorldStorage.Changes, day: int) -> ChunkData:
 	var data := generator.generate(coord)
 	if changes.is_empty():
 		return data
@@ -373,8 +440,7 @@ func _generate(coord: Vector2i, changes: WorldStorage.Changes) -> ChunkData:
 		data.density[index] = changes.samples[index] & 255
 		data.materials[index] = changes.samples[index] >> 8
 	data.rebuild_all_tops()
-	data.props = data.props.filter(func(prop: PlacedProp) -> bool:
-		return not changes.removed_props.has(prop.id))
+	_apply_removals(data, changes, day)
 	if not changes.samples.is_empty():
 		var edited: Dictionary[int, bool] = {}
 		for index: int in changes.samples:

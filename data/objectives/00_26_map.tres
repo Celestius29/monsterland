@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_map"
+title = "Open your map"
+hint = "Press {map}. Drag to look around, and use the wheel to come closer."
+event = &"opened_map"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &""
+is_lesson = true
+stage = "Finding your way"
+needs_people = true
+tip = "{map} opens the map. Only land you have seen is drawn. Below it you can read how dangerous the country around you is. It gets wilder the further you go from where you began."

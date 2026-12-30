@@ -5,10 +5,12 @@ extends Node
 
 signal collected(item: ItemDefinition, amount: int)
 signal selection_changed(index: int)
+signal coins_changed
 signal downed
 signal respawned
 
 const SPRINT_COST: float = 9.0
+const STAMINA_REGENERATION: float = 22.0
 ## After being hurt, nothing else hurts for this long.
 const GRACE_SECONDS: float = 0.45
 const STARTING_ITEMS: Dictionary[StringName, int] = {&"wooden_club": 1, &"sunberry": 3, &"bond_charm": 2}
@@ -26,6 +28,15 @@ var hand_view := HandView.new()
 var start_position: Vector2
 var respawn_position: Vector3
 var selected: int = 0
+var coins: int = 0
+## The creature chosen at the keeper's camp, or empty.
+var starter: StringName
+## What the last meal still does.
+var nourishment := Nourishment.new()
+## How often each dish has turned out well.
+var cooked: Dictionary[StringName, int] = {}
+## Recipes learned from people, notes and by trying, by item.
+var learned: Array[StringName] = []
 
 var _held: ItemDefinition
 var _comfort_check_left: float = 0.0
@@ -57,6 +68,7 @@ func setup(new_context: GameContext, new_controller: PlayerController) -> void:
 	add_child(actions)
 	add_child(fighting)
 	combatant.grace = GRACE_SECONDS
+	nourishment.changed.connect(_on_nourishment_changed)
 	controller.model.stepped.connect(_on_stepped)
 	_update_held_item()
 
@@ -66,9 +78,11 @@ func _physics_process(delta: float) -> void:
 	_comfort_check_left -= delta
 	if _comfort_check_left <= 0.0:
 		_comfort_check_left = 1.0
-		vitals.health_regeneration = 0.35 + context.settlement.get_comfort(controller.global_position) * 0.04
+		vitals.health_regeneration = 0.35 + context.settlement.get_comfort(controller.global_position) * 0.04 \
+				+ nourishment.get_strength(Nourishment.Boost.MENDING)
+	nourishment.update(delta)
 	vitals.update(delta)
-	controller.speed_factor = combatant.statuses.get_speed_factor()
+	controller.speed_factor = combatant.statuses.get_speed_factor() * (1.0 + nourishment.get_strength(Nourishment.Boost.SWIFTNESS))
 	if controller.is_sprinting and controller.is_moving():
 		vitals.use_stamina(minf(SPRINT_COST * delta, vitals.stamina))
 	if vitals.stamina < 1.0:
@@ -101,6 +115,44 @@ func collect(item: StringName, amount: int) -> void:
 		context.objectives.notify(StringName("collect:" + item), amount - left)
 
 
+func earn(amount: int) -> void:
+	if amount > 0:
+		coins += amount
+		context.play(&"coins", controller.global_position, 1.0, -8.0)
+		context.post("+%d coins" % amount)
+		coins_changed.emit()
+
+
+func spend(amount: int) -> bool:
+	if amount < 0 or coins < amount:
+		return false
+	coins -= amount
+	context.play(&"coins", controller.global_position, 0.9, -8.0)
+	coins_changed.emit()
+	return true
+
+
+func knows(recipe: StringName) -> bool:
+	if recipe in learned:
+		return true
+	if Definitions.recipes.has(recipe):
+		return Definitions.recipes[recipe].discovery == RecipeDefinition.Discovery.KNOWN
+	return not Definitions.items[recipe].is_secret
+
+
+## How practised a cook the player is, from 0 to 5.
+func get_cooking_skill() -> int:
+	return mini(cooked.size() / 3, 5)
+
+
+func learn(recipe: StringName) -> void:
+	if knows(recipe):
+		return
+	learned.append(recipe)
+	context.post("Recipe learned: %s" % Definitions.items[recipe].display_name)
+	context.objectives.notify(&"learned")
+
+
 func apply_level(should_restore: bool = false) -> void:
 	combatant.attack = progress.get_attack()
 	combatant.defence = progress.get_defence()
@@ -131,7 +183,8 @@ func to_data() -> Dictionary:
 	return {
 		"position": controller.global_position, "yaw": controller.camera_controller.yaw,
 		"health_share": combatant.vitals.get_health_share(), "respawn": respawn_position,
-		"start": start_position, "selected": selected,
+		"nourishment": nourishment.to_data(), "cooked": cooked,
+		"start": start_position, "selected": selected, "coins": coins, "starter": starter, "learned": learned,
 		"inventory": inventory.to_data(), "progress": progress.to_data(), "appearance": appearance.to_data()}
 
 
@@ -142,10 +195,29 @@ func load_data(data: Dictionary) -> void:
 	combatant.vitals.health = maxf(data["health_share"], 0.2) * combatant.vitals.max_health
 	start_position = data["start"]
 	respawn_position = data["respawn"]
+	coins = maxi(data.get("coins", 0), 0)
+	starter = StringName(data.get("starter", ""))
+	for recipe: Variant in data.get("learned", []):
+		if Definitions.items.has(StringName(recipe)):
+			learned.append(StringName(recipe))
+	nourishment.load_data(data.get("nourishment", []))
+	var dishes: Dictionary = data.get("cooked", {})
+	for dish: Variant in dishes:
+		if Definitions.recipes.has(StringName(dish)):
+			cooked[StringName(dish)] = int(dishes[dish])
 	controller.teleport(data["position"] if data["health_share"] > 0.0 else respawn_position)
 	controller.camera_controller.yaw = data["yaw"]
 	inventory.load_data(data["inventory"])
 	select(data["selected"])
+
+
+func _on_nourishment_changed() -> void:
+	combatant.vitals.stamina_regeneration = STAMINA_REGENERATION * (1.0 + nourishment.get_strength(Nourishment.Boost.VIGOUR))
+	combatant.defence_factor = 1.0 + nourishment.get_strength(Nourishment.Boost.WARDING)
+	combatant.resistances.clear()
+	for portion: Nourishment.Portion in nourishment.get_portions():
+		if portion.item.boost == Nourishment.Boost.RESISTANCE:
+			combatant.resistances[portion.item.resists] = nourishment.get_strength(Nourishment.Boost.RESISTANCE, portion.item.resists)
 
 
 func _update_held_item() -> void:

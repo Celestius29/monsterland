@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"glowcap"
+display_name = "Glowcaps"
+description = "Cook it until it stops lighting the pan."
+category = 3
+model = "res://assets/models/food/glowcap.glb"
+max_stack = 99
+rarity = 1
+value = 7
+tags = Array[StringName]([&"mushroom"])
+health_restored = 0.0
+stamina_restored = 0.0
+trust = 18.0
+element = 8

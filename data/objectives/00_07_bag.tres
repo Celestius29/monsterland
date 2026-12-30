@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_bag"
+title = "Look in your bag"
+hint = "Press {inventory}. Drag things onto the bar to have them at hand, and press {inventory} again to close it."
+event = &"opened_bag"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &""
+is_lesson = true
+stage = "Living off the land"
+needs_people = true
+tip = "{inventory} opens your bag. The numbers 1 to 8 choose from the bar. Hold a berry and press {secondary_action} to eat it."

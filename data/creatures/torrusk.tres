@@ -32,6 +32,13 @@ most = 1
 
 [sub_resource type="Resource" id="s4"]
 script = ExtResource("5")
+item = &"river_fish"
+chance = 0.35
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("5")
 item = &"tidalstone"
 chance = 0.005
 least = 1
@@ -64,4 +71,4 @@ bond_difficulty = 0.46
 abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
 passive = ExtResource("8")
 experience_reward = 52
-loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

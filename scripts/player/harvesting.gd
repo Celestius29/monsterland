@@ -21,6 +21,8 @@ var _has_struck: bool = true
 
 ## Empty if the item can harvest the prop, otherwise the reason.
 static func get_obstacle(prop: PropDefinition, item: ItemDefinition) -> String:
+	if prop.is_picked:
+		return "Picked clean. It will bear again in a few days."
 	if not prop.is_harvestable():
 		return "Nothing to gather"
 	if prop.required_tier > 0 and (not item or item.tool != prop.preferred_tool or item.tier < prop.required_tier):
@@ -87,7 +89,7 @@ func work(target: TargetFinder.Target, item: ItemDefinition, delta: float) -> bo
 	if _has_struck or _beat_time < CONTACT:
 		return is_strike
 	_has_struck = true
-	_work_done += speed * BEAT
+	_work_done += speed * BEAT * (1.0 + context.player.nourishment.get_strength(Nourishment.Boost.GATHERING))
 	progress_changed.emit(clampf(_work_done / needed, 0.0, 1.0))
 	_show_strike(target, prop, material)
 	if _work_done >= needed:

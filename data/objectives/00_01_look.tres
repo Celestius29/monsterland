@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_look"
+title = "Look around"
+hint = "Move the mouse. {toggle_camera} switches between seeing yourself and seeing through your own eyes."
+event = &"looked"
+amount = 6
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &""
+is_lesson = true
+stage = "Moving about"
+needs_people = false

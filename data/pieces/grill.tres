@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grill"
+display_name = "Grill"
+model = "res://assets/models/village/grill.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.36, 0)
+box_sizes = PackedVector3Array(1.3, 0.72, 0.96)
+box_tilts = PackedFloat32Array(0)
+light_energy = 1.2
+light_offset = Vector3(0, 0.7, 0)
+light_color = Color(1, 0.5, 0.2, 1)
+station = &"grill"
+comfort = 2

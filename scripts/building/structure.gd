@@ -4,6 +4,12 @@ extends StaticBody3D
 
 var id: int
 var definition: BuildPieceDefinition
+## Part of a settlement: the player can use it, but not take it down.
+var is_kept: bool = false
+## What a chest holds, or null for everything else.
+var contents: Inventory
+
+const CHEST_SLOTS: int = 24
 
 
 static func create(new_id: int, piece: BuildPieceDefinition, place: Transform3D) -> Structure:
@@ -14,6 +20,8 @@ static func create(new_id: int, piece: BuildPieceDefinition, place: Transform3D)
 	structure.transform = place
 	structure.collision_layer = PhysicsLayers.STRUCTURES
 	structure.collision_mask = 0
+	if piece.station == &"chest":
+		structure.contents = Inventory.new(CHEST_SLOTS)
 	structure.add_child(make_model(piece))
 	for i in piece.box_centers.size():
 		var shape := BoxShape3D.new()
@@ -33,14 +41,16 @@ static func create(new_id: int, piece: BuildPieceDefinition, place: Transform3D)
 		light.distance_fade_enabled = true
 		light.distance_fade_begin = 40.0
 		structure.add_child(light)
-	if piece.id == &"hearth":
-		structure.add_child(_make_flames())
+	if piece.flames > 0.0:
+		var flames := _make_flames()
+		flames.scale = Vector3.ONE * piece.flames
+		structure.add_child(flames)
 	return structure
 
 
 static func make_model(piece: BuildPieceDefinition) -> Node3D:
 	var model: Node3D = (load(piece.model) as PackedScene).instantiate()
-	ItemMaterials.apply(model)
+	ItemMaterials.apply(model, piece.tint)
 	return model
 
 

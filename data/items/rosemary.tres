@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rosemary"
+display_name = "Rosemary"
+description = "Likes poor soil and good company, such as a roast."
+category = 3
+model = "res://assets/models/food/rosemary.glb"
+max_stack = 99
+rarity = 0
+value = 2
+tags = Array[StringName]([&"herb"])
+health_restored = 0.0
+stamina_restored = 0.0
+trust = 10.0

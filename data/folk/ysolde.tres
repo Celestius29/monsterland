@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NpcDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/people/npc_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ysolde"
+dialogue = {"start": [{"if": "!met_ysolde", "go": "hello"}, {"if": "quest:sap:ready", "go": "sap_ready"}, {"go": "chat"}], "hello": {"say": ["Hold still. No, not you. The one behind you with the wet nose.", "Ysolde. I mend people and creatures, and I don't charge for it, because then they come before it's too late."], "do": "event:met_ysolde", "choices": [{"say": "Could you see to us?", "do": "heal", "go": "healed"}, {"say": "Good to meet you.", "go": "chat"}, {"say": "Goodbye."}]}, "healed": {"say": ["Clean, closed and scolded. Off you go."], "choices": [{"say": "Thank you.", "go": "chat"}, {"say": "Goodbye."}]}, "chat": {"say": ["Where does it hurt?"], "choices": [{"say": "What are you making?", "if": "can:sap", "go": "sap_offer"}, {"say": "Could you see to us?", "do": "heal", "go": "healed"}, {"say": "Do you sell remedies?", "do": "trade"}, {"say": "Goodbye."}]}, "sap_ready": {"say": ["You smell of moss. Did you bring it?"], "choices": [{"say": "Three vials, kept cool.", "do": "finish:sap", "go": "sap_done"}]}, "sap_done": {"say": ["Perfect. It will take nine days, so you had better have something now."], "choices": [{"say": "Glad to help.", "go": "chat"}, {"say": "Goodbye."}]}, "sap_offer": {"say": ["Something for knees. It wants green sap, and my knees won't take me to fetch it. You see the difficulty.", "Mosslings and thornkin carry it. Three vials. A creature that has been beaten fairly doesn't seem to mind."], "choices": [{"say": "I'll look for some.", "do": "quest:sap", "go": "sap_taken"}, {"say": "Not now.", "go": "chat"}]}, "sap_taken": {"say": ["Don't warm it. It gets ideas."]}}
+display_name = "Ysolde Wick"
+trade = "Herbalist"
+temper = 2
+place = &"greenvale_hamlet"
+voice_pitch = 0.95
+appearance = {"name": "Ysolde", "frame": "slight", "tone": 8, "age": 0.7, "eye_color": "4a2c14", "hair_color": "aca9a6", "beard_color": "aca9a6", "shapes": {"brow_angle": 0.28, "smile": 0.35, "eye_open": 0.3, "kin_a": 1.0, "kin_b": -0.2, "cheekbones": 0.4, "face_full": -0.2, "slim": 0.3}, "parts": {"hair": "hair_coils", "brows": "brow_arched", "shirt": "linen_shirt", "outer": "tunic", "trousers": "wool_trousers", "boots": "ankle_boots", "cloak": "cloak", "belt": "satchel", "jewellery": "circlet"}, "dyes": {"outer": "4f3b5c", "cloak": "3f4a34", "shirt": "c9bfa6"}, "marking": 4, "marking_color": "b7ad99", "height": 1.03}
+bed = &"herbs_bed"
+work = PackedStringArray("garden_1 harvest", "garden_2 water", "herbs_table arrange", "herbs_step look")
+meals = PackedStringArray("hall_eat_4 eat", "herbs_table stand")
+leisure = PackedStringArray("herbs_step look", "bench_2 sit", "chat_2 talk", "well look")
+greetings = PackedStringArray("You've been bitten. Recently.", "Smell this. No? Your loss.", "Quiet feet. Good.")
+goods = Dictionary[StringName, int]({&"sunberry_tonic": 5, &"resin": 8, &"green_sap": 1, &"mint": 8, &"thyme": 8, &"sage": 6, &"basil": 6, &"rosemary": 6, &"feverleaf": 5, &"herbal_tea": 4, &"restorative": 2, &"note_restorative": 1})
+buys = PackedInt32Array(0, 3)

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_find"
+title = "Find a wild Pebblit"
+hint = "One is grazing nearby. Follow the arrow, and walk up to it slowly."
+event = &"found_creature"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &"creature"
+is_lesson = true
+stage = "Friends in the wild"
+needs_people = true
+tip = "Calm creatures let you come close if you walk. Shy ones run from quick steps, and some defend their ground."

@@ -15,9 +15,18 @@ var spawner: CreatureSpawner
 var objectives: Objectives
 var player: PlayerCharacter
 var encounter: WardenEncounter
+var quests: QuestLog
+var trading: Trading
+var guide: Guide
+var landmarks: Landmarks
+var starters: Starters
+## Camps and hamlets, by id. Empty in worlds from before people lived there.
+var places: Dictionary[StringName, SettledPlace] = {}
 
 ## Shown to the player for a few seconds.
 signal message_posted(text: String)
+## Someone wants to show the player a screen, such as what they have for sale.
+signal screen_requested(kind: StringName, npc: Npc)
 
 
 func post(text: String) -> void:

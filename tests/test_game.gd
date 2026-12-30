@@ -20,7 +20,7 @@ func test_walking_with_keys() -> void:
 
 
 func test_dig_and_fill() -> void:
-	var spot := await _find_open_ground()
+	var spot := (await _find_open_ground()).floor()  # Heights are read at whole metres.
 	var before := _ground(spot)
 	var result := _context.world.dig(Vector3(spot.x, before, spot.z), 1.15)
 	_check(result["volume"] > 0.5, "ground is removed (%.2f)" % result["volume"])

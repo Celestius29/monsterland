@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_strike"
+title = "Strike the straw figure"
+hint = "Choose the club with 1, stand close and press {primary_action}. Keep pressing for a run of blows."
+event = &"hit_post"
+amount = 4
+experience = 25
+rewards = Dictionary[StringName, int]({})
+mark = &"training"
+is_lesson = true
+stage = "Holding your own"
+needs_people = true
+tip = "{primary_action} strikes, and pressing again carries on into the next blow. Each kind of weapon moves in its own way."

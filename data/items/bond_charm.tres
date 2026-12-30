@@ -12,3 +12,4 @@ model = "res://assets/models/items/bond_charm.glb"
 max_stack = 50
 crafted_amount = 2
 ingredients = Dictionary[StringName, int]({&"fibre": 4, &"lumen_shard": 1})
+value = 14

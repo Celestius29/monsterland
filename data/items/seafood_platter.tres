@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"seafood_platter"
+display_name = "Seafood Platter"
+description = "For two, or for one who has had a day."
+category = 3
+model = "res://assets/models/food/seafood_platter.glb"
+max_stack = 20
+rarity = 1
+value = 21
+tags = Array[StringName]([&"dish", &"fish", &"fruit"])
+health_restored = 80.0
+stamina_restored = 45.0
+trust = 44.0
+boost = 4
+boost_strength = 0.12
+boost_seconds = 420.0
+is_drink = false
+element = 3

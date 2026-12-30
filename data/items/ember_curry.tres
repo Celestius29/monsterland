@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ember_curry"
+display_name = "Ember Curry"
+description = "Snow is somebody else's problem."
+category = 3
+model = "res://assets/models/food/ember_curry.glb"
+max_stack = 20
+rarity = 1
+value = 21
+tags = Array[StringName]([&"dish", &"meat", &"root", &"spice", &"vegetable"])
+health_restored = 56.0
+stamina_restored = 35.0
+trust = 38.0
+boost = 6
+boost_strength = 0.3
+boost_seconds = 420.0
+is_drink = false
+resists = 6
+element = 1

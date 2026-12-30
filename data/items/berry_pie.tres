@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"berry_pie"
+display_name = "Berry Pie"
+description = "Hesta's mother's. There were no measurements, only looks."
+category = 3
+model = "res://assets/models/food/berry_pie.glb"
+max_stack = 20
+rarity = 1
+value = 19
+tags = Array[StringName]([&"berry", &"dish", &"egg", &"fruit", &"grain"])
+health_restored = 60.0
+stamina_restored = 50.0
+trust = 44.0
+boost = 7
+boost_strength = 0.25
+boost_seconds = 360.0
+is_drink = false

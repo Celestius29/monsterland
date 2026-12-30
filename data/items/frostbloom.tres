@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frostbloom"
+display_name = "Frostbloom"
+description = "Opens at night, and closes if you breathe on it."
+category = 3
+model = "res://assets/models/food/frostbloom.glb"
+max_stack = 99
+rarity = 1
+value = 8
+tags = Array[StringName]([&"flower"])
+health_restored = 4.0
+stamina_restored = 6.0
+trust = 18.0
+element = 6

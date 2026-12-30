@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_wood"
+title = "Gather wood and stone"
+hint = "Hold {primary_action} on a tree or a fallen branch, and on loose rocks."
+event = &"collect:wood"
+amount = 3
+experience = 15
+rewards = Dictionary[StringName, int]({&"stone": 2, &"fibre": 2})
+mark = &""
+is_lesson = true
+stage = "Making things"
+needs_people = true
+tip = "Wood comes from trees, stone from boulders and rock, and fibre from bushes and tall plants."

@@ -14,3 +14,6 @@ health_restored = 55.0
 stamina_restored = 60.0
 ingredients = Dictionary[StringName, int]({&"sunberry": 4, &"resin": 1})
 station = &"hearth"
+value = 22
+tags = Array[StringName]([&"dish", &"fruit"])
+is_drink = true

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_berries"
+title = "Pick sunberries"
+hint = "Hold {primary_action} on a low bush with red berries. The arrow shows the nearest."
+event = &"collect:sunberry"
+amount = 3
+experience = 25
+rewards = Dictionary[StringName, int]({})
+mark = &"berries"
+is_lesson = true
+stage = "Living off the land"
+needs_people = true
+tip = "Hold {primary_action} on plants, trees and rocks to gather. The right tool is faster: an axe for wood, a pickaxe for stone and ore, a shovel for ground."

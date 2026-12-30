@@ -10,3 +10,4 @@ description = "Straight logs, still damp."
 category = 0
 model = "res://assets/models/items/wood.glb"
 max_stack = 99
+value = 1

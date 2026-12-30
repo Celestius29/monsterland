@@ -18,6 +18,9 @@ const HIGHEST_LEVEL: int = 36
 const HUNTING_CELL: float = 96.0
 const RECOVERY_PER_HOUR: float = 0.10
 
+## A charm was shaken off.
+signal bond_failed(creature: Creature)
+
 var context: GameContext
 var is_enabled: bool = true
 
@@ -65,8 +68,16 @@ func spawn(species: StringName, level: int, at: Vector3, brain: CreatureBrain = 
 	return creature
 
 
-func try_bond(creature: Creature) -> void:
-	var chance := BondRules.get_charm_chance(creature.state, creature.combatant.vitals.get_health_share())
+## The chance of a charm on this creature right now, from 0 to 1.
+func get_bond_chance(creature: Creature, charm: ItemDefinition) -> float:
+	var chance := BondRules.get_charm_chance(creature.state, creature.combatant.vitals.get_health_share(),
+			not creature.combatant.statuses.get_active().is_empty(), charm.bond_bonus if charm else 0.0)
+	chance = clampf(chance + context.player.nourishment.get_strength(Nourishment.Boost.PERSUASION), 0.0, 0.98) if chance > 0.0 else 0.0
+	return context.guide.help_with(creature, chance) if context.guide else chance
+
+
+func try_bond(creature: Creature, charm: ItemDefinition = null) -> void:
+	var chance := get_bond_chance(creature, charm)
 	if creature.state.get_definition().lineage.is_empty():
 		context.post("The charm goes dark. This one cannot be bonded.")
 	elif context.random.randf() < chance:
@@ -76,6 +87,7 @@ func try_bond(creature: Creature) -> void:
 		context.effects.burst(creature.combatant.get_aim_point(), Color(0.7, 0.7, 0.75), 12, 2.0)
 		if context.sounds:
 			context.sounds.play(&"bond_fail")
+		bond_failed.emit(creature)
 
 
 func bond(creature: Creature) -> void:
@@ -89,13 +101,17 @@ func bond(creature: Creature) -> void:
 	context.post("%s joined you! It is %s." % [creature.state.get_definition().display_name,
 			CreatureState.PERSONALITY_NAMES[creature.state.personality].to_lower()])
 	context.party.add(creature.state)
+	context.objectives.notify(&"found_creature")
 	context.objectives.notify(&"bond")
 	context.player.progress.gain_experience(creature.state.get_definition().experience_reward)
 	creature.leave_happily()
 
 
 func feed(creature: Creature, item: ItemDefinition) -> void:
-	creature.state.trust = minf(creature.state.trust + BondRules.get_feeding_trust(creature.state, item), 100.0)
+	var element := creature.state.get_definition().element
+	var trust := BondRules.get_feeding_trust(creature.state, item) * Tastes.get_factor(element, item)
+	trust *= 1.0 + context.player.nourishment.get_strength(Nourishment.Boost.KINDNESS)
+	creature.state.trust = minf(creature.state.trust + trust, 100.0)
 	creature.combatant.vitals.heal(12.0)
 	(creature.brain as WildBrain).calm()
 	context.effects.burst(creature.combatant.get_aim_point(), Color(1.0, 0.55, 0.45), 10, 1.5)
@@ -104,8 +120,14 @@ func feed(creature: Creature, item: ItemDefinition) -> void:
 	creature.rejoice(4.0)
 	if BondRules.joins_freely(creature.state):
 		bond(creature)
-	else:
-		context.post("%s trusts you more (%d%%)." % [creature.state.get_display_name(), roundi(creature.state.trust)])
+		return
+	var text := "%s trusts you more (%d%%)."
+	match Tastes.get_liking(element, item):
+		Tastes.Liking.LOVES:
+			text = "%s loves it! It trusts you much more (%d%%)."
+		Tastes.Liking.DISLIKES:
+			text = "%s eats a little, and looks at you (%d%%). It would rather have " + Tastes.describe(element) + "."
+	context.post(text % [creature.state.get_display_name(), roundi(creature.state.trust)])
 
 
 ## A group that lives together: a pack, a herd or a swarm.
@@ -184,6 +206,9 @@ func _find_spot(peace: float) -> Vector3:
 	if is_nan(at.y) or not context.world.is_ready_at(at) or context.world.is_in_water(at):
 		return Vector3.INF
 	if context.world.generator.is_near_shrine(at.x, at.z, 8.0) or context.settlement.get_distance_to_nearest(at) < peace:
+		return Vector3.INF
+	# Hares may graze by the fence. Nothing with teeth comes near.
+	if context.world.generator.is_settled(at.x, at.z, 24.0 if peace >= SETTLEMENT_PEACE else 3.0):
 		return Vector3.INF
 	return at if is_firm(at) else Vector3.INF
 
@@ -331,6 +356,7 @@ func _on_fainted(creature: Creature, killer: Combatant) -> void:
 	context.player.progress.gain_experience(reward)
 	context.party.share_experience(reward)
 	context.objectives.notify(&"win")
+	context.objectives.notify(StringName("defeat:" + creature.state.species))
 	var share := get_yield_share(definition.id, creature.global_position)
 	if mob and mob.tactic == MobProfile.Tactic.CREEP and is_half:
 		share *= 0.35

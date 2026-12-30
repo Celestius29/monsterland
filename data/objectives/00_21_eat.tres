@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_eat"
+title = "Eat it"
+hint = "Put it on your bar, hold it and press {secondary_action}."
+event = &"ate_meal"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &""
+is_lesson = true
+stage = "Something to eat"
+needs_people = true
+tip = "Cooked food does more than heal. Its effect lasts a while and is shown beside your health. One meal and one drink can work at a time. You never have to eat."

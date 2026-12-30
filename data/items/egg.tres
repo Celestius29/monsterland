@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"egg"
+display_name = "Eggs"
+description = "From a ground nest. One is always left behind, so there will be more."
+category = 3
+model = "res://assets/models/food/egg.glb"
+max_stack = 99
+rarity = 0
+value = 3
+tags = Array[StringName]([&"egg"])
+health_restored = 0.0
+stamina_restored = 0.0
+trust = 20.0

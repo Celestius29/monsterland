@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_heavy"
+title = "Land a heavy blow"
+hint = "Hold {primary_action} until you swing."
+event = &"heavy_hit"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &"training"
+is_lesson = true
+stage = "Holding your own"
+needs_people = true
+tip = "Hold {primary_action} for a heavy blow. It costs more stamina, and it can knock an enemy off balance."

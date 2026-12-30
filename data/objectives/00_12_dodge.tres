@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_dodge"
+title = "Dodge"
+hint = "Press {dodge} while moving. Nothing can hit you while you roll."
+event = &"dodged"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &""
+is_lesson = true
+stage = "Holding your own"
+needs_people = true
+tip = "{dodge} rolls out of the way. Hold {secondary_action} with a weapon to guard. Raise your guard at the last moment and the blow is turned aside, which leaves your enemy open."

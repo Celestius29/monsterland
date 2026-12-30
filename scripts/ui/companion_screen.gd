@@ -92,6 +92,7 @@ func _show_detail() -> void:
 		facts += ", generation %d" % state.generation
 	_detail.add_child(UiTheme.make_label(facts, 20, UiTheme.ACCENT))
 	_add_note(_detail, Elements.describe_matchups(definition.element))
+	_add_note(_detail, "Loves %s." % Tastes.describe(definition.element))
 	if state.is_egg():
 		_add_note(_detail, "Warm and quiet. It hatches in about %d hours." % ceili(state.hatch_hours))
 	else:
@@ -167,6 +168,9 @@ func _add_buttons(state: CreatureState) -> void:
 	var is_travelling := state in party.members
 	if is_travelling and not state.is_egg():
 		row.add_child(UiTheme.make_button("Send back" if party.is_out(state) else "Call", party.toggle_active))
+	var food := party.find_food_for(state)
+	if food and not state.is_egg() and not party.is_out(state) and state.health_share < 1.0:
+		row.add_child(UiTheme.make_button("Feed it %s" % food.display_name.to_lower(), party.nurse.bind(state, food)))
 	row.add_child(UiTheme.make_button("Leave at home" if is_travelling else "Travel together", party.swap.bind(state)))
 	_add_nest_button(row, state)
 	var release := Button.new()

@@ -19,3 +19,4 @@ cooldown = 0.62
 stamina_cost = 6.0
 ingredients = Dictionary[StringName, int]({&"wood": 2, &"iron_ingot": 1, &"fibre": 2})
 station = &"workbench"
+value = 50

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"market_pie"
+display_name = "Greenvale Market Pie"
+description = "Made for eating standing up while arguing about prices."
+category = 3
+model = "res://assets/models/food/market_pie.glb"
+max_stack = 20
+rarity = 1
+value = 15
+tags = Array[StringName]([&"dish", &"grain", &"meat", &"root", &"vegetable"])
+health_restored = 75.0
+stamina_restored = 45.0
+trust = 38.0
+boost = 3
+boost_strength = 0.2
+boost_seconds = 420.0
+is_drink = false

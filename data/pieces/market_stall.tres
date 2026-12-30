@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"market_stall"
+display_name = "Market Stall"
+model = "res://assets/models/village/market_stall.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.47, 0.47)
+box_sizes = PackedVector3Array(2.6, 0.95, 0.85)
+box_tilts = PackedFloat32Array(0)
+tint = Color(0.45, 0.15, 0.11, 1)
+station = &"stall"

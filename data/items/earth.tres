@@ -10,3 +10,4 @@ description = "A basket of soil. Use it to fill holes and raise ground."
 category = 0
 model = "res://assets/models/items/earth.glb"
 max_stack = 99
+value = 0

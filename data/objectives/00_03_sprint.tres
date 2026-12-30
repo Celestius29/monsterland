@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_sprint"
+title = "Run"
+hint = "Hold {sprint} while moving."
+event = &"sprinted"
+amount = 14
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &""
+is_lesson = true
+stage = "Moving about"
+needs_people = false
+tip = "Hold {sprint} to run. It takes stamina, the green bar, which comes back when you slow down."

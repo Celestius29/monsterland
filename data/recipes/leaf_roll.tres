@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cooking/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"leaf_roll"
+method = &"fire"
+seconds = 6.0
+ingredients = Dictionary[StringName, int]({&"cabbage": 1, &"any:herb": 1})
+discovery = 1
+hint = "Big leaves wrapped round small ones."

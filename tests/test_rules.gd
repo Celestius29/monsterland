@@ -25,8 +25,10 @@ func test_data_is_consistent() -> void:
 		_check(item.station.is_empty() or Definitions.pieces.has(item.station), "%s station exists" % item.id)
 		_check(item.piece.is_empty() or Definitions.pieces.has(item.piece), "%s piece exists" % item.id)
 	for piece: BuildPieceDefinition in Definitions.pieces.values():
-		_check(Definitions.items.values().any(func(item: ItemDefinition) -> bool: return item.piece == piece.id),
-				"%s can be made" % piece.id)
+		var stands_in_a_village := Definitions.places.values().any(func(place: PlaceDefinition) -> bool:
+			return place.pieces.has(piece.id)) or piece.id == &"waystone"
+		_check(stands_in_a_village or Definitions.items.values().any(func(item: ItemDefinition) -> bool: return item.piece == piece.id),
+				"%s can be made, or is found somewhere" % piece.id)
 		_check(piece.box_centers.size() == piece.box_sizes.size() and piece.box_sizes.size() == piece.box_tilts.size(),
 				"%s boxes match" % piece.id)
 	for creature: CreatureDefinition in Definitions.creatures.values():
@@ -131,9 +133,175 @@ func test_every_item_can_be_obtained() -> void:
 				known[item.id] = true
 				if not item.tool.is_empty():
 					tiers[item.tool] = maxi(tiers.get(item.tool, 0), item.tier)
+		for person: NpcDefinition in Definitions.people.values():
+			for item: StringName in person.goods:
+				known[item] = true
+			for line: Dictionary in person.dialogue.values().filter(func(line: Variant) -> bool: return line is Dictionary):
+				for said: Dictionary in [line] + Array(line.get("choices", [])):
+					for order: String in str(said.get("do", "")).split("; ", false):
+						if order.begins_with("give:"):
+							known[StringName(order.trim_prefix("give:").get_slice(" ", 0))] = true
+		for quest: QuestDefinition in Definitions.quests.values():
+			for item: StringName in quest.rewards:
+				known[item] = true
+		for recipe: RecipeDefinition in Definitions.recipes.values():
+			if _can_be_cooked(recipe, known):
+				known[recipe.id] = true
+				known[Cooking.FAILURE] = true
 		has_grown = known.size() > before
 	for item: StringName in Definitions.items:
 		_check(known.has(item) != (item in AWAITING), "%s can be obtained, or is listed as awaiting its source" % item)
+
+
+static func _can_be_cooked(recipe: RecipeDefinition, known: Dictionary[StringName, bool]) -> bool:
+	return (Cooking.METHODS.keys().any(func(station: StringName) -> bool: return Cooking.can_cook(recipe, station))
+			and recipe.ingredients.keys().all(func(ingredient: StringName) -> bool:
+				return known.keys().any(func(item: StringName) -> bool: return RecipeDefinition.fits(ingredient, item))))
+
+
+# --- Cooking ---
+
+func test_every_dish_is_distinct_and_can_be_learned() -> void:
+	var lessons: Array[StringName] = []
+	for quest: QuestDefinition in Definitions.quests.values():
+		lessons.append_array(quest.teaches)
+	for item: ItemDefinition in Definitions.items.values():
+		if not item.teaches.is_empty():
+			lessons.append(item.teaches)
+	for person: NpcDefinition in Definitions.people.values():
+		for part: String in var_to_str(person.dialogue).split("learn:").slice(1):
+			lessons.append(StringName(part.get_slice("\"", 0).get_slice(";", 0)))
+	for id: StringName in lessons:
+		_check(Definitions.recipes.has(id), "%s is taught and exists" % id)
+	for recipe: RecipeDefinition in Definitions.recipes.values():
+		_check(Definitions.items.has(recipe.id), "%s is a dish" % recipe.id)
+		if recipe.discovery == RecipeDefinition.Discovery.TAUGHT:
+			_check(recipe.id in lessons, "someone teaches %s" % recipe.id)
+		_check(recipe.ingredients.size() <= Cooking.MOST_KINDS, "%s fits in a pan" % recipe.id)
+		if recipe.discovery != RecipeDefinition.Discovery.TRIED:
+			continue
+		var kinds: Array[StringName] = []
+		for ingredient: StringName in recipe.ingredients:
+			for item: ItemDefinition in Definitions.items.values():
+				if Cooking.is_ingredient(item) and item.id not in kinds and RecipeDefinition.fits(ingredient, item.id):
+					kinds.append(item.id)
+					break
+		var station: StringName = Cooking.METHODS.keys().filter(func(id: StringName) -> bool: return Cooking.can_cook(recipe, id))[0]
+		_check(kinds.size() == recipe.ingredients.size() and Cooking.find_match(kinds, station) == recipe,
+				"trying %s makes %s" % [kinds, recipe.id])
+
+
+func test_gathering_ingredients() -> void:
+	var soup := Definitions.recipes[&"vegetable_soup"]
+	var bag := Inventory.new()
+	_check(Cooking.gather(soup, bag).is_empty(), "nothing comes from an empty bag")
+	for ingredient: StringName in soup.ingredients:
+		for item: ItemDefinition in Definitions.items.values():
+			if Cooking.is_ingredient(item) and bag.count(item.id) == 0 and RecipeDefinition.fits(ingredient, item.id):
+				bag.add(item.id, soup.ingredients[ingredient])
+				break
+	var used := Cooking.gather(soup, bag)
+	var total := 0
+	for item: StringName in used:
+		total += used[item]
+		_check(bag.count(item) >= used[item], "no more %s is used than there is" % item)
+	var wanted := 0
+	for amount: int in soup.ingredients.values():
+		wanted += amount
+	_check_equal(total, wanted, "exactly enough is used")
+	_check(Cooking.gather(soup, bag, 2).is_empty(), "there is not enough for two")
+
+
+func test_watching_the_pan() -> void:
+	var recipe := Definitions.recipes[&"grilled_fish"]
+	var careful := CookingSession.create(recipe, 0, _random)
+	var careless := CookingSession.create(recipe, 0, _random)
+	var hasty := CookingSession.create(recipe, 0, _random)
+	for i in 4000:
+		if careful.wants_stir() or careful.heat > (careful.done_from + careful.done_to) * 0.5:
+			careful.press()
+		if hasty.heat > CookingSession.EARLIEST_OFF:
+			hasty.press()
+		careful.update(0.01)
+		careless.update(0.01)
+		hasty.update(0.01)
+	_check_equal(careful.get_result(), CookingSession.Result.PERFECT, "care is rewarded")
+	_check_equal(careless.get_result(), CookingSession.Result.BURNT, "forgotten food burns")
+	_check_equal(hasty.get_result(), CookingSession.Result.UNDERDONE, "hasty food is raw")
+	for result: CookingSession.Result in CookingSession.Result.values():
+		_check(CookingSession.get_portions(result, 1) >= 1, "there is always something to eat")
+
+
+func test_food_does_not_pile_up() -> void:
+	var food := Nourishment.new()
+	var meals := Definitions.items.values().filter(func(item: ItemDefinition) -> bool:
+		return item.boost != Nourishment.Boost.NONE and not item.is_drink)
+	var drinks := Definitions.items.values().filter(func(item: ItemDefinition) -> bool:
+		return item.boost != Nourishment.Boost.NONE and item.is_drink)
+	_check(meals.size() >= 20 and drinks.size() >= 3, "there are meals and drinks with effects")
+	for item: ItemDefinition in meals + drinks:
+		food.take(item)
+		_check(food.get_strength(item.boost, item.resists) > 0.0, "%s does something" % item.id)
+		_check(not item.describe().is_empty(), "%s says what it does" % item.id)
+	_check_equal(food.get_portions().size(), 2, "one meal and one drink at most")
+	var copy := Nourishment.new()
+	copy.load_data(bytes_to_var(var_to_bytes(food.to_data())))
+	_check_equal(copy.get_portions().size(), 2, "both are saved")
+	_check_near(copy.meal.seconds_left, food.meal.seconds_left, 0.01, "with the time that is left")
+	food.update(100000.0)
+	_check(food.get_portions().is_empty(), "every effect ends")
+
+
+func test_tastes_differ() -> void:
+	var foods := Definitions.items.values().filter(func(item: ItemDefinition) -> bool:
+		return item.category == ItemDefinition.Category.FOOD and item.trust > 0.0)
+	var profiles: Dictionary[String, bool] = {}
+	for element: Elements.Id in Tastes.LOVED:
+		var profile := ""
+		for food: ItemDefinition in foods:
+			profile += str(Tastes.get_liking(element, food))
+		_check(str(Tastes.Liking.LOVES) in profile, "%s loves something" % Elements.get_name_of(element))
+		profiles[profile] = true
+		_check(Tastes.get_liking(element, Definitions.items[&"sunberry"]) != Tastes.Liking.DISLIKES, "sunberries please everyone")
+	_check_equal(profiles.size(), Tastes.LOVED.size(), "no two elements share a taste")
+
+
+## What cooking everything the merchants have in a day, perfectly, one dish at a time and
+## selling it back would earn. It may pay for the work, but must not be a mint.
+func test_no_money_from_nothing() -> void:
+	var stock: Dictionary[StringName, int] = {}
+	for person: NpcDefinition in Definitions.people.values():
+		for item: StringName in person.goods:
+			stock[item] = stock.get(item, 0) + person.goods[item]
+			_check(floori(Definitions.items[item].value * Trading.BUY_SHARE) < Definitions.items[item].value, "%s sells back at a loss" % item)
+	var gains: Array[int] = []
+	for recipe: RecipeDefinition in Definitions.recipes.values():
+		var left := stock.duplicate()
+		var gain := 0
+		var sold := 0
+		while true:
+			var cost := 0
+			for ingredient: StringName in recipe.ingredients:
+				var fitting := left.keys().filter(func(item: StringName) -> bool:
+					return left[item] >= recipe.ingredients[ingredient] and RecipeDefinition.fits(ingredient, item))
+				fitting.sort_custom(func(a: StringName, b: StringName) -> bool: return Definitions.items[a].value < Definitions.items[b].value)
+				if fitting.is_empty():
+					cost = -1
+					break
+				cost += Definitions.items[fitting[0]].value * recipe.ingredients[ingredient]
+				left[fitting[0]] -= recipe.ingredients[ingredient]
+			if cost < 0:
+				break
+			var income := 0
+			for i in CookingSession.get_portions(CookingSession.Result.PERFECT, 1):
+				income += maxi(floori(recipe.get_dish().value * Trading.BUY_SHARE * maxf(1.0 - Trading.GLUT * sold, Trading.LEAST_SHARE)), 1)
+				sold += 1
+			if income <= cost:
+				break
+			gain += income - cost
+		gains.append(gain)
+		_check(gain <= 25, "%s earns little in a day (%d)" % [recipe.id, gain])
+	_check(gains.reduce(func(a: int, b: int) -> int: return a + b) < 120, "nor do all of them, even if the goods were not shared (%s)" % [gains])
 
 
 # --- Inventory and crafting ---
@@ -601,7 +769,7 @@ func test_chunk_borders_match() -> void:
 func test_every_world_has_a_fair_start() -> void:
 	for world_seed in range(1, 9):
 		var generator := TerrainGenerator.new(world_seed)
-		var spawn := generator.find_spawn_position()
+		var spawn := generator.spawn_position
 		_check(spawn.y > ChunkData.SEA_LEVEL, "seed %d starts on dry land" % world_seed)
 		var distance := Vector2(spawn.x - generator.shrine_position.x, spawn.z - generator.shrine_position.z).length()
 		_check(distance > 60.0 and distance < 1500.0, "seed %d has a shrine in reach (%d m)" % [world_seed, distance])
@@ -625,16 +793,33 @@ func test_build_grid() -> void:
 
 
 func test_objectives_count_early_work() -> void:
-	var objectives := Objectives.new()
+	var objectives := Objectives.new(false)
+	_check(objectives.is_teaching(), "the lessons come first")
+	objectives.skip_lessons()
+	_check_equal(objectives.get_current().id, &"wood", "without people, all of them can be skipped")
 	var done: Array[StringName] = []
 	objectives.completed.connect(func(objective: ObjectiveDefinition) -> void: done.append(objective.id))
 	objectives.notify(&"build:workbench")
 	_check(done.is_empty(), "later steps wait")
 	objectives.notify(&"collect:wood", 20)
 	_check_equal(done, [&"wood", &"bench"] as Array[StringName], "early work counts")
-	var copy := Objectives.new()
+	var copy := Objectives.new(false)
 	copy.load_data(bytes_to_var(var_to_bytes(objectives.to_data())))
 	_check_equal(copy.current, objectives.current, "progress is restored")
+
+
+func test_skipping_keeps_the_essentials() -> void:
+	var objectives := Objectives.new()
+	objectives.notify(&"looked", 6)
+	_check_equal(objectives.get_past_lessons().size(), 1, "a finished lesson can be read again")
+	objectives.skip_lessons()
+	_check_equal(objectives.get_current().id, &"lesson_maren", "meeting the keeper stays")
+	objectives.notify(&"met_maren")
+	_check_equal(objectives.get_current().id, &"lesson_starter", "and so does the first companion")
+	var copy := Objectives.new()
+	copy.load_data(bytes_to_var(var_to_bytes(objectives.to_data())))
+	copy.notify(&"starter")
+	_check(not copy.is_teaching() and copy.get_current().id == &"wood", "after a restart the rest stay skipped")
 
 
 func test_player_levels() -> void:

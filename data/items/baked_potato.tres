@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"baked_potato"
+display_name = "Baked Potatoes"
+description = "Doubles as a hand warmer."
+category = 3
+model = "res://assets/models/food/baked_potato.glb"
+max_stack = 20
+rarity = 0
+value = 6
+tags = Array[StringName]([&"dish", &"root", &"vegetable"])
+health_restored = 30.0
+stamina_restored = 30.0
+trust = 20.0
+boost = 2
+boost_strength = 0.2
+boost_seconds = 180.0
+is_drink = false

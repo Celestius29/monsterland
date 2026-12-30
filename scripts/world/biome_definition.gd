@@ -34,6 +34,10 @@ extends Resource
 ## Plants and rocks added later. Worlds from version 1 only get the ones without
 ## collision, so that no boulder appears inside a finished house.
 @export var added_undergrowth: Dictionary[StringName, float] = {}
+## Food plant to the share of the land's patches that hold it. Used from version 3.
+@export var crops: Dictionary[StringName, float] = {}
+## The same for the water's edge.
+@export var shore_crops: Dictionary[StringName, float] = {}
 
 @export_group("Life")
 ## Levels that what lives here is above the usual for its distance.

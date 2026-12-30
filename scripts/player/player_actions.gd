@@ -5,6 +5,11 @@ extends Node
 signal target_changed(title: String, hint: String)
 signal nest_opened
 signal workbench_opened
+signal talk_started(npc: Npc)
+signal starter_shown(index: int)
+signal cooking_opened(station: Structure)
+signal notices_opened
+signal chest_opened(chest: Structure)
 
 ## Seconds from raising the arm to letting go, and from lifting food to eating it.
 const THROW_DELAY: float = 0.26
@@ -12,6 +17,7 @@ const EAT_DELAY: float = 0.62
 const FEED_REACH: float = 4.5
 const AIM_DISTANCE: float = 60.0
 const CHARM_RANGE: float = 22.0
+const COOKING_STATIONS: Array[StringName] = [&"campfire", &"grill", &"pot", &"stove", &"oven", &"range"]
 
 var context: GameContext
 var player: PlayerCharacter
@@ -100,7 +106,9 @@ func _on_secondary_pressed() -> void:
 		ItemDefinition.Category.FOOD:
 			_use_food(item)
 		ItemDefinition.Category.CHARM:
-			_throw_charm()
+			_throw_charm(item)
+		ItemDefinition.Category.NOTE:
+			_read_note(item)
 		ItemDefinition.Category.PIECE:
 			_build(item)
 		_:
@@ -112,6 +120,24 @@ func _on_secondary_pressed() -> void:
 func _on_interact() -> void:
 	if not target.collider or not target.is_in_reach:
 		return
+	var person := target.get_person()
+	if person:
+		if person.is_asleep():
+			context.post("%s is asleep." % person.definition.display_name)
+		else:
+			talk_started.emit(person)
+		return
+	if target.get_creature() and context.starters:
+		var index := context.starters.find(target.get_creature())
+		if index >= 0:
+			if context.starters.is_open():
+				starter_shown.emit(index)
+			elif context.player.starter.is_empty():
+				context.post("Talk to Maren first. They are in her care.")
+			else:
+				target.get_creature().rejoice(4.0)
+				target.get_creature().spend_time(BodyAnimator.Pose.CELEBRATE, 1.6)
+			return
 	var station: StringName = target.collider.get_meta(&"station", &"")
 	if target.get_structure():
 		station = target.get_structure().definition.station
@@ -124,6 +150,22 @@ func _on_interact() -> void:
 			nest_opened.emit()
 		&"workbench":
 			workbench_opened.emit()
+		&"campfire", &"grill", &"pot", &"stove", &"oven", &"range":
+			cooking_opened.emit(target.get_structure())
+		&"bed":
+			if target.get_structure().is_kept:
+				context.post("Somebody else sleeps here.")
+			else:
+				rest_at(target.get_structure())
+		&"waystone":
+			context.landmarks.touch(target.get_structure())
+		&"notices":
+			notices_opened.emit()
+		&"chest":
+			if target.get_structure().is_kept:
+				context.post("That is somebody else's.")
+			else:
+				chest_opened.emit(target.get_structure())
 		_:
 			var item := player.get_selected_item()
 			var companion := context.party.active
@@ -155,7 +197,12 @@ func _on_action(action: StringName) -> void:
 
 
 ## Sleeps until morning at night. By day it is a short break.
-func rest_at(hearth: Structure) -> void:
+func rest_at(bed: Structure) -> void:
+	sleep_at(bed.global_position + Vector3(0, 0.4, 1.6), true)
+
+
+## Rests at a place, which becomes where the player wakes after a fall.
+func sleep_at(place: Vector3, is_home: bool) -> void:
 	for enemy: Combatant in player.combatant.get_enemies_within(18.0):
 		var creature := enemy.body as Creature
 		if creature and creature.brain.target == player.combatant:
@@ -166,10 +213,10 @@ func rest_at(hearth: Structure) -> void:
 		hours = fposmod(6.5 - context.cycle.time_of_day, 24.0)
 	context.cycle.skip(hours)
 	player.combatant.vitals.restore()
-	player.respawn_position = hearth.global_position + Vector3(0, 0.4, 1.6)
+	player.respawn_position = place
 	context.party.pass_time(hours, true)
 	context.objectives.notify(&"rest")
-	context.post("You wake at first light. This is home now." if hours > 1.5 else "You rest a while. This is home now.")
+	context.post(("You wake at first light." if hours > 1.5 else "You rest a while.") + (" This is home now." if is_home else ""))
 
 
 ## A small movement of the hands, for something done in passing.
@@ -189,7 +236,10 @@ func _use_food(item: ItemDefinition) -> void:
 		context.spawner.feed(creature, item)
 		return
 	var vitals := player.combatant.vitals
-	if vitals.health >= vitals.max_health and vitals.stamina >= vitals.max_stamina:
+	if not item.is_edible():
+		context.post("That needs cooking first.")
+		return
+	if item.boost == Nourishment.Boost.NONE and vitals.health >= vitals.max_health and vitals.stamina >= vitals.max_stamina:
 		context.post("You are not hurt or tired.")
 		return
 	_cooldown = 1.0
@@ -200,10 +250,22 @@ func _use_food(item: ItemDefinition) -> void:
 		return
 	vitals.heal(item.health_restored)
 	vitals.stamina = minf(vitals.stamina + item.stamina_restored, vitals.max_stamina)
-	context.play(&"eat", player.controller.global_position)
+	player.nourishment.take(item)
+	context.play(&"drink" if item.is_drink else &"eat", player.controller.global_position)
+	context.objectives.notify(&"ate")
+	if &"dish" in item.tags:
+		context.objectives.notify(&"ate_meal")
 
 
-func _throw_charm() -> void:
+func _read_note(note: ItemDefinition) -> void:
+	if player.knows(note.teaches):
+		context.post("You know this one by heart.")
+	elif player.inventory.take_from_slot(player.selected):
+		player.learn(note.teaches)
+		_gesture(&"PickUp_Table", 0.05, 0.6, 0.6)
+
+
+func _throw_charm(charm: ItemDefinition) -> void:
 	_cooldown = 0.9
 	player.inventory.take_from_slot(player.selected)
 	player.controller.face_camera()
@@ -213,16 +275,16 @@ func _throw_charm() -> void:
 	player.controller.model.act(throw)
 	await get_tree().create_timer(THROW_DELAY, false, true).timeout
 	context.effects.throw_charm(player.combatant, player.combatant.get_aim_point() + Vector3.UP * 0.3,
-			TargetFinder.find(player.controller, CHARM_RANGE).point, _on_charm_landed)
+			TargetFinder.find(player.controller, CHARM_RANGE).point, _on_charm_landed.bind(charm))
 
 
-func _on_charm_landed(struck: Combatant, at: Vector3) -> void:
+func _on_charm_landed(struck: Combatant, at: Vector3, charm: ItemDefinition) -> void:
 	var creature := struck.body as Creature if struck else null
 	if creature and creature.combatant.is_alive() and creature.combatant.team != Combatant.Team.PLAYER:
-		context.spawner.try_bond(creature)
+		context.spawner.try_bond(creature, charm)
 		return
 	# A charm that misses can be picked up again.
-	context.player.collect(&"bond_charm", 1)
+	context.player.inventory.add(charm.id, 1)
 	context.effects.burst(at, Color(0.6, 0.9, 1.0), 6, 1.5)
 
 
@@ -252,7 +314,11 @@ func _build(item: ItemDefinition) -> void:
 
 func _dismantle() -> void:
 	var structure := target.get_structure()
-	if structure and target.is_in_reach:
+	if structure and structure.is_kept:
+		context.post("That is not yours to take down.")
+	elif structure and structure.contents and not structure.contents.is_all_empty():
+		context.post("Empty it first.")
+	elif structure and target.is_in_reach:
 		var item := context.settlement.dismantle(structure)
 		if not item.is_empty():
 			player.collect(item, 1)
@@ -272,25 +338,49 @@ func _update_prompt(item: ItemDefinition) -> void:
 		hint = Harvesting.get_obstacle(prop, item)
 		if hint.is_empty():
 			hint = "Hold {primary_action} to gather" if _can_work_with(item) else "Switch to a tool or bare hands"
+	elif target.is_in_reach and target.get_person():
+		var person := target.get_person().definition
+		title = "%s, %s" % [person.display_name, person.trade.to_lower()]
+		hint = "Asleep" if target.get_person().is_asleep() else "{interact} talk"
 	elif target.get_creature():
 		var creature := target.get_creature()
 		title = "%s, level %d" % [creature.state.get_display_name(), creature.state.level]
 		if creature.brain is WildBrain and item:
 			if item.trust > 0.0:
 				hint = "{secondary_action} to feed   Trust %d%%" % roundi(creature.state.trust)
+				match Tastes.get_liking(creature.state.get_definition().element, item):
+					Tastes.Liking.LOVES:
+						hint += "   It smells something good"
+					Tastes.Liking.DISLIKES:
+						hint += "   Not its favourite"
 			elif item.category == ItemDefinition.Category.CHARM:
-				hint = "{secondary_action} to throw   Chance %d%%" % roundi(100.0 * BondRules.get_charm_chance(
-						creature.state, creature.combatant.vitals.get_health_share()))
+				hint = "{secondary_action} to throw   Chance %d%%" % roundi(100.0 * context.spawner.get_bond_chance(creature, item))
+		elif creature.brain is StarterBrain:
+			hint = "{interact} get to know it" if context.starters.is_open() else ""
 	elif target.is_in_reach and target.get_structure():
 		var piece := target.get_structure().definition
 		title = piece.display_name
 		var uses: Dictionary[StringName, String] = {
-			&"hearth": "{interact} rest   ", &"workbench": "{interact} craft   ", &"nest": "{interact} raise young   "}
-		hint = uses.get(piece.station, "") + "{dismantle} take down"
+			&"hearth": "{interact} rest   ", &"workbench": "{interact} craft   ", &"nest": "{interact} raise young   ",
+			&"bed": "{interact} rest   ", &"waystone": "{interact} lay a hand on it   ", &"notices": "{interact} read   ",
+			&"target": "{primary_action} to practise   ", &"chest": "{interact} open   "}
+		for station: StringName in COOKING_STATIONS:
+			uses[station] = "{interact} cook   "
+		hint = uses.get(piece.station, "")
+		if target.get_structure().is_kept:
+			if piece.station == &"waystone":
+				title = context.landmarks.get_stone_name(target.get_structure().get_meta(&"waystone"))
+			elif hint.is_empty():
+				title = ""
+		else:
+			hint += "{dismantle} take down"
 	elif target.is_in_reach and target.collider and target.collider.has_meta(&"station"):
 		title = "Altar of the Hollow"
 		hint = context.encounter.get_prompt()
 		hint = "{interact} " + hint.to_lower() if not hint.is_empty() else ""
+	elif item and item.category == ItemDefinition.Category.NOTE:
+		title = item.display_name
+		hint = "{secondary_action} to read"
 	elif item and item.id in [&"earth", &"stone"] and target.is_in_reach:
 		title = item.display_name
 		hint = "{secondary_action} to raise ground"

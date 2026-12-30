@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frostbloom_tuft"
+display_name = "Frostbloom"
+models = Array[String](["res://assets/models/food/plant_frostbloom.glb"])
+hardness = 0.7
+drops = Dictionary[StringName, int]({&"frostbloom": 1})
+patch_density = 0.03
+regrows_after = 2
+scale_range = Vector2(0.9, 1.4)
+sink = 0.02
+tilt_with_ground = true
+visible_distance = 65.0
+casts_shadow = true
+collision_radius = 0.2
+collision_height = 0.32
+is_walkable = true

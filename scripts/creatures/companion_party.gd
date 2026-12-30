@@ -16,6 +16,12 @@ const WIN_BOND: float = 1.2
 const REST_BOND: float = 2.0
 const STROKE_BOND: float = 1.5
 const STROKE_PAUSE: float = 90.0
+## A cooked favourite puts a companion in high spirits.
+const TREAT_FACTOR: float = 1.12
+const TREAT_SECONDS: float = 180.0
+## How far one helping brings back a companion that has fallen.
+const NURSING_SHARE: float = 0.35
+const NURSING_SHARE_LOVED: float = 0.6
 
 var context: GameContext
 var members: Array[CreatureState] = []
@@ -60,11 +66,12 @@ func toggle_active() -> void:
 		context.post("No companions yet. Befriend or bond with a creature first.")
 	elif is_out(state):
 		recall()
-	else:
-		summon(state)
+	elif summon(state):
+		context.objectives.notify(&"summoned")
 
 
-func summon(state: CreatureState) -> bool:
+## Brings a companion into the world beside the player, or at a place.
+func summon(state: CreatureState, at: Vector3 = Vector3.INF) -> bool:
 	if state.is_egg():
 		context.post("It has not hatched yet.")
 		return false
@@ -79,6 +86,8 @@ func summon(state: CreatureState) -> bool:
 		place = player.global_position
 	else:
 		place.y = ground
+	if at.is_finite():
+		place = at
 	active = Creature.create(state, context, CompanionBrain.new())
 	_active_state = state
 	active.position = place + Vector3.UP * 0.4
@@ -90,6 +99,17 @@ func summon(state: CreatureState) -> bool:
 	active_changed.emit()
 	changed.emit()
 	return true
+
+
+## Heals everyone who travels along, as a healer does.
+func tend() -> void:
+	for state: CreatureState in members:
+		if not state.is_egg():
+			state.health_share = 1.0
+	if is_instance_valid(active):
+		active.combatant.vitals.restore()
+		active.combatant.statuses.clear()
+	changed.emit()
 
 
 func recall() -> void:
@@ -172,16 +192,25 @@ func evolve(state: CreatureState, path: EvolutionPath, use_stone: bool = false) 
 ## food was not wanted.
 func care_for_active(food: ItemDefinition) -> bool:
 	var state := _active_state
+	var element := state.get_definition().element
+	var liking := Tastes.get_liking(element, food) if food else Tastes.Liking.EATS
+	if liking == Tastes.Liking.DISLIKES:
+		context.post("%s turns its nose up. It would rather have %s." % [state.get_display_name(), Tastes.describe(element)])
+		return false
 	active.rejoice(4.0)
 	active.call_out(-8.0)
 	if food:
-		if active.combatant.vitals.get_health_share() >= 1.0 and state.bond >= 100.0:
+		var is_treat := liking == Tastes.Liking.LOVES and &"dish" in food.tags
+		if active.combatant.vitals.get_health_share() >= 1.0 and state.bond >= 100.0 and (not is_treat or active.combatant.is_in_high_spirits()):
 			context.post("%s is content." % state.get_display_name())
 			return false
 		active.combatant.vitals.heal(maxf(food.health_restored, 12.0))
 		active.combatant.statuses.clear()
 		active.spend_time(BodyAnimator.Pose.EAT, 2.5)
-		state.grow_closer(food.trust * 0.12)
+		state.grow_closer(food.trust * 0.12 * Tastes.FACTORS[liking] * (1.0 + context.player.nourishment.get_strength(Nourishment.Boost.KINDNESS)))
+		if is_treat:
+			active.combatant.lift_spirits(TREAT_FACTOR, TREAT_SECONDS)
+			context.post("%s is in high spirits. It will fight harder for a while." % state.get_display_name())
 	else:
 		active.spend_time(BodyAnimator.Pose.CELEBRATE, 1.6)
 		var now := Time.get_ticks_msec() * 0.001
@@ -190,6 +219,35 @@ func care_for_active(food: ItemDefinition) -> bool:
 			state.grow_closer(STROKE_BOND)
 	context.effects.burst(active.combatant.get_aim_point(), Color(1.0, 0.62, 0.52), 8, 1.2)
 	context.post("%s leans into you. Bond %d%%." % [state.get_display_name(), floori(state.bond)])
+	changed.emit()
+	return true
+
+
+## What in the player's bag would do this resting companion the most good, or null.
+func find_food_for(state: CreatureState) -> ItemDefinition:
+	var best: ItemDefinition = null
+	var element := state.get_definition().element
+	for slot: Inventory.Slot in context.player.inventory.slots:
+		if slot.is_empty():
+			continue
+		var item := Definitions.items[slot.item]
+		if item.category != ItemDefinition.Category.FOOD or item.trust <= 0.0 or Tastes.get_liking(element, item) == Tastes.Liking.DISLIKES:
+			continue
+		# Favourites first, and among those whatever is cheapest.
+		if not best or Tastes.get_factor(element, item) > Tastes.get_factor(element, best) \
+				or (Tastes.get_liking(element, item) == Tastes.get_liking(element, best) and item.value < best.value):
+			best = item
+	return best
+
+
+## Feeds one that is hurt or has fallen, and is not out in the world.
+func nurse(state: CreatureState, food: ItemDefinition) -> bool:
+	if state.is_egg() or is_out(state) or state.health_share >= 1.0 or not context.player.inventory.remove(food.id, 1):
+		return false
+	var is_loved := Tastes.get_liking(state.get_definition().element, food) == Tastes.Liking.LOVES
+	state.health_share = minf(state.health_share + (NURSING_SHARE_LOVED if is_loved else NURSING_SHARE), 1.0)
+	state.grow_closer(food.trust * 0.06)
+	context.play(&"eat", context.player.controller.global_position)
 	changed.emit()
 	return true
 

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"fish_cake"
+display_name = "Fish Cakes"
+description = "Crisp, golden, and gone if there is a Rillet about."
+category = 3
+model = "res://assets/models/food/fish_cake.glb"
+max_stack = 20
+rarity = 0
+value = 10
+tags = Array[StringName]([&"dish", &"fish", &"root", &"vegetable"])
+health_restored = 22.0
+stamina_restored = 14.0
+trust = 44.0
+boost = 0
+boost_strength = 0.0
+boost_seconds = 0.0
+is_drink = false
+element = 3

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"potato"
+display_name = "Potatoes"
+description = "Bury it in embers and be patient."
+category = 3
+model = "res://assets/models/food/potato.glb"
+max_stack = 99
+rarity = 0
+value = 2
+tags = Array[StringName]([&"vegetable", &"root"])
+health_restored = 0.0
+stamina_restored = 0.0
+trust = 14.0

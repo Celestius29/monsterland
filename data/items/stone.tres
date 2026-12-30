@@ -10,3 +10,4 @@ description = "Good for tools and walls."
 category = 0
 model = "res://assets/models/items/stone.glb"
 max_stack = 99
+value = 1

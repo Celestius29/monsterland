@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"baked_fish"
+display_name = "Baked Fish"
+description = "Sunfruit on top, so it does not dry out."
+category = 3
+model = "res://assets/models/food/baked_fish.glb"
+max_stack = 20
+rarity = 1
+value = 12
+tags = Array[StringName]([&"dish", &"fish", &"fruit"])
+health_restored = 58.0
+stamina_restored = 30.0
+trust = 36.0
+boost = 4
+boost_strength = 0.09
+boost_seconds = 300.0
+is_drink = false

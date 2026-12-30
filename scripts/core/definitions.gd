@@ -10,6 +10,10 @@ static var items: Dictionary[StringName, ItemDefinition] = {}
 static var pieces: Dictionary[StringName, BuildPieceDefinition] = {}
 static var creatures: Dictionary[StringName, CreatureDefinition] = {}
 static var elements: Dictionary[Elements.Id, ElementDefinition] = {}
+static var places: Dictionary[StringName, PlaceDefinition] = {}
+static var people: Dictionary[StringName, NpcDefinition] = {}
+static var quests: Dictionary[StringName, QuestDefinition] = {}
+static var recipes: Dictionary[StringName, RecipeDefinition] = {}
 static var looks: Dictionary[StringName, LookPart] = {}
 static var styles: Dictionary[StringName, WeaponStyle] = {}
 
@@ -28,9 +32,21 @@ static func load_all() -> void:
 	for resource: Resource in _load_folder("res://data/items"):
 		var item := resource as ItemDefinition
 		items[item.id] = item
+	for resource: Resource in _load_folder("res://data/recipes"):
+		var recipe := resource as RecipeDefinition
+		recipes[recipe.id] = recipe
 	for resource: Resource in _load_folder("res://data/pieces"):
 		var piece := resource as BuildPieceDefinition
 		pieces[piece.id] = piece
+	for resource: Resource in _load_folder("res://data/places"):
+		var place := resource as PlaceDefinition
+		places[place.id] = place
+	for resource: Resource in _load_folder("res://data/folk"):
+		var person := resource as NpcDefinition
+		people[person.id] = person
+	for resource: Resource in _load_folder("res://data/quests"):
+		var quest := resource as QuestDefinition
+		quests[quest.id] = quest
 	for resource: Resource in _load_folder("res://data/creatures"):
 		var creature := resource as CreatureDefinition
 		creatures[creature.id] = creature

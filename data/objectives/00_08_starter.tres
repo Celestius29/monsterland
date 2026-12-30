@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_starter"
+title = "Choose a companion"
+hint = "Maren has three young creatures. Point at one and press {interact} to get to know it."
+event = &"starter"
+amount = 1
+experience = 60
+rewards = Dictionary[StringName, int]({})
+mark = &"choice"
+is_lesson = true
+stage = "Your first companion"
+needs_people = true
+is_essential = true
+tip = "Every creature has an element, a temper and skills of its own. Yours grows with you, and it never dies. If it falls it needs rest."

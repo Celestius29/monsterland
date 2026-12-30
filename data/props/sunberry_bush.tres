@@ -20,3 +20,4 @@ required_tier = 0
 drops = Dictionary[StringName, int]({
 &"sunberry": 3
 })
+regrows_after = 2

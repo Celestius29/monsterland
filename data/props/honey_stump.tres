@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"honey_stump"
+display_name = "Honey Stump"
+models = Array[String](["res://assets/models/food/plant_honey.glb"])
+hardness = 1.6
+drops = Dictionary[StringName, int]({&"honey": 1})
+patch_density = 0.004
+regrows_after = 2
+scale_range = Vector2(0.9, 1.2)
+sink = 0.02
+tilt_with_ground = false
+visible_distance = 65.0
+casts_shadow = true
+collision_radius = 0.3
+collision_height = 0.85
+is_walkable = false

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_cook"
+title = "Cook something"
+hint = "Point at Maren's campfire and press {interact}. Roast sunberries will do."
+event = &"cooked"
+amount = 1
+experience = 40
+rewards = Dictionary[StringName, int]({})
+mark = &"fire"
+is_lesson = true
+stage = "Something to eat"
+needs_people = true
+tip = "Point at a fire, a pot or an oven and press {interact} to cook. Take the food off when the mark is in the bright part. Try your own mixtures, too: that is how recipes are found."

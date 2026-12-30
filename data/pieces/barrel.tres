@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"barrel"
+display_name = "Barrel"
+model = "res://assets/models/village/barrel.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.41, 0)
+box_sizes = PackedVector3Array(0.55, 0.82, 0.55)
+box_tilts = PackedFloat32Array(0)
+comfort = 1

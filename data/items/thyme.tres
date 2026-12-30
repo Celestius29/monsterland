@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"thyme"
+display_name = "Thyme"
+description = "Step on it and the whole hill smells of supper."
+category = 3
+model = "res://assets/models/food/thyme.glb"
+max_stack = 99
+rarity = 0
+value = 2
+tags = Array[StringName]([&"herb"])
+health_restored = 0.0
+stamina_restored = 0.0
+trust = 10.0

@@ -8,7 +8,7 @@ var prop: PlacedProp
 static func create(new_prop: PlacedProp) -> PropBody:
 	var body := PropBody.new()
 	body.prop = new_prop
-	body.collision_layer = PhysicsLayers.PROPS
+	body.collision_layer = PhysicsLayers.PLANTS if new_prop.definition.is_walkable else PhysicsLayers.PROPS
 	body.collision_mask = 0
 	var definition := new_prop.definition
 	var size := new_prop.transform.basis.get_scale().x

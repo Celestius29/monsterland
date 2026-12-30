@@ -18,3 +18,4 @@ damage = 6.0
 cooldown = 0.7
 stamina_cost = 6.0
 ingredients = Dictionary[StringName, int]({&"wood": 2, &"stone": 1, &"fibre": 1})
+value = 10

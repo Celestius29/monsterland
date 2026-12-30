@@ -28,6 +28,8 @@ func refresh() -> void:
 		_slots[i].show_stack(stack.item, stack.amount)
 		_slots[i].is_selected = i == _picked
 	var stations := context.settlement.get_stations_near(context.player.controller.global_position)
+	# Only the ones something can be crafted at.
+	stations = stations.filter(func(id: StringName) -> bool: return Definitions.pieces.has(id))
 	var names := stations.map(func(id: StringName) -> String: return Definitions.pieces[id].display_name.to_lower())
 	_stations.text = "By hand" if names.is_empty() else "By hand, " + ", ".join(names)
 	for row: RecipeRow in _recipes.get_children():

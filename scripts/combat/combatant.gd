@@ -47,10 +47,18 @@ var toughness: float = 0.0
 ## Seconds in which nothing else hurts, after a blow has.
 var grace: float = 0.0
 
+## Multiplies defence, for example after a good meal.
+var defence_factor: float = 1.0
+## Share of each element's damage that is kept out.
+var resistances: Dictionary[Elements.Id, float] = {}
+
 ## Damage that a ward still soaks up.
 var ward: float = 0.0
 
 var _ward_left: float = 0.0
+## Good spirits lend strength for a while.
+var _spirits: float = 1.0
+var _spirits_left: float = 0.0
 var _clock: float = 0.0
 ## When each attack now aimed at this one will be over.
 var _attack_ends: PackedFloat64Array = []
@@ -102,6 +110,9 @@ func _physics_process(delta: float) -> void:
 	_ward_left -= delta
 	if _ward_left <= 0.0:
 		ward = 0.0
+	_spirits_left -= delta
+	if _spirits_left <= 0.0:
+		_spirits = 1.0
 
 
 ## Enemies take turns. An attack may start only while fewer than `limit` others are under
@@ -119,6 +130,16 @@ func claim_attack(limit: int, seconds: float) -> bool:
 func raise_ward(amount: float, seconds: float) -> void:
 	ward = maxf(ward, amount)
 	_ward_left = seconds
+
+
+## Multiplies attack and defence for some time. A second treat only makes it last again.
+func lift_spirits(factor: float, seconds: float) -> void:
+	_spirits = maxf(_spirits, factor)
+	_spirits_left = maxf(_spirits_left, seconds)
+
+
+func is_in_high_spirits() -> bool:
+	return _spirits > 1.0
 
 
 ## Wears down its balance. Once that is gone it staggers, and then stands firm a while,
@@ -143,7 +164,7 @@ func is_guarding_against(source: Combatant) -> bool:
 
 
 func get_effective_attack() -> float:
-	var result := attack * statuses.get_attack_factor()
+	var result := attack * statuses.get_attack_factor() * _spirits
 	if passive:
 		result *= passive.night_factor if is_night else passive.day_factor
 		if vitals.get_health_share() < 1.0 / 3.0:
@@ -152,7 +173,7 @@ func get_effective_attack() -> float:
 
 
 func get_effective_defence() -> float:
-	return defence * statuses.get_defence_factor()
+	return defence * statuses.get_defence_factor() * defence_factor * _spirits
 
 
 ## Applies a hit and returns the damage dealt.
@@ -167,6 +188,7 @@ func take_hit(hit: Hit) -> float:
 		return 0.0
 	var source_attack := source.get_effective_attack() if source else 10.0
 	var amount := CombatRules.damage(hit.power, source_attack, get_effective_defence(), hit.element, element)
+	amount *= 1.0 - resistances.get(hit.element, 0.0)
 	if is_guarding_against(source):
 		var prevented := amount * (1.0 if is_parrying else guard_share * (1.0 if hit.is_close else 0.7))
 		amount -= prevented

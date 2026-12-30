@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_walk"
+title = "Stretch your legs"
+hint = "{move_forward}, {move_left}, {move_backward} and {move_right} to walk."
+event = &"walked"
+amount = 12
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &""
+is_lesson = true
+stage = "Moving about"
+needs_people = false
+tip = "{move_forward}, {move_left}, {move_backward} and {move_right} to walk, {walk} to go slowly, {crouch} to crouch. Creatures hear you far less when you crouch."

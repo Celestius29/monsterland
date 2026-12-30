@@ -16,12 +16,18 @@ class Plan:
 var context: GameContext
 
 var _structures: Dictionary[int, Structure] = {}
+## Belongs to a settled place. Can be used, but is neither the player's nor saved.
+var _kept: Array[Structure] = []
 var _occupied: Dictionary[Vector4i, int] = {}
 var _best_comfort: int = 0
 
 
 func get_structures() -> Array[Structure]:
 	return _structures.values()
+
+
+func add_kept(structure: Structure) -> void:
+	_kept.append(structure)
 
 
 ## Works out where a piece would go when pointing at `aim`.
@@ -74,11 +80,21 @@ func dismantle(structure: Structure) -> StringName:
 
 func get_stations_near(point: Vector3) -> Array[StringName]:
 	var stations: Array[StringName] = []
-	for structure: Structure in _structures.values():
+	for structure: Structure in _structures.values() + _kept:
 		var station := structure.definition.station
 		if not station.is_empty() and station not in stations and structure.position.distance_to(point) < STATION_RANGE:
 			stations.append(station)
 	return stations
+
+
+## The closest thing with one of these uses, the player's own or a settlement's, or null.
+func find_nearest_station(point: Vector3, stations: Array) -> Structure:
+	var nearest: Structure = null
+	for structure: Structure in _structures.values() + _kept:
+		if structure.definition.station in stations and (not nearest
+				or structure.global_position.distance_to(point) < nearest.global_position.distance_to(point)):
+			nearest = structure
+	return nearest
 
 
 func get_distance_to_nearest(point: Vector3) -> float:
@@ -90,7 +106,7 @@ func get_distance_to_nearest(point: Vector3) -> float:
 
 ## Lanterns and hearths keep wisps away.
 func is_lit(point: Vector3, distance: float) -> bool:
-	for structure: Structure in _structures.values():
+	for structure: Structure in _structures.values() + _kept:
 		if structure.definition.light_energy > 0.0 and structure.position.distance_to(point) < distance:
 			return true
 	return false
@@ -118,14 +134,19 @@ func get_best_comfort() -> int:
 
 func to_data() -> Array:
 	return _structures.values().map(func(structure: Structure) -> Dictionary:
-		return {"id": structure.id, "piece": structure.definition.id, "place": structure.transform})
+		var entry := {"id": structure.id, "piece": structure.definition.id, "place": structure.transform}
+		if structure.contents:
+			entry["contents"] = structure.contents.to_data()
+		return entry)
 
 
 func load_data(data: Array) -> void:
 	for entry: Dictionary in data:
 		var piece := StringName(entry["piece"])
 		if Definitions.pieces.has(piece):
-			_add(entry["id"], Definitions.pieces[piece], entry["place"])
+			var structure := _add(entry["id"], Definitions.pieces[piece], entry["place"])
+			if structure.contents:
+				structure.contents.load_data(entry.get("contents", []))
 		else:
 			push_warning("Skipping a saved building of unknown kind %s" % piece)
 	_update_comfort()
@@ -181,8 +202,10 @@ func _find_obstacle(piece: BuildPieceDefinition, place: Transform3D) -> String:
 		return "Already built here"
 	if context.world.generator.is_near_shrine(place.origin.x, place.origin.z, 2.0):
 		return "The shrine rejects it"
+	if context.world.generator.is_settled(place.origin.x, place.origin.z, 1.0):
+		return "This ground is already someone's"
 	var query := PhysicsShapeQueryParameters3D.new()
-	query.collision_mask = PhysicsLayers.PLAYER | PhysicsLayers.PROPS | PhysicsLayers.CREATURES
+	query.collision_mask = PhysicsLayers.PLAYER | PhysicsLayers.PROPS | PhysicsLayers.PLANTS | PhysicsLayers.CREATURES
 	if piece.snap == BuildPieceDefinition.Snap.FREE:
 		query.collision_mask |= PhysicsLayers.STRUCTURES
 	for i in piece.box_centers.size():

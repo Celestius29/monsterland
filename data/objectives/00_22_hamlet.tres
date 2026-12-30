@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_hamlet"
+title = "Follow the road to the hamlet"
+hint = "The mark shows the way. If it is late, ask Maren if you may rest first."
+event = &"place:greenvale_hamlet"
+amount = 1
+experience = 50
+rewards = Dictionary[StringName, int]({})
+mark = &"greenvale_hamlet"
+is_lesson = true
+stage = "The hamlet"
+needs_people = true
+tip = "People keep their own hours. They work by day, eat together in the hall, and sleep at night."

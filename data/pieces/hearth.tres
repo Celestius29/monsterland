@@ -12,6 +12,7 @@ box_centers = PackedVector3Array(0, 0.16, 0)
 box_sizes = PackedVector3Array(1.25, 0.32, 1.25)
 box_tilts = PackedFloat32Array(0)
 station = &"hearth"
+flames = 1.0
 light_energy = 3.2
 comfort = 5
 light_offset = Vector3(0, 0.7, 0)

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cooking/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"glowcap_risotto"
+method = &"stove"
+seconds = 11.0
+ingredients = Dictionary[StringName, int]({&"glowcap": 2, &"any:grain": 1})
+discovery = 1
+hint = "Mushrooms you can read by, with grain. It wants a real stove."

@@ -13,3 +13,5 @@ max_stack = 99
 health_restored = 9.0
 stamina_restored = 10.0
 trust = 26.0
+value = 2
+tags = Array[StringName]([&"fruit", &"berry"])

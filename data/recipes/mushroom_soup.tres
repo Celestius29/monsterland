@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RecipeDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/cooking/recipe_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mushroom_soup"
+method = &"pot"
+seconds = 9.0
+ingredients = Dictionary[StringName, int]({&"any:mushroom": 2, &"any:herb": 1})
+discovery = 1
+hint = "Something brown from the forest floor, and something green."

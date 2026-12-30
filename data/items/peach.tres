@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"peach"
+display_name = "Peaches"
+description = "Eat it leaning forward."
+category = 3
+model = "res://assets/models/food/peach.glb"
+max_stack = 99
+rarity = 0
+value = 4
+tags = Array[StringName]([&"fruit"])
+health_restored = 11.0
+stamina_restored = 10.0
+trust = 22.0

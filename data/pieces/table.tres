@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"table"
+display_name = "Table"
+model = "res://assets/models/village/table.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.4, 0)
+box_sizes = PackedVector3Array(1.9, 0.8, 0.9)
+box_tilts = PackedFloat32Array(0)
+comfort = 2

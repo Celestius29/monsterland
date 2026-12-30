@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="NpcDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/people/npc_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lise"
+dialogue = {"start": [{"if": "!met_lise", "go": "hello"}, {"if": "quest:barley:ready", "go": "barley_ready"}, {"go": "chat"}], "hello": {"say": ["Oh! You came up quietly. I'm Lise. The field's mine, or I'm the field's.", "If you find seeds or anything odd growing out there, I'd like to see it."], "do": "event:met_lise", "choices": [{"say": "I'll keep an eye out.", "go": "chat"}, {"say": "Goodbye."}]}, "chat": {"say": ["I can talk while I work."], "choices": [{"say": "How is the field?", "if": "can:barley", "go": "barley_offer"}, {"say": "What have you got to sell?", "do": "trade"}, {"say": "What grows around here?", "go": "plants"}, {"say": "Goodbye."}]}, "plants": {"say": ["Berries on the low bushes, everywhere. Roots where the soil's loose, mint by the water, mushrooms under old trees.", "The hills have their own things. Colder country, sweeter berries. My grandfather swore by it."], "choices": [{"say": "Thank you.", "go": "chat"}, {"say": "Goodbye."}]}, "barley_ready": {"say": ["It was quiet last night. Was that you?"], "choices": [{"say": "Two fewer boars.", "do": "finish:barley", "go": "barley_done"}]}, "barley_done": {"say": ["I slept! I forgot what it's like. Here, this is fair pay for a night's sleep."], "choices": [{"say": "Glad to help.", "go": "chat"}, {"say": "Goodbye."}]}, "barley_offer": {"say": ["Half of it's in rows. The other half is wherever the boars left it.", "They paw the ground before they run at you. Step aside and they go straight past, and then you've got their back. Do that to two of them and the rest will think again."], "choices": [{"say": "I'll see to the boars.", "do": "quest:barley", "go": "barley_taken"}, {"say": "Not now.", "go": "chat"}]}, "barley_taken": {"say": ["If one is too much for you, leave. They don't follow far."]}}
+display_name = "Lise Fenn"
+trade = "Farmer"
+temper = 4
+place = &"greenvale_hamlet"
+voice_pitch = 1.15
+appearance = {"name": "Lise", "frame": "slight", "tone": 2, "age": 0.15, "eye_color": "5d7fa0", "hair_color": "d3bc95", "beard_color": "d3bc95", "shapes": {"brow_angle": 0.28, "smile": 0.35, "eye_open": 0.3, "kin_b": 0.5, "cheekbones": 0.3, "slim": 0.2, "muscle": 0.4}, "parts": {"hair": "hair_ponytail", "brows": "brow_thin", "shirt": "undershirt", "outer": "jerkin", "trousers": "loose_trousers", "boots": "cuffed_boots", "gloves": "gloves", "belt": "belt_pouches"}, "dyes": {"shirt": "8f9a74", "outer": "6b4a2c", "trousers": "57503c"}, "freckles": 0.4, "height": 1.0}
+bed = &"farm_bed"
+work = PackedStringArray("field_1 harvest", "field_2 plant", "field_3 water", "garden_1 harvest", "field_gate look")
+meals = PackedStringArray("hall_eat_3 eat", "farm_table stand")
+leisure = PackedStringArray("well look", "chat_1 talk", "bench_4 sit", "farm_step look")
+wakes_at = 5.2
+works_from = 6.0
+greetings = PackedStringArray("Watch the seedlings, please.", "Rain by evening, I think.", "Did you hear something last night?")
+goods = Dictionary[StringName, int]({&"sunberry": 18, &"fibre": 15, &"carrot": 12, &"potato": 14, &"cabbage": 6, &"pumpkin": 4, &"tomato": 10, &"milk": 5, &"egg": 8, &"flour": 10})
+buys = PackedInt32Array(3, 0)

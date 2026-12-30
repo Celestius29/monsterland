@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="NpcDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/people/npc_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"corin"
+dialogue = {"start": [{"if": "!met_corin", "go": "hello"}, {"if": "quest:listening_stones:ready", "go": "listening_stones_ready"}, {"go": "chat"}], "hello": {"say": ["A traveller, and with company! Sit, sit. Or stand. The benches are older than I am.", "Corin. They call me elder, which means I am blamed for the rain. Greenvale isn't much, but the bread is honest and the doors are open.", "Tobin sells, Hesta cooks, Odran hits things, Ysolde mends people, and Lise feeds us all. If you want to be liked here, make yourself useful."], "do": "event:met_corin", "choices": [{"say": "I can do that.", "go": "chat"}, {"say": "Goodbye."}]}, "chat": {"say": ["What brings you to my bench?"], "choices": [{"say": "Is there work for a stranger?", "if": "can:listening_stones", "go": "listening_stones_offer"}, {"say": "Tell me about the valley.", "go": "valley"}, {"say": "What is the shrine?", "go": "shrine"}, {"say": "Goodbye."}]}, "valley": {"say": ["Six kinds of country, and each thinks it's the only one. Meadow, wood, pine hills, ice, sand and gold grass.", "They were one thing once. A root ran under all of it. The Worldroot, if you want its proper name. I have never met anyone who has seen it."], "choices": [{"say": "Go on.", "go": "shrine"}, {"say": "Goodbye."}]}, "shrine": {"say": ["Something stands guard there. It was put there to keep the root safe, and now it keeps everyone out, which I suppose is one way to do it.", "It has forgotten which side it is on. Don't go near it until you and yours are strong."], "choices": [{"say": "I'll remember.", "go": "chat"}, {"say": "Goodbye."}]}, "listening_stones_ready": {"say": ["Well? You have the look of someone with an answer."], "choices": [{"say": "They lit up. Both of them.", "do": "finish:listening_stones", "go": "listening_stones_done"}]}, "listening_stones_done": {"say": ["Both of them.", "Then it isn't the stones that went quiet. Something further off did. We'll talk about that, you and I, when you've seen more of the valley."], "choices": [{"say": "Glad to help.", "go": "chat"}, {"say": "Goodbye."}]}, "listening_stones_offer": {"say": ["Work? There is always work. There is also something better.", "You'll have seen the standing stones. My grandmother laid her palm on them and they lit. I tried it for sixty years. They have never so much as warmed my hand.", "Try two of them. Then come and tell me if I am an old fool."], "choices": [{"say": "I'll find two of them.", "do": "quest:listening_stones", "go": "listening_stones_taken"}, {"say": "Not now.", "go": "chat"}]}, "listening_stones_taken": {"say": ["High ground, mostly. Our forebears liked a view."]}}
+display_name = "Corin Vale"
+trade = "Elder"
+temper = 2
+place = &"greenvale_hamlet"
+voice_pitch = 0.85
+appearance = {"name": "Corin", "frame": "broad", "tone": 1, "age": 0.95, "eye_color": "6d7f8c", "hair_color": "e4e0dc", "beard_color": "e4e0dc", "shapes": {"brow_angle": 0.28, "smile": 0.35, "eye_open": 0.3, "heavy": 0.12, "nose_length": 0.4, "face_square": -0.2, "ear_size": 0.5, "cheekbones": 0.3}, "parts": {"hair": "hair_swept", "beard": "beard_long", "brows": "brow_wild", "shirt": "undershirt", "outer": "long_coat", "trousers": "wool_trousers", "boots": "ankle_boots", "belt": "belt_plain", "jewellery": "pendant"}, "dyes": {"outer": "3c4654", "trousers": "57504a"}, "height": 0.98}
+bed = &"hall_bed_elder"
+work = PackedStringArray("notices look", "bench_3 sit", "green_n look", "chat_3 talk", "well look")
+meals = PackedStringArray("hall_eat_1 eat", "hall_eat_2 eat")
+leisure = PackedStringArray("bench_3 sit", "bench_1 sit", "chat_4 talk")
+greetings = PackedStringArray("Fair weather. It won't last. It never has.", "Ah, the one with the creature.", "Mind the third step of the well.")
+goods = Dictionary[StringName, int]({})
+buys = PackedInt32Array()

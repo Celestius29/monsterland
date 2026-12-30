@@ -16,3 +16,4 @@ reach = 2.7
 cooldown = 0.6
 stamina_cost = 8.0
 ingredients = Dictionary[StringName, int]({&"wood": 3})
+value = 4

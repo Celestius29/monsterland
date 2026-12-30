@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/quest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pie_day"
+title = "Pie Day"
+giver = &"hesta"
+description = "Hesta bakes on market day, and the boars got to the berries first."
+goal = "Bring Hesta eight handfuls of sunberries"
+report = "Take the berries to Hesta"
+event = &""
+amount = 1
+items = Dictionary[StringName, int]({&"sunberry": 8})
+rewards = Dictionary[StringName, int]({})
+coins = 20
+experience = 45
+teaches = Array[StringName]([&"berry_pie"])

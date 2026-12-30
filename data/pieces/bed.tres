@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bed"
+display_name = "Bed"
+model = "res://assets/models/village/bed.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.29, 0)
+box_sizes = PackedVector3Array(1, 0.58, 2.04)
+box_tilts = PackedFloat32Array(0)
+tint = Color(0.36, 0.16, 0.13, 1)
+station = &"bed"
+comfort = 3

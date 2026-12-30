@@ -15,6 +15,16 @@ const DROPS: Array[StringName] = [
 const HARDNESS: Array[float] = [0.7, 0.7, 0.6, 2.2, 0.5, 0.4, 0.7, 0.9]
 
 
+## How each looks from far above.
+const MAP_COLORS: Array[Color] = [
+	Color(0.36, 0.42, 0.20), Color(0.25, 0.30, 0.15), Color(0.42, 0.33, 0.22), Color(0.45, 0.43, 0.40),
+	Color(0.76, 0.66, 0.46), Color(0.88, 0.90, 0.92), Color(0.62, 0.52, 0.28), Color(0.48, 0.46, 0.42)]
+
+
+static func get_map_color(material: int) -> Color:
+	return MAP_COLORS[material]
+
+
 static func preferred_tool(material: int) -> StringName:
 	return &"pickaxe" if material == Id.ROCK else &"shovel"
 

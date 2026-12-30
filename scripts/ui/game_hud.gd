@@ -18,6 +18,10 @@ var _target_title := UiTheme.make_overlay_label(22)
 var _target_hint := UiTheme.make_overlay_label(18, Color(0.86, 0.82, 0.74))
 var _work := StatBar.create(UiTheme.ACCENT, Vector2(150, 8))
 var _messages := VBoxContainer.new()
+var _goal_marker := GoalMarker.new()
+var _objective_box := PanelContainer.new()
+var _objective_stage := UiTheme.make_overlay_label(17, UiTheme.ACCENT)
+var _coins := UiTheme.make_overlay_label(18, UiTheme.ACCENT)
 var _objective_title := UiTheme.make_overlay_label(22)
 var _objective_hint := UiTheme.make_overlay_label(18, Color(0.86, 0.82, 0.74))
 var _companion_icon := TextureRect.new()
@@ -29,6 +33,7 @@ var _boss_name := UiTheme.make_title("The Hollow Warden", 30)
 var _boss_health := StatBar.create(Color(0.35, 0.66, 0.78), Vector2(620, 16))
 var _hurt := ColorRect.new()
 var _name_time_left: float = 0.0
+var _meals := HBoxContainer.new()
 
 
 func setup(new_context: GameContext) -> void:
@@ -37,6 +42,8 @@ func setup(new_context: GameContext) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_hurt_edge()
+	_goal_marker.context = context
+	add_child(_goal_marker)
 	_build_bottom()
 	_build_top()
 	_build_center()
@@ -51,6 +58,9 @@ func setup(new_context: GameContext) -> void:
 	player.combatant.statuses.changed.connect(_update_vitals)
 	player.combatant.hit_taken.connect(func(_amount: float, _hit: Hit) -> void: _flash_hurt())
 	player.progress.changed.connect(_update_vitals)
+	player.coins_changed.connect(_update_vitals)
+	player.nourishment.changed.connect(_update_meals)
+	_update_meals()
 	player.actions.target_changed.connect(_on_target_changed)
 	player.actions.harvesting.progress_changed.connect(_on_work_progressed)
 	player.collected.connect(func(item: ItemDefinition, amount: int) -> void:
@@ -86,6 +96,12 @@ func _process(delta: float) -> void:
 	var objective := context.objectives.get_current()
 	if objective and objective.marks_shrine:
 		_compass.marks[Color(0.4, 0.82, 1.0)] = context.encounter.global_position - controller.global_position
+	var goal := Vector3.INF
+	if objective and not (objective.is_lesson and context.objectives.is_paused):
+		goal = context.guide.get_mark(objective.mark)
+	if goal.is_finite():
+		_compass.marks[Color(1.0, 0.86, 0.45)] = goal - controller.global_position
+	_goal_marker.point_at(goal)
 	if context.settlement.get_best_comfort() > 0:
 		_compass.marks[UiTheme.ACCENT] = context.player.respawn_position - controller.global_position
 	var minutes := int(context.cycle.time_of_day * 60.0)
@@ -95,6 +111,7 @@ func _process(delta: float) -> void:
 	_boss_box.visible = context.encounter.is_active()
 	if _boss_box.visible:
 		_boss_health.set_share(context.encounter.warden.combatant.vitals.get_health_share())
+	_update_meal_times()
 	_name_time_left -= delta
 	_item_name.modulate.a = clampf(_name_time_left, 0.0, 1.0)
 	_hurt.material.set_shader_parameter(&"low_health",
@@ -122,7 +139,8 @@ func _build_bottom() -> void:
 	vitals.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 28)
 	vitals.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	vitals.add_theme_constant_override("separation", 5)
-	for part: Control in [_level, _health, _stamina, _experience]:
+	_meals.add_theme_constant_override("separation", 12)
+	for part: Control in [_meals, _coins, _level, _health, _stamina, _experience]:
 		vitals.add_child(part)
 	add_child(vitals)
 
@@ -171,8 +189,14 @@ func _build_sides() -> void:
 	add_child(left)
 	_objective_hint.custom_minimum_size.x = 360
 	_objective_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	left.add_child(_objective_title)
-	left.add_child(_objective_hint)
+	left.add_child(_objective_box)
+	_objective_box.add_theme_stylebox_override("panel", UiTheme.make_box(Color(0.05, 0.05, 0.045, 0.42), 8, 14))
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 3)
+	_objective_box.add_child(column)
+	column.add_child(_objective_stage)
+	column.add_child(_objective_title)
+	column.add_child(_objective_hint)
 
 	_messages.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_messages.offset_left = 28
@@ -188,11 +212,11 @@ func _build_sides() -> void:
 	_companion_icon.custom_minimum_size = Vector2(64, 64)
 	_companion_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_companion_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var column := VBoxContainer.new()
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_child(_companion_name)
-	column.add_child(_companion_health)
-	_companion_box.add_child(column)
+	var facts := VBoxContainer.new()
+	facts.alignment = BoxContainer.ALIGNMENT_CENTER
+	facts.add_child(_companion_name)
+	facts.add_child(_companion_health)
+	_companion_box.add_child(facts)
 	_companion_box.add_child(_companion_icon)
 	add_child(_companion_box)
 
@@ -230,12 +254,41 @@ func refresh_keys() -> void:
 	_update_companion()
 
 
+## What was eaten last, with the time its effect has left.
+func _update_meals() -> void:
+	for child: Node in _meals.get_children():
+		child.free()
+	for portion: Nourishment.Portion in context.player.nourishment.get_portions():
+		var icon := TextureRect.new()
+		icon.texture = UiTheme.get_item_icon(portion.item.id)
+		icon.custom_minimum_size = Vector2(36, 36)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var plate := PanelContainer.new()
+		plate.add_theme_stylebox_override("panel", UiTheme.make_box(Color(0.05, 0.05, 0.045, 0.6), 6, 5))
+		plate.add_child(icon)
+		_meals.add_child(plate)
+		_meals.add_child(UiTheme.make_overlay_label(18))
+	_update_meal_times()
+
+
+func _update_meal_times() -> void:
+	var portions := context.player.nourishment.get_portions()
+	for i in mini(portions.size(), _meals.get_child_count() / 2):
+		var text := "%s\n%s" % [Nourishment.describe(portions[i].item), Nourishment.describe_time(portions[i].seconds_left)]
+		var label: Label = _meals.get_child(i * 2 + 1)
+		if label.text != text:
+			label.text = text
+
+
 func _update_vitals() -> void:
 	var vitals := context.player.combatant.vitals
 	var progress := context.player.progress
 	_health.set_share(vitals.get_health_share())
 	_stamina.set_share(vitals.stamina / vitals.max_stamina)
 	_experience.set_share(float(progress.experience) / progress.get_experience_to_next())
+	_coins.text = "%d coins" % context.player.coins
+	_coins.visible = context.player.coins > 0
 	_level.text = "Level %d   %d / %d" % [progress.level, ceili(vitals.health), roundi(vitals.max_health)]
 	if not context.player.combatant.statuses.get_active().is_empty():
 		_level.text += "   " + context.player.combatant.statuses.describe()
@@ -243,6 +296,15 @@ func _update_vitals() -> void:
 
 func _update_objective() -> void:
 	var objective := context.objectives.get_current()
+	_objective_stage.visible = objective != null and objective.is_lesson
+	if objective and objective.is_lesson:
+		var progress := context.objectives.get_stage_progress(objective)
+		_objective_stage.text = "%s   %d of %d" % [objective.stage, progress.x, progress.y]
+		if context.objectives.is_paused:
+			_objective_stage.text = "Lessons put off"
+			_objective_title.text = "On your own feet"
+			_objective_hint.text = KeyBindings.fill_in("Go on with them in the journal, {journal}.")
+			return
 	if not objective:
 		_objective_title.text = "The valley is yours"
 		_objective_hint.text = "Explore, build, and raise companions as you like."

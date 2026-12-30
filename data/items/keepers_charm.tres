@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"keepers_charm"
+display_name = "Keeper's Charm"
+description = "Maren's own weave. Creatures find it hard to say no."
+category = 4
+model = "res://assets/models/items/bond_charm.glb"
+max_stack = 50
+rarity = 1
+value = 45
+bond_bonus = 0.18
+tint = Color(0.72, 0.9, 0.62, 1)

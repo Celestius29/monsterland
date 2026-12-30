@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bench"
+display_name = "Bench"
+model = "res://assets/models/village/bench.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.23, 0)
+box_sizes = PackedVector3Array(1.7, 0.46, 0.32)
+box_tilts = PackedFloat32Array(0)
+station = &"seat"
+comfort = 1

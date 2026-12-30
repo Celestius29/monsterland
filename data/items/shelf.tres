@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shelf"
+display_name = "Shelf"
+description = "Jars, books, a skull you found."
+category = 5
+model = "res://assets/models/village/shelf.glb"
+max_stack = 50
+rarity = 0
+value = 10
+piece = &"shelf"
+ingredients = Dictionary[StringName, int]({&"wood": 5})
+station = &"workbench"

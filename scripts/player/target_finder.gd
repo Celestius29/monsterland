@@ -16,6 +16,9 @@ class Target:
 	func get_creature() -> Creature:
 		return collider as Creature
 
+	func get_person() -> Npc:
+		return collider as Npc
+
 	func get_structure() -> Structure:
 		return collider as Structure
 
@@ -31,7 +34,7 @@ static func find(player: PlayerController, distance: float = REACH) -> Target:
 	var head := player.global_position + Vector3.UP * 1.5
 	var from := camera.global_position + forward * maxf((head - camera.global_position).dot(forward), 0.0)
 	var query := PhysicsRayQueryParameters3D.create(from, from + forward * distance,
-			PhysicsLayers.SOLID | PhysicsLayers.CREATURES)
+			PhysicsLayers.SOLID | PhysicsLayers.CREATURES | PhysicsLayers.PLANTS)
 	var contact := player.get_world_3d().direct_space_state.intersect_ray(query)
 	var target := Target.new()
 	target.point = from + forward * distance

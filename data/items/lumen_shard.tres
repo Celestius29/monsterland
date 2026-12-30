@@ -10,3 +10,4 @@ description = "It hums when creatures are near."
 category = 0
 model = "res://assets/models/items/lumen_shard.glb"
 max_stack = 99
+value = 30

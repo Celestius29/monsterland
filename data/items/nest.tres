@@ -13,3 +13,4 @@ max_stack = 99
 piece = &"nest"
 ingredients = Dictionary[StringName, int]({&"fibre": 10, &"wood": 3})
 station = &"workbench"
+value = 20

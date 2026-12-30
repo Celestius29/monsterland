@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/quest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sap"
+title = "Slow Medicine"
+giver = &"ysolde"
+description = "Ysolde needs green sap, which verdant creatures leave where they have been scratched."
+goal = "Bring Ysolde three vials of green sap"
+report = "Take the sap to Ysolde"
+event = &""
+amount = 1
+items = Dictionary[StringName, int]({&"green_sap": 3})
+rewards = Dictionary[StringName, int]({&"sunberry_tonic": 2})
+coins = 35
+experience = 70
+teaches = Array[StringName]([])

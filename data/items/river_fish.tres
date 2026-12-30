@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"river_fish"
+display_name = "River Fish"
+description = "Was looking at something shiny."
+category = 3
+model = "res://assets/models/food/river_fish.glb"
+max_stack = 99
+rarity = 0
+value = 5
+tags = Array[StringName]([&"fish"])
+health_restored = 0.0
+stamina_restored = 0.0
+trust = 24.0

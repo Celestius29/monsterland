@@ -21,7 +21,7 @@ const GROUPS: Dictionary[String, Dictionary] = {
 		&"summon": "Call or send back", &"command_attack": "Send to attack",
 		&"companion_ability": "Its strongest skill", &"companion_stay": "Stay or follow"},
 	"Screens and view": {
-		&"inventory": "Bag and crafting", &"companions": "Companions",
+		&"inventory": "Bag and crafting", &"companions": "Companions", &"map": "Map", &"journal": "Journal",
 		&"toggle_camera": "First or third person", &"zoom_in": "Zoom in", &"zoom_out": "Zoom out"},
 	"Bar": {
 		&"hotbar_1": "Slot 1", &"hotbar_2": "Slot 2", &"hotbar_3": "Slot 3", &"hotbar_4": "Slot 4",
@@ -32,7 +32,7 @@ const GROUPS: Dictionary[String, Dictionary] = {
 const HELD_ACTIONS: Array[StringName] = [
 	&"move_forward", &"move_backward", &"move_left", &"move_right", &"sprint", &"walk", &"jump", &"primary_action", &"secondary_action"]
 ## Actions that also close a screen, so they must leave the mouse free to use it.
-const SCREEN_ACTIONS: Array[StringName] = [&"inventory", &"companions"]
+const SCREEN_ACTIONS: Array[StringName] = [&"inventory", &"companions", &"map", &"journal"]
 ## Escape always pauses, so that no change can lock the player out of the menu.
 const RESERVED_KEYS: Array[Key] = [KEY_NONE, KEY_ESCAPE, KEY_META, KEY_PRINT]
 

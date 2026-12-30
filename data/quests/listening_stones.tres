@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="QuestDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/quest_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"listening_stones"
+title = "The Listening Stones"
+giver = &"corin"
+description = "Old stones stand all over the valley. Corin's grandmother could tell the weather from them. He would like to know if any still answer."
+goal = "Lay a hand on two waystones"
+report = "Tell Corin what the stones did"
+event = &"landmark"
+amount = 2
+items = Dictionary[StringName, int]({})
+rewards = Dictionary[StringName, int]({&"lumen_shard": 2})
+coins = 45
+experience = 90
+teaches = Array[StringName]([])

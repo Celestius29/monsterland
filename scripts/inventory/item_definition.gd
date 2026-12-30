@@ -2,7 +2,7 @@ class_name ItemDefinition
 extends Resource
 ## Static description of one kind of item.
 
-enum Category { RESOURCE, TOOL, WEAPON, FOOD, CHARM, PIECE, EVOLUTION }
+enum Category { RESOURCE, TOOL, WEAPON, FOOD, CHARM, PIECE, EVOLUTION, NOTE }
 enum Rarity { COMMON, UNCOMMON, RARE, ANCIENT }
 
 const RARITY_NAMES: Array[String] = ["Common", "Uncommon", "Rare", "Ancient"]
@@ -44,6 +44,19 @@ const RARITY_COLORS: Array[Color] = [
 @export var stamina_restored: float = 0.0
 ## How much a wild creature warms to you when fed this.
 @export var trust: float = 0.0
+## What it is, or what went into it, such as herb, fish or dish.
+@export var tags: Array[StringName] = []
+## What it goes on doing once eaten.
+@export var boost: Nourishment.Boost = Nourishment.Boost.NONE
+@export var boost_strength: float = 0.0
+@export var boost_seconds: float = 0.0
+@export var is_drink: bool = false
+## The element a RESISTANCE boost keeps out.
+@export var resists: Elements.Id = Elements.Id.NONE
+
+@export_group("Charm")
+## Added to the chance of a charm.
+@export var bond_bonus: float = 0.0
 
 @export_group("Building")
 @export var piece: StringName
@@ -52,5 +65,29 @@ const RARITY_COLORS: Array[Color] = [
 ## Item id to amount. Empty means it cannot be crafted.
 @export var ingredients: Dictionary[StringName, int] = {}
 @export var crafted_amount: int = 1
+## Has to be learned before it can be made.
+@export var is_secret: bool = false
 ## Station that must be nearby, or empty for none.
 @export var station: StringName
+
+@export_group("Note")
+## The recipe this note teaches.
+@export var teaches: StringName
+
+
+## Whether eating it does anything at all.
+func is_edible() -> bool:
+	return category == Category.FOOD and (health_restored > 0.0 or stamina_restored > 0.0 or boost != Nourishment.Boost.NONE)
+
+
+## Everything worth knowing, for tooltips.
+func describe() -> String:
+	var lines := PackedStringArray([KeyBindings.fill_in(description)])
+	if category == Category.FOOD:
+		if not is_edible():
+			lines.append("Needs cooking")
+		elif health_restored > 0.0 or stamina_restored > 0.0:
+			lines.append("Restores %d health, %d stamina" % [roundi(health_restored), roundi(stamina_restored)])
+		if boost != Nourishment.Boost.NONE:
+			lines.append("%s for %s" % [Nourishment.describe(self), Nourishment.describe_time(boost_seconds)])
+	return "\n".join(lines)

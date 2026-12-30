@@ -12,3 +12,4 @@ model = "res://assets/models/items/iron_ingot.glb"
 max_stack = 99
 ingredients = Dictionary[StringName, int]({&"iron_ore": 2, &"wood": 1})
 station = &"hearth"
+value = 16

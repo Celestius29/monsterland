@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"frost_sorbet"
+display_name = "Frost Sorbet"
+description = "Stays cold in the hand, and for some time after."
+category = 3
+model = "res://assets/models/food/frost_sorbet.glb"
+max_stack = 20
+rarity = 1
+value = 19
+tags = Array[StringName]([&"dairy", &"dish", &"flower", &"fruit"])
+health_restored = 34.0
+stamina_restored = 55.0
+trust = 36.0
+boost = 6
+boost_strength = 0.3
+boost_seconds = 420.0
+is_drink = false
+resists = 1
+element = 6

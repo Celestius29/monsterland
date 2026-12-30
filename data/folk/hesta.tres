@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="NpcDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/people/npc_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hesta"
+dialogue = {"start": [{"if": "!met_hesta", "go": "hello"}, {"if": "quest:pie_day:ready", "go": "pie_day_ready"}, {"go": "chat"}], "hello": {"say": ["Hesta. This is my kitchen, that's my pot, and you may use either if you leave them cleaner.", "Cooking's simple. Know your fire, and take it off when it's ready, not when you are."], "do": "event:met_hesta", "choices": [{"say": "I'll keep that in mind.", "go": "chat"}, {"say": "Goodbye."}]}, "chat": {"say": ["Hungry, or helpful?"], "choices": [{"say": "Something smells good.", "if": "can:pie_day", "go": "pie_day_offer"}, {"say": "What's in the larder?", "do": "trade"}, {"say": "Any tips for a beginner?", "go": "tips"}, {"say": "Goodbye."}]}, "tips": {"say": ["A campfire does simple things. A pot does soup. For bread and pies you want an oven, and patience.", "Throw things together if you like. Half my recipes were accidents. The other half were my mother's accidents."], "choices": [{"say": "Thank you.", "go": "chat"}, {"say": "Goodbye."}]}, "pie_day_ready": {"say": ["Is that berries I smell, or are you just pleased to see me?"], "choices": [{"say": "Eight handfuls, all red.", "do": "finish:pie_day", "go": "pie_day_done"}]}, "pie_day_done": {"say": ["Bless you. Now watch closely, because I only show people once."], "choices": [{"say": "Glad to help.", "go": "chat"}, {"say": "Goodbye."}]}, "pie_day_offer": {"say": ["It smells of flour and regret. Market day, no berries. The boars had the lot.", "Bring me eight good handfuls of sunberries and I'll show you what my mother did with them."], "choices": [{"say": "Eight. I'll be back.", "do": "quest:pie_day", "go": "pie_day_taken"}, {"say": "Not now.", "go": "chat"}]}, "pie_day_taken": {"say": ["Red ones! The orange ones are for people I don't like."]}}
+display_name = "Hesta Marl"
+trade = "Cook"
+temper = 3
+place = &"greenvale_hamlet"
+voice_pitch = 1.0
+appearance = {"name": "Hesta", "frame": "slight", "tone": 0, "age": 0.38, "eye_color": "4e7a55", "hair_color": "a25b38", "beard_color": "a25b38", "shapes": {"brow_angle": 0.28, "smile": 0.5, "eye_open": 0.3, "kin_a": -0.6, "heavy": 0.6, "face_full": 0.5, "face_round": 0.4}, "parts": {"hair": "hair_bob", "brows": "brow_soft", "shirt": "linen_shirt", "outer": "tunic", "trousers": "wool_trousers", "boots": "ankle_boots", "belt": "belt_plain", "jewellery": "headband"}, "dyes": {"shirt": "d8cdb8", "outer": "7a2f24", "trousers": "50463c"}, "freckles": 0.7, "height": 0.96}
+bed = &"hall_bed_cook"
+work = PackedStringArray("hall_stove cook", "pot cook", "oven cook", "hall_stove cook", "garden_2 harvest")
+meals = PackedStringArray("hall_eat_4 eat")
+leisure = PackedStringArray("hall_eat_3 sit", "chat_2 talk", "bench_1 sit")
+wakes_at = 5.0
+works_from = 5.4
+greetings = PackedStringArray("You're too thin. Everyone's too thin.", "If it's burnt, it's a crust.", "Wipe your boots. And your creature's.")
+goods = Dictionary[StringName, int]({&"sunberry": 12, &"raw_meat": 6, &"flour": 12, &"milk": 6, &"egg": 8, &"honey": 3, &"onion": 10, &"river_fish": 5, &"note_market_pie": 1, &"note_honey_cake": 1, &"note_fruit_tart": 1, &"note_festival_platter": 1})
+buys = PackedInt32Array(3, 0)

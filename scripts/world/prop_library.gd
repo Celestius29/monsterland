@@ -20,7 +20,10 @@ func _init(materials: WorldMaterials) -> void:
 		for path: String in definition.models:
 			var root: Node3D = (load(path) as PackedScene).instantiate()
 			for node: Node in root.find_children("*", "MeshInstance3D"):
-				variants.append(_make_variant(node as MeshInstance3D, root, definition, materials))
+				var variant := _make_variant(node as MeshInstance3D, root, definition, materials)
+				if path.contains("/models/food/"):
+					_use_item_materials(variant.mesh, (node as MeshInstance3D).mesh)
+				variants.append(variant)
 			root.free()
 		_variants[id] = variants
 	var tuft := PropVariant.new()
@@ -65,6 +68,12 @@ func _make_variant(instance: MeshInstance3D, root: Node3D, definition: PropDefin
 		place.origin = Vector3.ZERO
 	variant.local = place
 	return variant
+
+
+## Food plants are painted like the food itself.
+func _use_item_materials(mesh: Mesh, source: Mesh) -> void:
+	for surface in mesh.get_surface_count():
+		mesh.surface_set_material(surface, ItemMaterials.get_material(source.surface_get_material(surface).resource_name))
 
 
 func _adjust(original: BaseMaterial3D, definition: PropDefinition) -> BaseMaterial3D:

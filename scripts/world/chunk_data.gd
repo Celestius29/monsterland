@@ -23,6 +23,8 @@ var tops: PackedByteArray
 ## 1 for every column that is under water, ordered z, x.
 var water: PackedByteArray
 var props: Array[PlacedProp] = []
+## Picked, and growing back.
+var resting: Array[PlacedProp] = []
 ## Transforms of small plants by prop id.
 var decorations: Dictionary[StringName, Array] = {}
 ## Colour of living ground at the corners (0, 0), (1, 0), (0, 1) and (1, 1), so it

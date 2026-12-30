@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"note_restorative"
+display_name = "Recipe: Restorative Draught"
+description = "Somebody's handwriting, and a thumbprint in butter."
+category = 7
+model = "res://assets/models/food/recipe_note.glb"
+max_stack = 9
+rarity = 1
+value = 55
+teaches = &"restorative"

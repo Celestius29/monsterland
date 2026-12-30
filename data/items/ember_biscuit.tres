@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ember_biscuit"
+display_name = "Ember Biscuits"
+description = "Crackles. Ember creatures come when they hear the tin."
+category = 3
+model = "res://assets/models/food/ember_biscuit.glb"
+max_stack = 20
+rarity = 1
+value = 12
+tags = Array[StringName]([&"dish", &"grain", &"spice", &"vegetable"])
+health_restored = 8.0
+stamina_restored = 8.0
+trust = 44.0
+boost = 0
+boost_strength = 0.0
+boost_seconds = 0.0
+is_drink = false
+element = 1

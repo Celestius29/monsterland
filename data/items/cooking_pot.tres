@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cooking_pot"
+display_name = "Cooking Pot"
+description = "Soups, stews, teas, and anything else that floats."
+category = 5
+model = "res://assets/models/village/cooking_pot.glb"
+max_stack = 50
+rarity = 0
+value = 40
+piece = &"cooking_pot"
+ingredients = Dictionary[StringName, int]({&"iron_ingot": 3, &"wood": 3})
+station = &"workbench"

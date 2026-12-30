@@ -22,7 +22,8 @@ signal action_requested(action: StringName)
 
 const OTHER_ACTIONS: Array[StringName] = [
 	&"inventory", &"companions", &"rotate_piece", &"dismantle", &"summon",
-	&"command_attack", &"companion_ability", &"companion_stay", &"dodge", &"crouch"]
+	&"command_attack", &"companion_ability", &"companion_stay", &"dodge", &"crouch",
+	&"map", &"journal"]
 
 @export var capture_mouse_on_start: bool = true
 ## Whether clicking takes the mouse back. Off while menus manage it.

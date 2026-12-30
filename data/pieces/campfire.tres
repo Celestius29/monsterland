@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"campfire"
+display_name = "Campfire"
+model = "res://assets/models/village/campfire.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.15, 0)
+box_sizes = PackedVector3Array(1.1, 0.3, 1.1)
+box_tilts = PackedFloat32Array(0)
+light_energy = 2.4
+light_offset = Vector3(0, 0.6, 0)
+light_color = Color(1, 0.55, 0.24, 1)
+station = &"campfire"
+comfort = 2
+flames = 1.0

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_trade"
+title = "Trade with Tobin"
+hint = "Buy or sell anything at all."
+event = &"trade"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &"tobin"
+is_lesson = true
+stage = "The hamlet"
+needs_people = true
+tip = "Merchants pay less than they ask, and less again for the tenth of the same thing. Stock and prices are fresh every morning."

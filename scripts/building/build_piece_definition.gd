@@ -18,6 +18,10 @@ enum Snap {
 @export var box_tilts: PackedFloat32Array
 ## What standing near it, or interacting with it, provides.
 @export var station: StringName
+## Colours the cloth or paint on a shared model.
+@export var tint: Color = Color.WHITE
+## How large its fire burns. Zero has none.
+@export var flames: float = 0.0
 @export var light_energy: float = 0.0
 @export var light_color: Color = Color(1.0, 0.72, 0.42)
 @export var light_offset: Vector3

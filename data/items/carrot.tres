@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"carrot"
+display_name = "Carrots"
+description = "Pulled by the ears. Wild ones are crooked and taste better for it."
+category = 3
+model = "res://assets/models/food/carrot.glb"
+max_stack = 99
+rarity = 0
+value = 2
+tags = Array[StringName]([&"vegetable", &"root"])
+health_restored = 7.0
+stamina_restored = 6.0
+trust = 18.0

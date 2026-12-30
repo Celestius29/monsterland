@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_journal"
+title = "Open your journal"
+hint = "Press {journal}. Everything you learned is written there."
+event = &"opened_journal"
+amount = 1
+experience = 60
+rewards = Dictionary[StringName, int]({&"lumen_shard": 2})
+mark = &""
+is_lesson = true
+stage = "Finding your way"
+needs_people = true
+tip = "{journal} opens the journal, with your tasks and these lessons."

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_call"
+title = "Send it back, then call it"
+hint = "Press {summon} twice. It waits in its charm when you want to go alone."
+event = &"summoned"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &""
+is_lesson = true
+stage = "Your first companion"
+needs_people = true
+tip = "{summon} calls your companion or sends it back. {companion_stay} tells it to stay or follow. Empty-handed, {interact} strokes it, and it eats what you hold."

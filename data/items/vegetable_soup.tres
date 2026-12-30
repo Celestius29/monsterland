@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"vegetable_soup"
+display_name = "Vegetable Soup"
+description = "Whatever the garden had too much of."
+category = 3
+model = "res://assets/models/food/vegetable_soup.glb"
+max_stack = 20
+rarity = 0
+value = 12
+tags = Array[StringName]([&"dish", &"vegetable"])
+health_restored = 36.0
+stamina_restored = 20.0
+trust = 22.0
+boost = 1
+boost_strength = 0.6
+boost_seconds = 180.0
+is_drink = false

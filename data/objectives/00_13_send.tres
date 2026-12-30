@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ObjectiveDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/progression/objective_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lesson_send"
+title = "Send your companion"
+hint = "Point at a straw figure and press {command_attack}."
+event = &"companion_hit"
+amount = 1
+experience = 15
+rewards = Dictionary[StringName, int]({})
+mark = &"training"
+is_lesson = true
+stage = "Holding your own"
+needs_people = true
+tip = "{command_attack} sends your companion at what you point at. {companion_ability} uses its strongest skill."

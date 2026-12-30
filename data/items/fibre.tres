@@ -10,3 +10,4 @@ description = "Tough stems, twisted into cord."
 category = 0
 model = "res://assets/models/items/fibre.glb"
 max_stack = 99
+value = 1

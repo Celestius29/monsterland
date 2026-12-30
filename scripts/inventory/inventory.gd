@@ -101,6 +101,40 @@ func move(from: int, to: int) -> void:
 	changed.emit()
 
 
+## Moves as much of a stack as fits into another inventory.
+func send(index: int, to: Inventory) -> void:
+	var slot := slots[index]
+	if slot.is_empty():
+		return
+	var left := to.add(slot.item, slot.amount)
+	slot.amount = left
+	_clear_if_empty(slot)
+	changed.emit()
+
+
+## Puts a stack into a certain slot of another inventory, and takes what was there.
+func swap_with(index: int, to: Inventory, to_index: int) -> void:
+	if to == self:
+		move(index, to_index)
+		return
+	var mine := slots[index]
+	var theirs := to.slots[to_index]
+	if mine.item == theirs.item and not mine.is_empty():
+		var moved := mini(mine.amount, Definitions.items[mine.item].max_stack - theirs.amount)
+		theirs.amount += moved
+		mine.amount -= moved
+		_clear_if_empty(mine)
+	else:
+		slots[index] = theirs
+		to.slots[to_index] = mine
+	changed.emit()
+	to.changed.emit()
+
+
+func is_all_empty() -> bool:
+	return slots.all(func(slot: Slot) -> bool: return slot.is_empty())
+
+
 func to_data() -> Array:
 	return slots.map(func(slot: Slot) -> Array: return [slot.item, slot.amount])
 
