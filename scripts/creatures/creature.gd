@@ -115,7 +115,7 @@ func use_ability(index: int, target: Combatant) -> bool:
 	_cast_target = target
 	_cooldowns[index] = _casting.cooldown
 	model.animator.strike(_casting.wind_up + 0.25)
-	if _casting.kind == AbilityDefinition.Kind.BURST:
+	if _casting.kind == AbilityDefinition.Kind.BURST and combatant.team != Combatant.Team.PLAYER:
 		context.effects.warn(global_position, _casting.radius, _casting.wind_up)
 	return true
 
