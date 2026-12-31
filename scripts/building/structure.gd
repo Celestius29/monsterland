@@ -52,6 +52,8 @@ func is_shining() -> bool:
 static func make_model(piece: BuildPieceDefinition) -> Node3D:
 	var model: Node3D = (load(piece.model) as PackedScene).instantiate()
 	ItemMaterials.apply(model, piece.tint)
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		part.layers |= GroundMark.RECEIVERS
 	return model
 
 

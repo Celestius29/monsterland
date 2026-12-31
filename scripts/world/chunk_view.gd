@@ -23,6 +23,7 @@ var _library: PropLibrary
 func _init(coord: Vector2i) -> void:
 	name = "Chunk_%d_%d" % [coord.x, coord.y]
 	position = Vector3(coord.x, 0, coord.y) * ChunkData.SIZE
+	_ground.layers |= GroundMark.RECEIVERS
 	add_child(_ground)
 
 

@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/static_snap.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/flash_step.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/storm_breath.tres" id="4"]
+[ext_resource type="Resource" path="res://data/abilities/charged_ground.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/keen_strike.tres" id="9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("6")
+item = &"static_tuft"
+chance = 0.85
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"storm_crystal"
+chance = 0.28
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"tempeststone"
+chance = 0.01
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"stormrend"
+display_name = "Stormrend"
+description = "Every storm has one at the middle of it, asleep."
+element = 7
+temperament = 3
+stage = 4
+rarity = 1
+is_regular = true
+lineage = &"eel"
+is_nocturnal = false
+model = "res://assets/models/creatures/stormrend.glb"
+collision_radius = 0.66
+collision_height = 2.1
+hovers = false
+voice = &"grouse"
+voice_pitch = 0.6
+health = 115.0
+attack = 32.5
+defence = 18.9
+move_speed = 6.1
+evolutions = Array[ExtResource("7")]([])
+bond_difficulty = 0.78
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+passive = ExtResource("9")
+experience_reward = 120
+loot = Array[ExtResource("6")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

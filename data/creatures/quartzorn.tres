@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/crystal_spit.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/stone_ward.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="6"]
+[ext_resource type="Resource" path="res://data/passives/stone_plates.tres" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("4")
+into = &"geolithar"
+level = 22
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"hard_plate"
+chance = 0.633
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"geode_chip"
+chance = 0.107
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.2
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("5")
+item = &"terrastone"
+chance = 0.0033
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"quartzorn"
+display_name = "Quartzorn"
+description = "Hums when the light is right. It is always the same note."
+element = 5
+temperament = 0
+stage = 2
+rarity = 1
+is_regular = true
+lineage = &"colossus"
+is_nocturnal = false
+model = "res://assets/models/creatures/quartzorn.glb"
+collision_radius = 0.4
+collision_height = 1.1
+hovers = false
+voice = &"turtle"
+voice_pitch = 1.15
+health = 64.0
+attack = 19.7
+defence = 11.2
+move_speed = 5.4
+evolutions = Array[ExtResource("4")]([SubResource("s1")])
+bond_difficulty = 0.59
+abilities = Array[ExtResource("6")]([ExtResource("2"), ExtResource("3")])
+passive = ExtResource("7")
+experience_reward = 40
+loot = Array[ExtResource("5")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

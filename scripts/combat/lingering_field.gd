@@ -18,23 +18,8 @@ var _next: float = 0.35
 func _ready() -> void:
 	_left = ability.seconds
 	var color := Elements.get_color(ability.element)
-	var disc := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = ability.radius
-	mesh.bottom_radius = ability.radius
-	mesh.height = 0.04
-	disc.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(color.darkened(0.55), 0.0)
-	material.emission_enabled = true
-	material.emission = color
-	material.emission_energy_multiplier = 0.35
-	material.roughness = 0.3
-	disc.material_override = material
-	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	disc.position.y = 0.08
-	add_child(disc)
+	var mark := GroundMark.create_patch(ability.radius, color.darkened(0.35), 0.35)
+	add_child(mark)
 	var motes := GPUParticles3D.new()
 	var process := ParticleProcessMaterial.new()
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
@@ -55,10 +40,10 @@ func _ready() -> void:
 	motes.lifetime = 0.9
 	add_child(motes)
 	var tween := create_tween()
-	tween.tween_property(material, "albedo_color:a", 0.6, 0.3)
+	tween.tween_method(mark.set_strength, 0.0, 0.85, 0.3)
 	tween.tween_interval(maxf(_left - 0.9, 0.1))
 	tween.tween_callback(func() -> void: motes.emitting = false)
-	tween.tween_property(material, "albedo_color:a", 0.0, 0.6)
+	tween.tween_method(mark.set_strength, 0.85, 0.0, 0.6)
 
 
 func _physics_process(delta: float) -> void:

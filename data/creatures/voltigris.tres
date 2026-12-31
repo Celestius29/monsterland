@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/static_snap.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/flash_step.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/charged_ground.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/keen_strike.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"stormrend"
+level = 31
+bond = 0
+hour = 0
+items = Dictionary[StringName, int]({&"storm_crystal": 2})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"static_tuft"
+chance = 0.75
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"storm_crystal"
+chance = 0.187
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.333
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"tempeststone"
+chance = 0.0067
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"voltigris"
+display_name = "Voltigris"
+description = "Striped, so that you can count the volts."
+element = 7
+temperament = 3
+stage = 3
+rarity = 0
+is_regular = true
+lineage = &"eel"
+is_nocturnal = false
+model = "res://assets/models/creatures/voltigris.glb"
+collision_radius = 0.44
+collision_height = 1.3
+hovers = false
+voice = &"grouse"
+voice_pitch = 0.85
+health = 86.0
+attack = 24.5
+defence = 14.2
+move_speed = 7.0
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.67
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 75
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

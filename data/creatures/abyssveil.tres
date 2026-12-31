@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/gloam_bolt.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/veil.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/still_mind.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"nullmourn"
+level = 23
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"shadow_shred"
+chance = 0.633
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"dusk_essence"
+chance = 0.107
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.2
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"umbralstone"
+chance = 0.0033
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"abyssveil"
+display_name = "Abyssveil"
+description = "Its fins are the part you can see. There are more."
+element = 8
+temperament = 1
+stage = 2
+rarity = 1
+is_regular = true
+lineage = &"void"
+is_nocturnal = true
+model = "res://assets/models/creatures/abyssveil.glb"
+collision_radius = 0.32
+collision_height = 1.0
+hovers = true
+voice = &"wraith"
+voice_pitch = 1.3
+health = 72.0
+attack = 17.0
+defence = 13.0
+move_speed = 5.1
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.63
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 40
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

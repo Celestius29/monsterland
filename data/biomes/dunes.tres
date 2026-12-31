@@ -45,10 +45,15 @@ crops = Dictionary[StringName, float]({&"pepper_bush": 0.026, &"melon_vine": 0.0
 shore_crops = Dictionary[StringName, float]({&"kelp_drift": 0.16, &"mussel_rock": 0.16})
 danger = 3.0
 creatures = Dictionary[StringName, float]({
+&"dustram": 3.0,
 &"ashclaw": 2.0,
 &"flarekit": 1.2,
 &"cindlet": 1.2,
 &"pebblit": 1.0,
+&"shardlet": 0.9,
+&"sparkit": 0.7,
+&"cometlet": 0.4,
+&"murklet": 1.0,
 &"gloamwisp": 1.2
 })
 shore_creatures = Dictionary[StringName, float]({

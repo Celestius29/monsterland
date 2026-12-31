@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/stomp.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/crystal_spit.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/stone_ward.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/unmoved.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"obsidrake"
+level = 33
+bond = 35
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"hard_plate"
+chance = 0.75
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"geode_chip"
+chance = 0.187
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.333
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"terrastone"
+chance = 0.0067
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"geolithar"
+display_name = "Geolithar"
+description = "Pieces of it move on their own errands, and come back for supper."
+element = 5
+temperament = 2
+stage = 3
+rarity = 1
+is_regular = true
+lineage = &"colossus"
+is_nocturnal = false
+model = "res://assets/models/creatures/geolithar.glb"
+collision_radius = 0.7
+collision_height = 1.8
+hovers = false
+voice = &"turtle"
+voice_pitch = 0.85
+health = 128.0
+attack = 19.0
+defence = 23.4
+move_speed = 4.9
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.73
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 75
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

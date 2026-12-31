@@ -5,9 +5,9 @@ Run: python tools/build_forms.py [names or elements]
 import sys
 
 from build_creatures import build_all
-from forms import ember, frost, gale, tide, verdant
+from forms import astral, ember, frost, gale, tempest, terra, tide, umbral, verdant
 
-ELEMENTS = {module.__name__.split(".")[-1]: module.FORMS for module in (ember, verdant, tide, gale, frost)}
+ELEMENTS = {module.__name__.split(".")[-1]: module.FORMS for module in (ember, verdant, tide, gale, terra, frost, tempest, umbral, astral)}
 ALL = {form.__name__: form for forms in ELEMENTS.values() for form in forms}
 
 

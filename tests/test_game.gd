@@ -369,6 +369,25 @@ func test_winning_gives_experience_and_items() -> void:
 	_check(_player.inventory.count(&"green_sap") > 0, "materials are collected")
 
 
+## Seen on slopes and floors, and not on whoever stands there.
+func test_marks_lie_on_the_ground() -> void:
+	_context.effects.warn(_body.global_position, 2.0, 0.6)
+	var marks := _context.effects.find_children("*", "GroundMark", false, false)
+	_check_equal(marks.size(), 1, "a heavy attack is announced")
+	var mark: GroundMark = marks[0]
+	_check_equal(mark.cull_mask, GroundMark.RECEIVERS, "on the ground only")
+	var ground := _context.world.find_children("*", "MeshInstance3D", true, false).filter(func(one: MeshInstance3D) -> bool: return one.layers & GroundMark.RECEIVERS)
+	_check(not ground.is_empty(), "the ground takes marks")
+	var floor_model := Structure.make_model(Definitions.pieces[&"stone_floor"])
+	var parts := floor_model.find_children("*", "MeshInstance3D", true, false)
+	_check(not parts.is_empty() and parts.all(func(one: MeshInstance3D) -> bool: return one.layers & GroundMark.RECEIVERS), "and so do floors")
+	floor_model.free()
+	var bodies := _body.find_children("*", "MeshInstance3D", true, false)
+	_check(bodies.all(func(one: MeshInstance3D) -> bool: return not one.layers & GroundMark.RECEIVERS), "but nobody standing there")
+	await _until(func() -> bool: return not is_instance_valid(mark), 2.0)
+	_check(not is_instance_valid(mark), "and it is gone when the blow has landed")
+
+
 func test_every_kind_of_attack() -> void:
 	var foe := await _spawn(&"cragback", 20, 3.5)
 	foe.set_physics_process(false)

@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/arc_bolt.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="5"]
+[ext_resource type="Resource" path="res://data/passives/overcharge.tres" id="6"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("3")
+into = &"tempestrel"
+level = 10
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("4")
+item = &"static_tuft"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("4")
+item = &"storm_crystal"
+chance = 0.04
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("4")
+item = &"lumen_shard"
+chance = 0.1
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"nimbuspry"
+display_name = "Nimbuspry"
+description = "A cloud the size of a cat. It rains on your boots to say hello."
+element = 7
+temperament = 0
+stage = 1
+rarity = 1
+is_regular = true
+lineage = &"nimbus"
+is_nocturnal = false
+model = "res://assets/models/creatures/nimbuspry.glb"
+collision_radius = 0.22
+collision_height = 0.6
+hovers = true
+voice = &"storm"
+voice_pitch = 1.8
+health = 36.0
+attack = 12.8
+defence = 7.7
+move_speed = 4.9
+evolutions = Array[ExtResource("3")]([SubResource("s1")])
+bond_difficulty = 0.44
+abilities = Array[ExtResource("5")]([ExtResource("2")])
+passive = ExtResource("6")
+experience_reward = 16
+loot = Array[ExtResource("4")]([SubResource("s2"), SubResource("s3"), SubResource("s4")])

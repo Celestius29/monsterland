@@ -191,6 +191,8 @@ func _spawn(species: StringName, level: int, distance: float,
 	await _go_to(spot + Vector3.UP * 0.2)
 	var creature := _context.spawner.spawn(species, level, _on_ground(spot + Vector3(0, 0, -distance)) + Vector3.UP * 0.3)
 	creature.state.personality = personality
+	# Whoever attacked in the test before no longer holds a turn.
+	_player.combatant._attack_ends.clear()
 	await _ticks(10)
 	return creature
 

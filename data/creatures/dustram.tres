@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/nip.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/sandblast.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="6"]
+[ext_resource type="Resource" path="res://data/passives/stone_plates.tres" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("4")
+into = &"sandmaw"
+level = 11
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"hard_plate"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"geode_chip"
+chance = 0.04
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.1
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"dustram"
+display_name = "Dustram"
+description = "Digs up your garden, then sits in the hole and looks proud."
+element = 5
+temperament = 1
+stage = 1
+rarity = 0
+is_regular = true
+lineage = &"quarry"
+is_nocturnal = false
+model = "res://assets/models/creatures/dustram.glb"
+collision_radius = 0.25
+collision_height = 0.42
+hovers = false
+voice = &"boar"
+voice_pitch = 1.5
+health = 48.0
+attack = 12.1
+defence = 10.8
+move_speed = 4.0
+evolutions = Array[ExtResource("4")]([SubResource("s1")])
+bond_difficulty = 0.32
+abilities = Array[ExtResource("6")]([ExtResource("2"), ExtResource("3")])
+passive = ExtResource("7")
+experience_reward = 16
+loot = Array[ExtResource("5")]([SubResource("s2"), SubResource("s3"), SubResource("s4")])

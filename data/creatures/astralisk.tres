@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/rake.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/star_shard.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="6"]
+[ext_resource type="Resource" path="res://data/passives/keen_strike.tres" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("4")
+into = &"celesthorn"
+level = 22
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"star_dust"
+chance = 0.633
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"halo_fragment"
+chance = 0.107
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.2
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("5")
+item = &"astralstone"
+chance = 0.0033
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"astralisk"
+display_name = "Astralisk"
+description = "Turns its head right round, to see tomorrow."
+element = 9
+temperament = 0
+stage = 2
+rarity = 1
+is_regular = true
+lineage = &"radiant"
+is_nocturnal = true
+model = "res://assets/models/creatures/astralisk.glb"
+collision_radius = 0.32
+collision_height = 0.95
+hovers = false
+voice = &"songbird"
+voice_pitch = 0.95
+health = 64.0
+attack = 19.7
+defence = 11.2
+move_speed = 5.4
+evolutions = Array[ExtResource("4")]([SubResource("s1")])
+bond_difficulty = 0.55
+abilities = Array[ExtResource("6")]([ExtResource("2"), ExtResource("3")])
+passive = ExtResource("7")
+experience_reward = 40
+loot = Array[ExtResource("5")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

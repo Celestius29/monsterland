@@ -2,6 +2,37 @@
 
 Newest first. The state of every feature is in [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).
 
+## Roster of 102 forms, last part: all 27 families complete (2026-12-31)
+
+48 new forms: the rest of Terra, Frost and Umbral, and all of Tempest and Astral. The game now has all 102 forms in 27
+families, three for each element. The existing creatures kept their names, models and looks.
+
+- **Terra:** Terragorn ends the Pebblit line. Dustram to Bastionmaw are burrowing desert arthropods, and Shardlet to
+  Obsidrake are living crystal and stone.
+- **Frost:** Chillbit to Nullglacier, ice predators with more than four legs.
+- **Tempest:** Voltkit's electric cats, Sparkit's quick serpents, and Nimbuspry's floating storms with trailing conductors.
+- **Umbral:** Gloamwisp's line goes on with Umbraclaw and Noctyrr. Murklet to Eclipseon are heavy shadow predators, and
+  Shadefin to Voidreaver are long creatures of the deep.
+- **Astral:** Lumibud's celestial deer, Starling's owls, and Cometlet's many-limbed bodies with things in orbit.
+- They are in `tools/forms/`, one file per element. All have data, abilities, homes in the wild, materials and icons.
+- Tempest and Astral materials and stones now have a source, so they left the test's list of items that wait for one.
+
+**Fixed on the way**
+- Warnings of heavy attacks and tainted ground were flat discs, so on a slope half of each was inside the hill. They are
+  now projected onto the ground and floors (`scripts/combat/ground_mark.gd`), and do not colour grass or bodies.
+- Two fighting tests were unreliable. One inherited an attack turn from the test before it. The other used a share of
+  health that the sturdiest golemlets could survive.
+
+**Frame rate** at 1920x1200, High, standing in a meadow: 71 frames a second with no creatures near, 62 with twelve older
+adults, and 51 with twelve of the heaviest new final forms. That crowd is far worse than play gives, but it is below 60.
+
+**Tests.** 6,940 checks in eight suites, 0 failed. The roster test now demands all 102 forms, each one reachable in play.
+Every new form was looked at in photographs from the front, and some from the side or behind. Twelve were seen in the
+open world. The rest have not been watched there, and nobody has listened to their voices.
+When all fighting tests run in one go instead of in parts, the boar's warning was missed once. It passed 24 of 24 alone.
+
+**Next.** The nine reference sheets, then a new edition of the guide, which still shows 44 forms.
+
 ## Roster of 102 forms, second part: Gale (2026-12-31)
 
 Ten new forms, 54 in all. Every form of Ember, Verdant, Tide and Gale is in the game.

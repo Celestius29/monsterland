@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/rake.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/boulder_charge.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/sandblast.tres" id="4"]
+[ext_resource type="Resource" path="res://data/abilities/faultline.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/unmoved.tres" id="9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("6")
+item = &"hard_plate"
+chance = 0.85
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"geode_chip"
+chance = 0.28
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"terrastone"
+chance = 0.01
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"bastionmaw"
+display_name = "Bastionmaw"
+description = "Caravans have camped on it, and paid it for the shade."
+element = 5
+temperament = 3
+stage = 4
+rarity = 1
+is_regular = true
+lineage = &"quarry"
+is_nocturnal = false
+model = "res://assets/models/creatures/bastionmaw.glb"
+collision_radius = 0.98
+collision_height = 2.0
+hovers = false
+voice = &"boar"
+voice_pitch = 0.6
+health = 154.0
+attack = 30.8
+defence = 26.4
+move_speed = 5.0
+evolutions = Array[ExtResource("7")]([])
+bond_difficulty = 0.74
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+passive = ExtResource("9")
+experience_reward = 120
+loot = Array[ExtResource("6")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

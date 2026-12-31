@@ -171,7 +171,8 @@ func test_finishing_blow() -> void:
 	_check(not _player.fighting._can_finish(foe.combatant), "someone who stands firm cannot be finished")
 	foe.combatant.is_open = true
 	_check(not _player.fighting._can_finish(foe.combatant), "nor someone in good health")
-	foe.combatant.vitals.health = foe.combatant.vitals.max_health * 0.3
+	# Some are born much sturdier than others, and those could survive on the same share.
+	foe.combatant.vitals.health = minf(foe.combatant.vitals.max_health * 0.3, 26.0)
 	_check(_player.fighting._can_finish(foe.combatant), "but someone weak and off balance can")
 	await _click_attack()
 	await _until(func() -> bool: return ends[0] > 0, 2.0)

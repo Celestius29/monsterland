@@ -4,34 +4,42 @@
 [ext_resource type="Resource" path="res://data/abilities/ram.tres" id="2"]
 [ext_resource type="Resource" path="res://data/abilities/stone_toss.tres" id="3"]
 [ext_resource type="Resource" path="res://data/abilities/quake.tres" id="4"]
-[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
 [ext_resource type="Resource" path="res://data/passives/stone_plates.tres" id="8"]
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("5")
+into = &"terragorn"
+level = 29
+bond = 0
+hour = 0
+items = Dictionary[StringName, int]({&"geode_chip": 3})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
 item = &"hard_plate"
 chance = 0.7
 least = 1
 most = 2
 
-[sub_resource type="Resource" id="s2"]
-script = ExtResource("5")
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
 item = &"geode_chip"
 chance = 0.14
 least = 1
 most = 1
 
-[sub_resource type="Resource" id="s3"]
-script = ExtResource("5")
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
 item = &"lumen_shard"
 chance = 0.25
 least = 1
 most = 1
 
-[sub_resource type="Resource" id="s4"]
-script = ExtResource("5")
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
 item = &"terrastone"
 chance = 0.005
 least = 1
@@ -59,9 +67,9 @@ health = 110.0
 attack = 16.8
 defence = 20.2
 move_speed = 4.8
-evolutions = Array[ExtResource("6")]([])
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
 bond_difficulty = 0.48
 abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
 passive = ExtResource("8")
 experience_reward = 52
-loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

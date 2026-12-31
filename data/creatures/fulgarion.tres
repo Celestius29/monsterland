@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/arc_bolt.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/chain_sparks.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/charged_ground.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/overcharge.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"squallrend"
+level = 26
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"static_tuft"
+chance = 0.7
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"storm_crystal"
+chance = 0.14
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.25
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"tempeststone"
+chance = 0.005
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"fulgarion"
+display_name = "Fulgarion"
+description = "Rings of copper turn in it. Nobody has found out who made them."
+element = 7
+temperament = 2
+stage = 3
+rarity = 1
+is_regular = true
+lineage = &"nimbus"
+is_nocturnal = false
+model = "res://assets/models/creatures/fulgarion.glb"
+collision_radius = 0.46
+collision_height = 1.5
+hovers = true
+voice = &"storm"
+voice_pitch = 1.25
+health = 77.0
+attack = 23.2
+defence = 12.9
+move_speed = 5.7
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.7
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 52
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

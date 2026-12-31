@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/rake.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/ice_lunge.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/frost_breath.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/keen_strike.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"nullglacier"
+level = 35
+bond = 0
+hour = 0
+biome = &"frostfell"
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"rime_tuft"
+chance = 0.775
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"frost_gland"
+chance = 0.21
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.375
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"froststone"
+chance = 0.0075
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"winterfang"
+display_name = "Winterfang"
+description = "The first cold morning of the year is it, passing."
+element = 6
+temperament = 3
+stage = 4
+rarity = 1
+is_regular = true
+lineage = &"glacier"
+is_nocturnal = false
+model = "res://assets/models/creatures/winterfang.glb"
+collision_radius = 0.62
+collision_height = 1.5
+hovers = false
+voice = &"wolf"
+voice_pitch = 1.02
+health = 92.0
+attack = 25.9
+defence = 15.2
+move_speed = 7.1
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.72
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 86
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

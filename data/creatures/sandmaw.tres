@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/rake.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/sandblast.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/boulder_charge.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/stone_plates.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"dunecrusher"
+level = 20
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"hard_plate"
+chance = 0.633
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"geode_chip"
+chance = 0.107
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.2
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"terrastone"
+chance = 0.0033
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"sandmaw"
+display_name = "Sandmaw"
+description = "The only thing it leaves above the sand is a question."
+element = 5
+temperament = 2
+stage = 2
+rarity = 0
+is_regular = true
+lineage = &"quarry"
+is_nocturnal = false
+model = "res://assets/models/creatures/sandmaw.glb"
+collision_radius = 0.42
+collision_height = 0.75
+hovers = false
+voice = &"boar"
+voice_pitch = 1.2
+health = 85.0
+attack = 18.7
+defence = 15.6
+move_speed = 4.5
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.49
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 40
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

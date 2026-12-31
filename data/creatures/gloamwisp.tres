@@ -2,20 +2,27 @@
 
 [ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
 [ext_resource type="Resource" path="res://data/abilities/gloam_bolt.tres" id="2"]
-[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="5"]
 [ext_resource type="Resource" path="res://data/passives/night_hunter.tres" id="6"]
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("3")
+into = &"umbraclaw"
+level = 16
+bond = 0
+hour = 2
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("4")
 item = &"lumen_shard"
 chance = 1.0
 least = 1
 most = 1
 
-[sub_resource type="Resource" id="s2"]
-script = ExtResource("3")
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("4")
 item = &"shadow_shred"
 chance = 0.4
 least = 1
@@ -43,9 +50,9 @@ health = 42
 attack = 14
 defence = 8
 move_speed = 4.2
-evolutions = Array[ExtResource("4")]([])
+evolutions = Array[ExtResource("3")]([SubResource("s1")])
 bond_difficulty = 0.5
 abilities = Array[ExtResource("5")]([ExtResource("2")])
 passive = ExtResource("6")
 experience_reward = 24
-loot = Array[ExtResource("3")]([SubResource("s1"), SubResource("s2")])
+loot = Array[ExtResource("4")]([SubResource("s2"), SubResource("s3")])

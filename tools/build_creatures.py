@@ -138,7 +138,7 @@ def beast(name, seed, H, L, chest, waist, hips, neck, neck_up, neck_r, head, sno
         at = at + step
         s.tail.append(at)
     s.skull, s.R, s.front, s.rear, s.H, s.L, s.chest, s.muzzle, s.snout_r, s.d, s.c = skull, R, front, rear, H, L, chest, m1, snout_r, d, c
-    s.detail = detail
+    s.detail, s.waist, s.hips = detail, waist, hips
     return s
 
 
@@ -529,7 +529,8 @@ def rimehorn(_):
     return s.name, s.build(coat, s.detail)
 
 
-def bird(name, seed, H, body, neck, head, beak, span, leg, tail, main, belly, dark, accent, tip, iris, crest, eye, feather, hook=.35, extra=None, detail=118):
+def bird(name, seed, H, body, neck, head, beak, span, leg, tail, main, belly, dark, accent, tip, iris, crest, eye, feather, hook=.35, extra=None, detail=118,
+         eye_at=(.60, .16, -.46), look=(.88, .05, -.46), open_=.66, slant=.10, masked=True):
     """A bird, sculpted with its wings held out. BodyAnimator folds them. `extra(s, core, skull)`
     adds what one species has of its own."""
     s = Sculpt(name, seed)
@@ -547,7 +548,7 @@ def bird(name, seed, H, body, neck, head, beak, span, leg, tail, main, belly, da
     s.horn("head", [b + V(0, head * .06, head * .25), b + V(0, head * .10, -beak * .45), b + V(0, -beak * .02, -beak * .88), b + V(0, -beak * hook, -beak)], head * .40, "2b2622", "6a5a48", flat=.82, sides=14)
     s.bone("jaw", b + V(0, -head * .18, head * .3), "head")
     s.horn("jaw", [b + V(0, -head * .20, head * .25), b + V(0, -head * .26, -beak * .30), b + V(0, -beak * .16 - head * .10, -beak * .72)], head * .27, "3a322b", "6a5a48", flat=.6, sides=12)
-    s.eye(skull + V(head * .60, head * .16, -head * .46), eye, iris, (.88, .05, -.46), 1.0, dark, .66, .10)
+    s.eye(skull + V(*eye_at) * head, eye, iris, look, 1.0, dark, open_, slant)
     s.refine(skull, head * 1.4, 1)
     # Wings: upper arm, forearm and hand, with quills on bones of their own so they can close like a fan.
     a, e, w = body * .50 * V(1, 0, 0) + core + V(0, body * .46, -body * .42), None, None
@@ -621,7 +622,7 @@ def bird(name, seed, H, body, neck, head, beak, span, leg, tail, main, belly, da
         color = mix(color, dark, smooth(.4, .95, n[:, 1] + .2 * noise) * .7 * (p[:, 1] < skull[1]))
         q = (p - skull) / head
         color = mix(color, belly, smooth(-.10, -.40, q[:, 1]) * (q[:, 1] > -1.2) * smooth(.3, -.1, q[:, 2]))
-        color = mix(color, dark, smooth(.34, .16, np.abs(q[:, 1] - .12 - .10 * q[:, 2])) * smooth(-.2, .1, q[:, 2]) * (np.abs(q[:, 1]) < .8) * (np.abs(q[:, 0]) > .2) * .85)
+        color = mix(color, dark, smooth(.34, .16, np.abs(q[:, 1] - .12 - .10 * q[:, 2])) * smooth(-.2, .1, q[:, 2]) * (np.abs(q[:, 1]) < .8) * (np.abs(q[:, 0]) > .2) * .85 * masked)
         return color, fur * 0
     torso = lambda p, n: (np.abs(p[:, 0]) < body * .95) * (p[:, 1] > H * .47) * (np.linalg.norm(p - skull, axis=1) > head * .85)
     face = lambda p, n: (np.linalg.norm(p - skull, axis=1) < head * 1.35) * smooth(-head * .80, -head * .62, p[:, 2] - skull[2])

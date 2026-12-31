@@ -30,10 +30,12 @@ const ROSTER: Dictionary[Elements.Id, Array] = {
 }
 
 
-## Forms join the game as their models are finished. Those that have must fit the roster.
+## All of them are in the game, in their places, and can be met or grown into.
 func test_the_roster() -> void:
 	var known: Dictionary[StringName, bool] = {}
 	var count := 0
+	var families: Array[StringName] = []
+	var living := _get_living_species()
 	for element: Elements.Id in ROSTER:
 		_check_equal(ROSTER[element].size(), 3, "three families of %s" % Elements.get_name_of(element))
 		for line: String in ROSTER[element]:
@@ -43,6 +45,7 @@ func test_the_roster() -> void:
 			for i in names.size():
 				var id := StringName(names[i].to_lower())
 				known[id] = true
+				_check(Definitions.creatures.has(id), "%s is in the game" % id)
 				if not Definitions.creatures.has(id):
 					continue
 				var form := Definitions.creatures[id]
@@ -50,10 +53,14 @@ func test_the_roster() -> void:
 				_check_equal(form.element, element, "%s has its element" % id)
 				_check_equal(form.stage, i + 1, "%s has its place in the family" % id)
 				_check(form.is_regular and not form.lineage.is_empty(), "%s can be befriended" % id)
+				_check(id in living, "%s can be met, or grown into" % id)
 				if form.lineage not in lineages:
 					lineages.append(form.lineage)
-			_check(lineages.size() <= 1, "%s are one family" % line)
+			_check_equal(lineages.size(), 1, "%s are one family" % line)
+			_check(not families.has(lineages[0]), "%s share it with nobody" % line)
+			families.append(lineages[0])
 	_check_equal(count, 102, "forms in the roster")
+	_check_equal(families.size(), 27, "families in the roster")
 	for form: CreatureDefinition in Definitions.creatures.values():
 		_check(known.has(form.id) == form.is_regular, "%s is in the roster only if it is a companion" % form.id)
 
@@ -148,8 +155,6 @@ func test_overhunted_land_yields_less() -> void:
 ## Items whose only source is still to come. Take one out when its source exists.
 const AWAITING: Array[StringName] = [
 	&"abyss_scale", &"ancient_fragment", &"blight_sap",  # Great guardians.
-	&"star_dust", &"halo_fragment", &"astralstone",  # Astral creatures.
-	&"static_tuft", &"storm_crystal", &"tempeststone",  # Storms.
 ]
 
 

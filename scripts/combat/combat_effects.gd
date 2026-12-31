@@ -221,23 +221,12 @@ func taint_ground(ability: AbilityDefinition, source: Combatant, at: Vector3) ->
 
 ## Marks where a heavy attack will land.
 func warn(at: Vector3, radius: float, seconds: float) -> void:
-	var disc := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = 0.05
-	disc.mesh = mesh
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(1.0, 0.25, 0.12, 0.08)
-	disc.material_override = material
-	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(disc)
-	disc.global_position = at + Vector3.UP * 0.12
-	var tween := disc.create_tween()
-	tween.tween_property(material, "albedo_color:a", 0.42, seconds)
-	tween.tween_callback(disc.queue_free)
+	var mark := GroundMark.create_warning(radius, Color(1.0, 0.25, 0.12))
+	add_child(mark)
+	mark.global_position = at
+	var tween := mark.create_tween()
+	tween.tween_method(mark.set_strength, 0.25, 0.95, seconds)
+	tween.tween_callback(mark.queue_free)
 
 
 func show_number(at: Vector3, text: String, color: Color, size: int = 40) -> void:

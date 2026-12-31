@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/rake.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/rime_shard.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="6"]
+[ext_resource type="Resource" path="res://data/passives/slick_hide.tres" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("4")
+into = &"borealisk"
+level = 17
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"rime_tuft"
+chance = 0.6
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"frost_gland"
+chance = 0.09
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.175
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("5")
+item = &"froststone"
+chance = 0.0025
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"cryowolf"
+display_name = "Cryowolf"
+description = "Six feet, and never the same one slipping."
+element = 6
+temperament = 2
+stage = 2
+rarity = 1
+is_regular = true
+lineage = &"glacier"
+is_nocturnal = false
+model = "res://assets/models/creatures/cryowolf.glb"
+collision_radius = 0.32
+collision_height = 0.7
+hovers = false
+voice = &"hare"
+voice_pitch = 1.0
+health = 54.0
+attack = 16.7
+defence = 9.8
+move_speed = 6.4
+evolutions = Array[ExtResource("4")]([SubResource("s1")])
+bond_difficulty = 0.51
+abilities = Array[ExtResource("6")]([ExtResource("2"), ExtResource("3")])
+passive = ExtResource("7")
+experience_reward = 34
+loot = Array[ExtResource("5")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

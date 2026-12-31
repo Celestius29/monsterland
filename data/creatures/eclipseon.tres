@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/shade_claw.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/night_rush.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/void_pool.tres" id="4"]
+[ext_resource type="Resource" path="res://data/abilities/dread_howl.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/unmoved.tres" id="9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("6")
+item = &"shadow_shred"
+chance = 0.85
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"dusk_essence"
+chance = 0.28
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"umbralstone"
+chance = 0.01
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"eclipseon"
+display_name = "Eclipseon"
+description = "Once stood up in front of the moon. People still talk about it."
+element = 8
+temperament = 3
+stage = 4
+rarity = 2
+is_regular = true
+lineage = &"shade"
+is_nocturnal = true
+model = "res://assets/models/creatures/eclipseon.glb"
+collision_radius = 0.95
+collision_height = 2.2
+hovers = false
+voice = &"wolf"
+voice_pitch = 0.66
+health = 154.0
+attack = 30.8
+defence = 26.4
+move_speed = 5.0
+evolutions = Array[ExtResource("7")]([])
+bond_difficulty = 0.82
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+passive = ExtResource("9")
+experience_reward = 120
+loot = Array[ExtResource("6")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

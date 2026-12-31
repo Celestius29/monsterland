@@ -328,8 +328,8 @@ FAMILIES = [
     dict(element="astral", lineage="radiant", plan="owl of light", moods=(SKITTISH, CALM, TERRITORIAL, TERRITORIAL), bond=.38, night=True, forms=[
         F("starling", "Starling", "ranged", (.18, .42), "nip star_shard", "keen_strike", "The spots on its breast are a map of the sky in the week it hatched."),
         F("astralisk", "Astralisk", "ranged", (.32, .95), "rake star_shard", "keen_strike", "Turns its head right round, to see tomorrow.", via=to("", 13)),
-        F("celesthorn", "Celesthorn", "ranged", (.48, 1.6), "rake star_shard sunbeam", "night_hunter", "The horns are for reading by.", via=to("", 22)),
-        F("radiarch", "Radiarch", "guard", (.72, 2.5), "rake aegis sunbeam starfall", "unmoved", "Its wings are for sheltering things. Flying is a hobby.", via=to("", 33, items=dict(halo_fragment=2)))]),
+        F("celesthorn", "Celesthorn", "ranged", (.48, 1.6), "rake star_shard sunbeam", "night_hunter", "The horns are for reading by.", via=to("", 22), hovers=True),
+        F("radiarch", "Radiarch", "guard", (.72, 2.5), "rake aegis sunbeam starfall", "unmoved", "Its wings are for sheltering things. Flying is a hobby.", via=to("", 33, items=dict(halo_fragment=2)), hovers=True)]),
     dict(element="astral", lineage="cosmic", plan="many-limbed body with things in orbit", moods=(CALM, SKITTISH, CALM, TERRITORIAL, TERRITORIAL), bond=.50, night=False, forms=[
         F("cometlet", "Cometlet", "even", (.20, .55), "star_shard", "tailwind", "Fell. Did not mind. Would do it again.", hovers=True),
         F("nebulyn", "Nebulyn", "control", (.30, .95), "star_shard comet_dash", "still_mind", "There are small lights inside it. They are quite far away.", via=to("", 10), hovers=True),
