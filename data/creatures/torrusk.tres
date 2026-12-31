@@ -4,41 +4,48 @@
 [ext_resource type="Resource" path="res://data/abilities/ram.tres" id="2"]
 [ext_resource type="Resource" path="res://data/abilities/brine_jet.tres" id="3"]
 [ext_resource type="Resource" path="res://data/abilities/undertow.tres" id="4"]
-[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
-[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
 [ext_resource type="Resource" path="res://data/passives/slick_hide.tres" id="8"]
 
 [sub_resource type="Resource" id="s1"]
 script = ExtResource("5")
+into = &"abyssail"
+level = 28
+bond = 30
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
 item = &"tide_scale"
 chance = 0.7
 least = 1
 most = 2
 
-[sub_resource type="Resource" id="s2"]
-script = ExtResource("5")
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
 item = &"river_pearl"
 chance = 0.14
 least = 1
 most = 1
 
-[sub_resource type="Resource" id="s3"]
-script = ExtResource("5")
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
 item = &"lumen_shard"
 chance = 0.25
 least = 1
 most = 1
 
-[sub_resource type="Resource" id="s4"]
-script = ExtResource("5")
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
 item = &"river_fish"
 chance = 0.35
 least = 1
 most = 1
 
-[sub_resource type="Resource" id="s5"]
-script = ExtResource("5")
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("6")
 item = &"tidalstone"
 chance = 0.005
 least = 1
@@ -66,9 +73,9 @@ health = 103.0
 attack = 22.0
 defence = 18.0
 move_speed = 4.7
-evolutions = Array[ExtResource("6")]([])
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
 bond_difficulty = 0.46
 abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
 passive = ExtResource("8")
 experience_reward = 52
-loot = Array[ExtResource("5")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6")])

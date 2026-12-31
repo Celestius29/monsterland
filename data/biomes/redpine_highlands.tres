@@ -54,7 +54,9 @@ creatures = Dictionary[StringName, float]({
 &"gloamwisp": 1.2
 })
 shore_creatures = Dictionary[StringName, float]({
-&"rillet": 1.4
+&"rillet": 1.4,
+&"marivex": 1.0,
+&"droplet": 0.6
 })
 mobs = Dictionary[StringName, float]({
 &"feral_boar": 0.8,

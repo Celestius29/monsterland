@@ -2,6 +2,7 @@
 import numpy as np
 
 from build_creatures import antlers, ball_mask, beast, mix, ruff, ticked
+from creature_plans import SIDES, UP, orb, rope, serpent
 from creature_sculpt import V, fbm, smooth, unit
 
 
@@ -207,4 +208,226 @@ def thornkin(_):
     return s.name, s.build(_fawn_coat(s, "3c3218", "c2ae80", "8f9c54"), s.detail)
 
 
-FORMS = [mossback, elderbloom, sproutfawn, thornkin]
+# --- Vine: a serpent that is a plant from end to end ---
+
+def _leaf(s, bone, at, way, size, up=UP, dark="4c6b22", light="93b44c", wide=.6):
+    way = unit(np.array(way, float))
+    s.card(bone, at, at + way * size, size * wide, size * .12, unit(up - way * (up @ way) + V(1e-3, 0, 1e-3)), dark, light, "leaf", 0, fold=size * .07, segments=6)
+
+
+def _curl(s, bone, at, way, size, r, color, tip, turns=2.2):
+    """A tendril that ends in a spiral, as those of peas do."""
+    way = unit(np.array(way, float))
+    a = unit(np.cross(way, V(.2, .1, .9))); b = np.cross(a, way)
+    t = np.linspace(0, 1, 26)
+    k = .30 * (1 - t) ** .8 + .03
+    middle = way * .62 + b * .30
+    ring = np.outer(np.cos(t * turns * 2 * np.pi) * k, -b) + np.outer(np.sin(t * turns * 2 * np.pi) * k, way) + a * (t * .16)[:, None]
+    rope(s, bone, np.concatenate([[at, at + way * size * .34], at + size * (middle + ring)]), r, r * .45, color, tip, count=60)
+
+
+def _green(s, back, belly, scale=1.0, grain="2f4218", fibre=.35):
+    """Stem: pale below, darker above, with fibres that run along it."""
+    def coat(p, n, color, fur, rng):
+        noise = fbm(p, rng, 1 / s.girth * .5)
+        place, _ = s.line.near(p)
+        color = ticked(color, p, rng, .8 / s.girth, .10)
+        color = mix(color, back, smooth(-.1, .7, n[:, 1] + .3 * noise) * .8)
+        color = mix(color, belly, smooth(-.15, -.75, n[:, 1] + .15 * noise) * .85)
+        around = np.arctan2(n[:, 1], n[:, 0])
+        lines = smooth(.25, .75, np.sin(around * 11 + fbm(p, rng, .3 / s.girth)))
+        return mix(color, grain, lines * fibre * (place > .06)), fur * 0
+    return coat
+
+
+def vinelet(_):
+    """A bean that has sprouted: its first two leaves are its ears, and it holds on with curls."""
+    s = serpent("vinelet", 240, length=.78, girth=.036, rise=.27, head=.062, coat="7da63e", face="93bd52", joints=7, bend=.09, winds=1.5, neck_r=.60,
+                snout=.014, snout_r=.030, eye=.285, iris="3a2a10", eye_at=(.55, .10, -.62), look=(.70, .06, -.70), slant=-.05, open_=.78, lid="3c5420", jaw=.80, cheek=.52, fangs=.2)
+    base = s.c(.34, .74, .05)
+    for side, n in SIDES:
+        m = V(side, 1, 1)
+        s.bone(f"ear_{n}", base * m, "head")
+        for k in range(3):  # Seed leaves are thick.
+            s.card(f"ear_{n}", (base - V(.008, .012, 0)) * m, (base + V(.150, .062 - .005 * k, .030)) * m, .112, .026 + .004 * k, V(0, 1, -.55), "5c8a2c", "a8cf5c", "leaf", 0, fold=.008, segments=8)
+    rope(s, "head", [s.c(0, .80, .1), s.c(0, 1.25, .12), s.c(.10, 1.60, -.12)], .0055, .0035, "6d9636", "b8dc6a")
+    for d in (V(.5, .9, -.4), V(-.7, .8, .1), V(.1, .6, .9)):
+        _leaf(s, "head", s.c(.10, 1.58, -.12), d, .042, light="bfe06c")
+    for i, place in enumerate((.20, .32, .46, .58, .70, .82)):
+        at, along, r, bone, left, up = s.line(place)
+        side = 1 if i % 2 else -1
+        root = at + (left * side * .7 + up * .6) * r * .9
+        _leaf(s, bone, root, left * side + up * .8 + along * .3, .115 - .008 * i, up)
+        _leaf(s, bone, root, left * side * .5 + up * .7 + along * 1.1, .085 - .006 * i, up, light="a8cf5c")
+        if i % 2 == 0:
+            _curl(s, bone, at + left * -side * r * .8, left * -side + up * .5 - along * .2, .075, .0030, "7da63e", "b8dc6a")
+    at, along, r, bone, left, up = s.line(.985)
+    _curl(s, bone, at, along + up * .5, .13, .0055, "7da63e", "b8dc6a", 2.6)
+    return s.name, s.build(_green(s, "567f2a", "c4d98c"), 150)
+
+
+def _thorn(s, bone, at, way, along, size, color="6a4630", tip="e0c08c"):
+    s.horn(bone, [at - way * size * .15, at + way * size * .50 + along * size * .10, at + way * size * .90 + along * size * .55], size * .20, color, tip, sides=7)
+
+
+def briarox(_):
+    """A bramble as thick as an arm. The head sits in a bud whose scales have teeth."""
+    s = serpent("briarox", 241, length=2.05, girth=.088, rise=.72, head=.118, coat="5f6434", face="6f7a3a", joints=9, bend=.085, winds=1.8, neck_r=.66,
+                snout=.075, snout_r=.050, eye=.175, iris="e0b03a", pupil=.35, eye_at=(.56, .20, -.62), look=(.76, .08, -.64), slant=.34, open_=.50, lid="2c3416", brow=1.2, jaw=.74, cheek=.46, fangs=1.5)
+    rng = s.rng
+    for i in range(46):  # Thorns, hooked backwards.
+        place = .05 + .90 * i / 45
+        at, along, r, bone, left, up = s.line(place)
+        a = (i * 2.399) % (2 * np.pi)
+        way = left * np.cos(a) + up * np.sin(a)
+        if place > s.start and way @ UP < -.25:
+            way = way - up * 2 * (way @ up)
+        _thorn(s, bone, at + way * r * .92, way, along, (.050 + .055 * np.sin(np.clip(place * 1.15, 0, 1) * np.pi)) * rng.uniform(.8, 1.15))
+    for i in range(17):  # Leaves in threes, and hips.
+        at, along, r, bone, left, up = s.line(.16 + .80 * i / 17)
+        side = 1 if i % 2 else -1
+        root = at + (left * side * .6 + up * .75) * r * .9
+        stalk = root + (left * side * .8 + up * .7) * .065
+        s.horn(bone, [root, (root + stalk) / 2 + up * .008, stalk], .007, "5f6434", blunt=.6, sides=6)
+        for turn in (-1, 0, 1):
+            _leaf(s, bone, stalk, left * side * (1 - .3 * abs(turn)) + up * .35 + along * turn * .9, .115 if turn == 0 else .092, up, "3f5a20", "7f9c40" if i % 3 else "b0642c")
+        if i % 3 == 0:
+            for k in range(3):
+                at2 = root + left * -side * (.03 + .02 * k) + up * (.05 - .008 * k) + along * (.02 * k - .02)
+                s.horn(bone, [root, at2], .0045, "5f6434", blunt=.7, sides=5)
+                orb(s, bone, at2, .0165, "8c1c12", "d8442a", squash=(1, 1.15, 1))
+    # The bud: three rings of scales with teeth along their edges.
+    back = unit(V(0, -.30, 1)); heart = s.c(0, -.10, .60)
+    a, b = V(1, 0, 0), unit(np.cross(back, V(1, 0, 0)))
+    for ring, (count, size, spread) in enumerate(((7, .235, .95), (6, .200, 1.5), (5, .15, 2.4))):
+        for i in range(count):
+            k = (i + .5 * ring) / count * 2 * np.pi
+            out = a * np.cos(k) + b * np.sin(k)
+            root, d = heart + out * .066 + back * .022 * ring, unit(out * spread - back * (.75 - .45 * ring))
+            s.horn("head", [root, root + d * size * .55 + out * .03, root + d * size], size * .34, "4a5a28", "a8743c", "hide", flat=.20, sides=12, blunt=.05)
+            across = unit(np.cross(d, out))
+            for t in (.30, .50, .70):
+                for m in (1, -1):
+                    edge = root + d * size * t + out * .030 * np.sin(t * np.pi) + across * m * size * .30 * (1 - t ** 2)
+                    s.horn("head", [edge, edge + across * m * .016 + d * .012], .0055, "a8743c", "f0d8a4", sides=6)
+    at, along, r, bone, left, up = s.line(.97)
+    for i in range(7):
+        w = left * np.cos(i * .9) + up * np.sin(i * .9)
+        _thorn(s, bone, at + w * r * .6, w, along, .085)
+    s.refine(s.c(0, 0, 0), .16, 1)
+    return s.name, s.build(_green(s, "44502a", "8f8a54", grain="3a3018"), 165)
+
+
+MONTHS = (("f4f8f4", "ffffff", 3, .9), ("7a4cc0", "c8a4f0", 6, 1.1), ("f0c020", "ffe878", 6, .5), ("4a68d8", "a0b8ff", 5, .9), ("f0a8c0", "fff0f4", 5, .4), ("c01c24", "f05848", 7, .45),
+          ("f07820", "ffc060", 6, .6), ("f0b010", "ffe040", 13, .08), ("8a5cd0", "d0b4ff", 15, .10), ("8c1438", "d84870", 12, .5), ("b85a18", "f0a040", 16, .25), ("c8dcb0", "f8fff0", 5, .35))
+
+
+def verdantyr(_):
+    """In full flower: a garden of the twelve months down its back and a ruff of petals."""
+    s = serpent("verdantyr", 242, length=3.35, girth=.150, rise=1.28, head=.170, coat="4c6a2c", face="66863c", joints=11, bend=.075, winds=2.0, neck_r=.58,
+                snout=.135, snout_r=.066, eye=.160, iris="f0c84a", pupil=.45, eye_at=(.56, .18, -.62), look=(.78, .04, -.62), slant=.26, open_=.52, lid="24361a", brow=1.05, jaw=.66, cheek=.40, fangs=.8)
+    rng = s.rng
+    count = 40
+    for i in range(count):
+        k = i / (count - 1)
+        place = .13 + .83 * k
+        at, along, r, bone, left, up = s.line(place)
+        color, tip, petals, cup = MONTHS[min(int(k * 12), 11)]
+        x = .75 * np.sin(i * 2.1)
+        way = unit(up * np.cos(x) + left * np.sin(x))
+        size = (.060 + .085 * np.sin(np.clip(k * 1.1 + .15, 0, 1) * np.pi)) * rng.uniform(.85, 1.15)
+        root = at + way * r * .9
+        head = root + way * size * .5
+        rope(s, bone, [root, root + way * size * .3, head], .009, .007, "5a7a30", count=6)
+        _blossom(s, bone, head, way + along * .15, size, color, tip, petals, "f0c040" if i % 5 else "4a2a10", cup)
+        for m in (1, -1):
+            _leaf(s, bone, root + left * m * r * .2, left * m * 1.0 + way * .55 + along * rng.normal(.3, .4), size * rng.uniform(1.2, 1.7), up)
+    for i in range(60):  # Ground ivy closes the gaps.
+        at, along, r, bone, left, up = s.line(rng.uniform(.10, .97))
+        a = rng.uniform(-1.3, 1.3)
+        way = up * np.cos(a) + left * np.sin(a)
+        _leaf(s, bone, at + way * r * .95, along + way * .35 + left * rng.normal(0, .5), rng.uniform(.10, .17), way, "3a5a1e", "7c9e40", .75)
+    # The ruff: three rings of petals behind the head, and a small crown.
+    back = unit(V(0, -.28, 1)); heart = s.c(0, -.12, .55)
+    a, b = V(1, 0, 0), unit(np.cross(back, V(1, 0, 0)))
+    for ring, (petals, size, lean, color, tip) in enumerate(((13, .42, .10, "a8285c", "f0a0bc"), (11, .33, -.25, "c84878", "f8c4d4"), (9, .22, -.6, "e07aa0", "fff0f4"))):
+        for i in range(petals):
+            k = (i + .5 * ring) / petals * 2 * np.pi
+            out = a * np.cos(k) + b * np.sin(k)
+            root = heart + out * .085 - back * .022 * ring
+            s.card("head", root + back * .03 * (2 - ring), root + unit(out + back * lean) * size * (.92 + .08 * np.sin(k)), size * .46, size * .10, -back, color, tip, "feather", 2, fold=-size * .05, segments=7)
+    for m in (1, -1):
+        rope(s, "head", [s.c(.30 * m, .75, -.1), s.c(.55 * m, 1.35, -.05), s.c(.95 * m, 1.80, .15), s.c(1.20 * m, 1.75, -.25)], .013, .006, "4c6a2c", "a8cf5c")
+        _blossom(s, "head", s.c(1.20 * m, 1.74, -.27), V(.2 * m, -.1, -1), .062, "f0a8c0", "fff0f4", 6, cup=.7)
+        for i in range(3):
+            _leaf(s, "head", s.c((.42 + .2 * i) * m, 1.05 + .3 * i, -.05), V(m, .5, .2 - .5 * (i % 2)), .11)
+    at, along, r, bone, left, up = s.line(.99)
+    _blossom(s, bone, at + along * .03, along + up * .5, .13, "f4f8f4", "ffffff", 8, cup=1.0)
+    s.refine(s.c(0, 0, -.2), .26, 1)
+    return s.name, s.build(_green(s, "33501e", "a8b870"), 165)
+
+
+def _sapling(s, bone, foot, tall, lean=(0, 0), leaves=70, boughs=5, bark="54412e", light="93b44c", bloom=None):
+    """A young tree with its roots in the back of something."""
+    rng = s.rng
+    top = foot + V(lean[0], tall, lean[1])
+    s.horn(bone, [foot - V(0, tall * .10, 0), foot + (top - foot) * .4 + V(-lean[0] * .3, 0, 0), top], tall * .070, bark, "74603f", material="bark", sides=9, blunt=.35)
+    for i in range(boughs):
+        a = i / boughs * 2 * np.pi + rng.uniform(0, 1)
+        start = foot + (top - foot) * rng.uniform(.45, .92)
+        end = start + V(np.cos(a), rng.uniform(.3, .9), np.sin(a)) * tall * rng.uniform(.24, .38)
+        s.horn(bone, [start, (start + end) / 2 + V(0, tall * .02, 0), end], tall * .026, bark, "74603f", material="bark", sides=6, blunt=.3)
+        for k in range(leaves // boughs):
+            at = start + (end - start) * rng.uniform(.35, 1.15) + rng.normal(0, tall * .055, 3)
+            d = unit(rng.normal(0, 1, 3) + V(0, .35, 0))
+            if bloom and k % 6 == 0:
+                _blossom(s, bone, at, d, tall * .05, *bloom)
+            else:
+                _leaf(s, bone, at, d, tall * rng.uniform(.12, .20), unit(np.cross(d, V(.3, 1, .2))), "46691f", light, .7)
+
+
+def grovefather(_):
+    """No longer a vine: a fallen trunk that moves, with a wood growing on it."""
+    s = serpent("grovefather", 243, length=5.6, girth=.400, rise=2.05, head=.360, coat="5a4a34", face="6a5840", joints=11, bend=.085, winds=1.6, neck_r=.72, lean=.46,
+                thick=((0, .22, .6, 1), (.86, 1, .74, .12)), snout=.270, snout_r=.170, eye=.105, iris="c8e05a", eye_at=(.62, .20, -.60), look=(.84, .02, -.52), slant=.10, open_=.46, lid="241c12", brow=1.45, jaw=.80, cheek=.50, fangs=.3)
+    rng, R, c = s.rng, s.R, s.c
+    behind = lambda p: smooth(R * .35, R * .75, p[:, 2] - s.skull[2] + .35 * (s.skull[1] - p[:, 1]))
+    s.grow("bark", lambda p, n: smooth(-.45, -.1, n[:, 1]) * behind(p), .050, .260, "5a4632", tilt=.10, gap=.10, vary=.45)
+    for place, tall, x, leaves in ((.36, 1.05, .15, 110), (.47, 1.55, -.10, 170), (.57, .80, .30, 80), (.66, 1.20, .0, 120), (.77, .70, -.12, 70), (.87, .45, .05, 50)):
+        at, along, r, bone, left, up = s.line(place)
+        _sapling(s, bone, at + (up + left * x) * r * .95, tall, (x * .5, rng.uniform(-.1, .15)), leaves, 6, light="b0b84c" if tall < .9 else "8fb048", bloom=("f4f0e8", "ffffff", 5) if tall > 1.4 else None)
+    top = lambda p, n: smooth(.25, .75, n[:, 1]) * behind(p)
+    s.dress(1100, top, .20, .150, lift=.9, droop=.25, kind="frond", tint="4a5c2a", cells=(3,), roll=.8, sway=.3)
+    s.dress(170, top, .50, .140, lift=1.0, droop=.7, kind="frond", tint="567034", cells=(0, 1, 2), roll=.3, segments=6)
+    s.dress(430, lambda p, n: smooth(.35, -.1, n[:, 1]) * smooth(-.8, -.4, n[:, 1]) * (p[:, 1] > .42) * (p[:, 2] < .3), .55, .070, lift=.10, droop=1.0, tint="56602e", tip="a0a860", segments=6)
+    s.dress(300, lambda p, n: smooth(-.1, -.6, n[:, 1]) * ball_mask(c(0, -.55, -.60), R * .55, R * 1.15)(p, n), .75, .070, lift=.05, droop=1.0, tint="68703a", tip="c0c488", segments=7)  # A beard.
+    for m in (1, -1):
+        # Boughs for antlers.
+        for points, r in (([c(.45, .60, .0), c(.95, 1.30, .25), c(1.55, 1.95, .15), c(1.75, 2.75, .50)], .085), ([c(.95, 1.30, .25), c(1.05, 1.95, -.15), c(.85, 2.55, -.25)], .050), ([c(1.50, 1.90, .15), c(2.05, 2.15, .0), c(2.45, 2.60, .20)], .045), ([c(.70, .95, .1), c(1.25, 1.05, .55), c(1.65, 1.25, .95)], .045)):
+            s.horn("head", [p * V(m, 1, 1) + s.skull * V(0, 0, 0) for p in points], r, "54412e", "74603f", material="bark", sides=9, blunt=.2)
+            end = points[-1] * V(m, 1, 1)
+            for k in range(26):
+                d = unit(rng.normal(0, 1, 3) + V(0, .3, 0))
+                at = end + (points[-2] * V(m, 1, 1) - end) * rng.uniform(0, .55) + rng.normal(0, .05, 3)
+                _leaf(s, "head", at, d, rng.uniform(.13, .20), unit(np.cross(d, V(.3, 1, .2))), "46691f", "9cb850", .7)
+        for i in range(3):  # Roots for whiskers.
+            root = s.muzzle + V(m * s.snout_r * .80, -s.snout_r * (.1 + .25 * i), s.snout_r * (.1 + .5 * i))
+            rope(s, "head", [root, root + V(m * .16, -.08, -.10 + .05 * i), root + V(m * .24, -.38, -.08 + .08 * i), root + V(m * .34, -.70 - .1 * i, -.18 + .12 * i)], .030 - .004 * i, .008, "6a5840", "a89468", "bark")
+    for i in range(18):  # Brackets on the trunk.
+        at, along, r, bone, left, up = s.line(rng.uniform(.14, .85))
+        m = rng.choice([-1, 1]); k = rng.uniform(.10, .19)
+        root = at + (left * m + up * rng.uniform(-.1, .6)) * r * .95
+        s.horn(bone, [root - V(0, k * .16, 0), root + V(0, 0, 0), root + V(0, k * .14, 0)], k, "8a4a24", "e0b070", flat=1.0, material="wet", sides=14, blunt=.35)
+    for i in range(12):  # It still puts down roots where it rests.
+        at, along, r, bone, left, up = s.line(rng.uniform(s.start + .02, .92))
+        m = 1 if i % 2 else -1
+        start = at + left * m * r * .75 - V(0, r * .3, 0)
+        rope(s, bone, [start, start + left * m * r * .5 - V(0, r * .25, 0), V(start[0], .02, start[2]) + left * m * r * .9 + along * .12, V(start[0], .015, start[2]) + left * m * r * 1.4 + along * .3], .055, .012, "5a4632", "74603f", "bark", count=20)
+    s.dress(160, ball_mask(c(0, .95, .15), R * .35, R * .8), .24, .15, lift=.9, droop=.25, kind="frond", tint="4a5c2a", cells=(3,), roll=.8, sway=.3)
+    for m in (1, -1):  # Brows of moss.
+        s.dress(60, ball_mask(c(.62 * m, .50, -.55), R * .16, R * .34), .26, .045, lift=.35, droop=.8, tint="68703a", tip="c0c488")
+    s.refine(c(0, 0, -.3), .60, 1)
+    return s.name, s.build(_green(s, "46502a", "7a6848", grain="33281a"), 150)
+
+
+FORMS = [mossback, elderbloom, sproutfawn, thornkin, vinelet, briarox, verdantyr, grovefather]

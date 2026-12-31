@@ -217,7 +217,8 @@ func _pose_torso() -> void:
 	var flinching := sin(_hurt * PI) * 0.8
 	var height := _root_rest.y
 	var reeling := smoothstep(0.0, 0.25, _reel)
-	var drop := lying * height * 0.62 + sitting * height * 0.47 + reeling * height * 0.16
+	var winds := _loose != null and _loose.has_coils()
+	var drop := lying * height * (0.0 if winds else 0.62) + sitting * height * 0.47 + reeling * height * 0.16
 	if not _loose:
 		var lowest := minf(minf(foot_offsets[0], foot_offsets[1]), minf(foot_offsets[2], foot_offsets[3]))
 		drop -= clampf(lowest, -0.12 * height, 0.0) * (1.0 - lying)
@@ -225,12 +226,12 @@ func _pose_torso() -> void:
 			(0.0 if is_biped else flinching * height * 0.45)) + _strike.shift * _reach)
 	_turn("root", Vector3(gallop * 0.10 + sitting * 0.50 - playing * 0.30, shaking * 0.05,
 			sin(_phase) * 0.03 * _gait - lean * 0.5 + shaking * 0.10 + reeling * (0.13 + 0.10 * sin(_time * 9.0))))
-	_turn("spine", Vector3(breath * 0.014 - (0.10 * _gait if is_biped else gallop * 0.16) - playing * 0.10,
+	_turn("spine", Vector3(breath * 0.014 - (0.10 * _gait if is_biped else gallop * 0.16) - playing * 0.10 - (lying * 0.55 + sleeping * 0.55 if winds else 0.0),
 			sin(_phase) * 0.07 * _gait * (1.0 - _run) + lean * 0.3, shaking * 0.12 - lean * 0.2))
 	# A curled sleeper tucks its head against its flank.
 	var nod := sin(_time * 5.2) * 0.10 * eating
 	_turn("neck", Vector3(_look.y * 0.4 + sin(_phase * 2.0) * 0.03 * _gait - gallop * 0.08
-			- sitting * 0.42 - reeling * 0.45 - eating * (0.35 if is_biped and not (_loose and _loose.has_coils()) else 0.95) - sleeping * 0.55 + calling * 0.55 + playing * 0.25 + flinching * 0.3,
+			- sitting * 0.42 - reeling * 0.45 - eating * (0.35 if is_biped and not winds else 0.95) - sleeping * 0.55 + calling * 0.55 + playing * 0.25 + flinching * 0.3,
 			_look.x * 0.45 * (1.0 - sleeping) + sleeping * 0.75 - lean * 0.3, 0))
 	_turn("head", Vector3(_look.y * 0.5 + breath * 0.02 - sitting * 0.12 - eating * 0.15 + nod
 			- sleeping * 0.25 + calling * 0.35 + playing * 0.15,

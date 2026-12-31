@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/coil_crush.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/root_snare.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/bark_ward.tres" id="4"]
+[ext_resource type="Resource" path="res://data/abilities/greenmend.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/big_heart.tres" id="9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("6")
+item = &"green_sap"
+chance = 0.85
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"bloom_pollen"
+chance = 0.28
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"verdantstone"
+chance = 0.01
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"grovefather"
+display_name = "Grovefather"
+description = "Lies in a ring round the oldest trees. Some of the oldest trees are part of it."
+element = 2
+temperament = 2
+stage = 4
+rarity = 1
+is_regular = true
+lineage = &"vine"
+is_nocturnal = false
+model = "res://assets/models/creatures/grovefather.glb"
+collision_radius = 0.75
+collision_height = 2.6
+hovers = false
+voice = &"spore"
+voice_pitch = 0.62
+health = 164.0
+attack = 23.5
+defence = 29.7
+move_speed = 5.1
+evolutions = Array[ExtResource("7")]([])
+bond_difficulty = 0.74
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+passive = ExtResource("9")
+experience_reward = 120
+loot = Array[ExtResource("6")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

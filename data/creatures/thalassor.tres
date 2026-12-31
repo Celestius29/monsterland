@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/coil_crush.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/tidal_rush.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/undertow.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/lifedrinker.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"deepmaw"
+level = 32
+bond = 0
+hour = 0
+items = Dictionary[StringName, int]({&"river_pearl": 2})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"tide_scale"
+chance = 0.75
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"river_pearl"
+chance = 0.187
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.333
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"river_fish"
+chance = 0.35
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s6"]
+script = ExtResource("6")
+item = &"tidalstone"
+chance = 0.0067
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"thalassor"
+display_name = "Thalassor"
+description = "Its fins stand up when the tide turns. The tide has learned to wait for them."
+element = 3
+temperament = 2
+stage = 3
+rarity = 0
+is_regular = true
+lineage = &"serpent"
+is_nocturnal = false
+model = "res://assets/models/creatures/thalassor.glb"
+collision_radius = 0.48
+collision_height = 1.8
+hovers = false
+voice = &"walrus"
+voice_pitch = 0.95
+health = 102.0
+attack = 22.7
+defence = 17.3
+move_speed = 5.5
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.67
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 75
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5"), SubResource("s6")])

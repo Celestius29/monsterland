@@ -138,6 +138,58 @@ def sail(s, pair, lead, trail, color, tip, parent="spine", split=.5, ribs=8, spa
         s.horn(outer, [lead[middle] * m, lead[(middle + count) // 2] * m, lead[-1] * m], spar * .64, spar_color, sides=7)
 
 
+def rope(s, bones, points, r0, r1, color, tip=None, material="hide", sides=7, count=40, glow=0.0, flat=1.0):
+    """A tendril, root or cable through any number of points. `bones` is one bone, or one for
+    each equal stretch of it."""
+    line = curve(points, count)
+    t = np.linspace(0, 1, count)
+    tan = unit(np.gradient(line, axis=0))
+    side = [unit(np.cross(tan[0], V(.13, .22, .97)))]
+    for d in tan[1:]:  # Carried along, so that the tube never twists.
+        side.append(unit(side[-1] - d * (side[-1] @ d)))
+    side = np.array(side); up = np.cross(tan, side)
+    a = np.linspace(0, 2 * np.pi, sides + 1)
+    ring = side[:, None] * np.cos(a)[None, :, None] + up[:, None] * np.sin(a)[None, :, None] * flat
+    radius = (r0 + (r1 - r0) * t) * np.minimum(1, np.sqrt((1 - t) * 14 + .02))
+    k = (np.arange(count - 1)[:, None] * (sides + 1) + np.arange(sides)[None]).reshape(-1)
+    faces = np.concatenate([np.stack([k, k + 1, k + sides + 1], 1), np.stack([k + 1, k + sides + 2, k + sides + 1], 1)])
+    bones = [bones] if isinstance(bones, str) else list(bones)
+    owner = np.repeat(np.minimum((t * len(bones)).astype(int), len(bones) - 1), sides + 1)
+    weights = {b: np.isin(owner, [i for i, name in enumerate(bones) if name == b]).astype(float) for b in dict.fromkeys(bones)}
+    c0, c1 = rgb(color), rgb(tip or color)
+    s._add_hard(bones[0], material, (line[:, None] + ring * radius[:, None, None]).reshape(-1, 3), unit(ring).reshape(-1, 3), faces,
+                np.repeat(c0 + (c1 - c0) * t[:, None], sides + 1, 0), glow=np.repeat(glow * t, sides + 1), weights=weights, alpha=0.0)
+    return line
+
+
+def crest(s, a, b, way, height, color, tip, count=25, lean=.35, kind="fin", rows=5):
+    """A fin along a serpent's s.line from place a to b. `way(up, left)` is where it points
+    and `height(k)` how far, for k from 0 to 1. `lean` lays it back."""
+    root, edge, bones = [], [], []
+    for k in np.linspace(0, 1, count):
+        at, along, r, bone, left, up = s.line(a + (b - a) * k)
+        d = unit(way(up, left))
+        root.append(at + d * r * .88); edge.append(at + d * r * .88 + unit(d + along * lean) * height(k)); bones.append(bone)
+    s.membrane(bones, root, edge, color, tip, kind, rows)
+
+
+def fan(s, bone, at, first, last, length, color, tip, ribs=9, root=.06, notch=.10, spine=None, rows=7, arch=0.0):
+    """A fin that spreads from one point, from the way `first` to the way `last`. `length(k)`
+    is how long each rib is. `spine` colours hard rays that stand out past the skin."""
+    first, last = unit(np.array(first, float)), unit(np.array(last, float))
+    angle = np.arccos(np.clip(first @ last, -1, 1))
+    k = np.linspace(0, 1, ribs * 2 - 1)
+    ways = (np.sin((1 - k) * angle)[:, None] * first + np.sin(k * angle)[:, None] * last) / np.sin(angle)
+    size = np.array([length(v) for v in k]) * (1 - notch * (np.arange(len(k)) % 2))
+    near = at + ways * root
+    far = at + ways * size[:, None] + V(0, arch, 0) * size[:, None]
+    s.membrane([bone] * len(k), near, far, color, tip, rows=rows)
+    s.hard[-1]["uv"] = s.hard[-1]["uv"] * V(.5, 1)
+    if spine:
+        for i in range(0, len(k), 2):
+            s.horn(bone, [at + ways[i] * root * .5, (near[i] + far[i]) / 2, far[i] + (far[i] - near[i]) * .07], size[i] * .014, spine[0], spine[1], sides=6)
+
+
 def smile(s, at, R, front, low, wide=.60, corner=.45, up=.12, fangs=1.0, depth=.45, line=.018):
     """A mouth for a head of any shape, from the middle of its front to a corner on each
     side, in head radii. Add the bone "jaw" and what hangs from it first."""
@@ -194,4 +246,4 @@ def prism(s, bone, base, direction, length, r, color, tip=None, sides=6, materia
     s._add_hard(bone, material, tri, np.repeat(n, 3, 0), np.arange(len(tri)).reshape(-1, 3), np.array(col), glow=np.array(shine))
 
 
-__all__ = ["UP", "SIDES", "curve", "Line", "tube", "serpent", "leg", "strand", "sail", "smile", "feeler", "orb", "prism"]
+__all__ = ["UP", "SIDES", "curve", "Line", "tube", "serpent", "leg", "strand", "sail", "rope", "crest", "fan", "smile", "feeler", "orb", "prism"]
