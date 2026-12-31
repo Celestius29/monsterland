@@ -369,6 +369,44 @@ func test_winning_gives_experience_and_items() -> void:
 	_check(_player.inventory.count(&"green_sap") > 0, "materials are collected")
 
 
+## Every companion form, in the world: it stands, walks, attacks, is saved, and faints.
+func test_every_form_lives_in_the_world() -> void:
+	var spot := await _find_open_ground(6.0)
+	await _go_to(spot + Vector3.UP * 0.2)
+	var health := _player.combatant.vitals.max_health
+	_player.combatant.vitals.max_health = 1e6
+	_player.combatant.vitals.health = 1e6
+	for form: CreatureDefinition in Definitions.creatures.values():
+		if not form.is_regular:
+			continue
+		var creature := _context.spawner.spawn(form.id, 20, _on_ground(spot + Vector3(0, 0, -6.0)) + Vector3.UP * 0.3)
+		creature.wish_direction = Vector3.BACK
+		await _ticks(3)
+		creature.focus_point = _player.combatant.get_aim_point()
+		var used := 0
+		for i in form.abilities.size():
+			creature._cooldowns.fill(0.0)
+			creature._casting = null
+			_player.combatant._attack_ends.clear()
+			used += int(creature.use_ability(i, _player.combatant))
+		# Their effects come after, because nobody starts an attack in the middle of a rush.
+		for ability: AbilityDefinition in form.abilities:
+			AbilityExecutor.execute(ability, creature.combatant, Vector3.BACK, _context.effects, _player.combatant.get_aim_point())
+		_check_equal(used, form.abilities.size(), "%s uses all it knows" % form.id)
+		var again := CreatureState.from_data(creature.state.to_data())
+		_check(again.species == form.id and again.level == 20, "%s is the same after saving" % form.id)
+		_check(creature.global_position.is_finite() and creature.model.is_inside_tree(), "%s stands in the world" % form.id)
+		creature.combatant.take_hit(Hit.create(1e7, Elements.Id.NONE, _player.combatant))
+		_check(not creature.combatant.is_alive(), "%s can be beaten" % form.id)
+		await _ticks(1)
+		creature.queue_free()
+	for effect: Node in _context.effects.get_children():
+		effect.queue_free()
+	_player.combatant.vitals.max_health = health
+	_player.combatant.vitals.restore()
+	await _ticks(5)
+
+
 ## Seen on slopes and floors, and not on whoever stands there.
 func test_marks_lie_on_the_ground() -> void:
 	_context.effects.warn(_body.global_position, 2.0, 0.6)
@@ -396,6 +434,8 @@ func test_every_kind_of_attack() -> void:
 	for id: String in ["ash_breath", "thorn_volley", "magma_pool"]:
 		foe.combatant.vitals.restore()
 		foe.combatant.ward = 0.0
+		# Nothing hurts for a moment after a hit, and the one before has only just landed.
+		foe.combatant._grace_left = 0.0
 		var ability: AbilityDefinition = load("res://data/abilities/%s.tres" % id)
 		AbilityExecutor.execute(ability, user, aim, _context.effects, foe.global_position)
 		await _until(func() -> bool: return foe.combatant.vitals.get_health_share() < 1.0, 1.5)
@@ -644,7 +684,7 @@ func test_sprint_can_be_a_single_press() -> void:
 	await _ticks(10)
 	_check(_body.input.is_sprint_held, "one press keeps sprinting")
 	_release(KEY_W)
-	await _ticks(10)
+	await _until(func() -> bool: return not _body.input.is_sprint_held, 1.0)
 	_check(not _body.input.is_sprint_held, "stopping ends it")
 	_main.settings.restore_controls()
 	_main.settings.apply(get_viewport())

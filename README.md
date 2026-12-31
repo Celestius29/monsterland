@@ -10,7 +10,7 @@ Made with Godot 4.8 and GDScript. Every picture on this page is from the game it
 > **The game is growing.** The pictures show the version in development; only the moving picture of the
 > fight below is older. The Windows download is still 0.6.0, which is much older. To play the new version today, [run it from source](#run-from-source).
 
-**[The full guide](docs/Monsterland_Guide.docx)** (Word, 47 pages) pictures every creature, person, place, building
+**[The full guide](docs/Monsterland_Guide.docx)** (Word, 62 pages) pictures every creature, person, place, building
 piece and dish in the game.
 
 **[Play it](#play) · [Controls](#controls) · [Creatures](#creatures) · [Wild neighbours](#wild-neighbours) · [Roadmap](#roadmap) · [How it is built](#how-it-is-built)**
@@ -52,6 +52,10 @@ Brooks run down from the hills in new worlds, and where the ground drops away th
 | | | |
 | --- | --- | --- |
 | ![Elderbloom, Briarox and Verdantyr in a dark forest](docs/images/wild_verdant.jpg)<br>Elderbloom, Briarox and Verdantyr | ![Leviathide, Brookfin and Marivex in dry grass](docs/images/wild_tide.jpg)<br>Leviathide, Brookfin and Marivex | ![Glacielle, Frostuft and Rimehorn in snow](docs/images/wild_frost.jpg)<br>Glacielle, Frostuft and Rimehorn |
+| ![Skydrake, Whiflet and Tempestrix among tall firs](docs/images/wild_gale.jpg)<br>Skydrake, Whiflet and Tempestrix | ![Bastionmaw, Dustram and Dunecrusher on the sand](docs/images/wild_terra.jpg)<br>Bastionmaw, Dustram and Dunecrusher | ![Stormborn, Voltkit and Thundrake in evening light](docs/images/wild_tempest.jpg)<br>Stormborn, Voltkit and Thundrake |
+| ![Vesperax, Murklet and Noctyrr in a dark forest](docs/images/wild_umbral.jpg)<br>Vesperax, Murklet and Noctyrr | ![Aurorion, Cometlet and Astralisk in snow](docs/images/wild_astral.jpg)<br>Aurorion, Cometlet and Astralisk | |
+
+Every family from first form to last: [Ember](docs/roster/ember_roster_sheet.png), [Verdant](docs/roster/verdant_roster_sheet.png), [Tide](docs/roster/tide_roster_sheet.png), [Gale](docs/roster/gale_roster_sheet.png), [Terra](docs/roster/terra_roster_sheet.png), [Frost](docs/roster/frost_roster_sheet.png), [Tempest](docs/roster/tempest_roster_sheet.png), [Umbral](docs/roster/umbral_roster_sheet.png), [Astral](docs/roster/astral_roster_sheet.png).
 
 There are nine elements. Seven of them stand on one chart: Ember, Verdant, Tide, Gale, Terra, Frost and
 Tempest. It works in both directions separately, so Ember burns Verdant badly, while Verdant's own power does nothing to Ember.
@@ -94,8 +98,7 @@ before its level.
 
 ![The companion screen, with stats, inherited traits and skills](docs/images/companions.jpg)
 
-These 102 forms in 27 families are in the game now. Ember, Verdant, Tide, Gale, Terra, Frost, Tempest, Umbral and Astral are complete. The plan is 27 families and
-102 forms, so more are on the way.
+All 102 forms in 27 families are in the game, three families for each element.
 
 ## Wild neighbours
 

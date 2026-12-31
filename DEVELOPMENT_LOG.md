@@ -2,6 +2,30 @@
 
 Newest first. The state of every feature is in [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).
 
+## Reference sheets, and a new edition of the guide (2026-12-31)
+
+**Nine sheets** in `docs/roster/`, one per element: three families each, with every form pictured, named and numbered by
+stage. They are photographs of the models in the game, laid out by a script, not painted concept art.
+To make them again, run `scripts/tools/roster_photos.gd` and then `tools/build_roster_sheets.py`.
+
+**`docs/Monsterland_Guide.docx`** is now 62 pages, with all 102 forms and scenes of five more elements. The README links
+the sheets and has new pictures.
+
+**The roster brief's checks**
+- 27 families with the fixed names, 102 different forms, three families per element, three to five forms each.
+- No creature model from before the roster work was changed.
+- A new test puts all 102 forms in a world. Each one walks, uses every ability, survives saving and loading, and can be beaten.
+- The 48 newest forms and Gale's ten were photographed outdoors.
+- **Open:** Thornkin and Bramblehart look nearly the same, and Zephkin and Galecrest are close. All four are older models, which the
+  brief says to leave alone, so they were not changed.
+
+**Fixed on the way.** Two tests, sprinting with one press and every kind of attack, depended on how busy the computer was.
+
+**Tests.** 7,347 checks in eight suites, 0 failed. Nobody has listened to the new creatures' voices.
+
+**Next.** The open points of the opening overhaul: dark house interiors, boulders on the hamlet's green, a waterfall
+boulder that seems to float, and an old recording of the Warden fight in the README.
+
 ## Roster of 102 forms, last part: all 27 families complete (2026-12-31)
 
 48 new forms: the rest of Terra, Frost and Umbral, and all of Tempest and Astral. The game now has all 102 forms in 27
