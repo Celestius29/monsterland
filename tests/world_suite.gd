@@ -107,6 +107,7 @@ func _find_open_ground(reach: float = 5.0) -> Vector3:
 				slope = maxf(slope, absf(_ground(spot + offset) - spot.y))
 			if (slope < 0.6 and spot.y > ChunkBuild.WATER_HEIGHT + 0.5
 					and _context.settlement.get_distance_to_nearest(spot) > 6.0
+					and not _context.settlement.is_lit(spot, 12.0)
 					and _is_line_open(spot, reach)
 					and _used_spots.all(func(used: Vector3) -> bool: return used.distance_to(spot) > 6.0)):
 				_used_spots.append(spot)

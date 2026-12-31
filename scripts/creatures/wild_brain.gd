@@ -165,7 +165,7 @@ func _attack(enemy: Combatant) -> void:
 	_out_of_reach = 0.0
 	senses.alert(enemy.body.global_position)
 	if mode != Mode.FIGHT:
-		creature.call_out()
+		creature.call_out(&"warn")
 		if enemy.team == Combatant.Team.PLAYER:
 			creature.show_mark("!", Color(1.0, 0.42, 0.30))
 	target = enemy
@@ -180,7 +180,7 @@ func _flee_from(danger: Vector3) -> void:
 	_mode_time_left = 5.0
 	target = null
 	if mode != Mode.FLEE:
-		creature.call_out()
+		creature.call_out(&"warn", -7.0)
 	mode = Mode.FLEE
 
 
@@ -197,7 +197,7 @@ func _rest(may_settle: bool = true) -> void:
 func _settle() -> void:
 	var state := creature.state
 	var cycle := creature.context.cycle
-	var is_bedtime := cycle != null and cycle.is_night() != state.get_definition().is_nocturnal
+	var is_bedtime := _keeps_hours() and cycle != null and cycle.is_night() != state.get_definition().is_nocturnal
 	if is_bedtime and randf() < 0.8:
 		_mode_time_left = randf_range(25.0, 60.0)
 		creature.spend_time(BodyAnimator.Pose.SLEEP, _mode_time_left)
@@ -223,8 +223,13 @@ func _settle() -> void:
 			_mode_time_left = randf_range(0.9, 1.4) if is_brief else randf_range(4.0, 12.0)
 			creature.spend_time(pose, _mode_time_left)
 			if pose == BodyAnimator.Pose.CALL:
-				creature.call_out(-9.0)
+				creature.call_out(&"howl" if creature.state.get_definition().is_nocturnal == creature.context.cycle.is_night() and randf() < 0.3 else &"idle", -6.0)
 			return
+
+
+## Whether it sleeps the night, or the day, away.
+func _keeps_hours() -> bool:
+	return true
 
 
 func _wander() -> void:

@@ -9,5 +9,5 @@ id = 9
 display_name = "Astral"
 identity = "Light and stars"
 color = Color(1.0, 0.86, 0.5, 1)
-strong_against = Array[int]([8, 7])
+effectiveness = Dictionary[int, int]({})
 status = ExtResource("2")

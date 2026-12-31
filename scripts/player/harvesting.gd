@@ -128,7 +128,7 @@ func raise(target: TargetFinder.Target, item: ItemDefinition) -> bool:
 		return false
 	var material := TerrainMaterial.Id.ROCK if item.id == &"stone" else TerrainMaterial.Id.DIRT
 	context.world.raise(center, RAISE_RADIUS, material)
-	context.play(&"dig", center, 0.8)
+	context.play(&"dig", center)
 	return true
 
 
@@ -137,7 +137,7 @@ func _show_strike(target: TargetFinder.Target, prop: PlacedProp, material: int) 
 	var color := Color(0.30, 0.22, 0.14)
 	if prop:
 		var tool := prop.definition.preferred_tool
-		sound = &"chop" if tool == &"axe" else (&"mine" if tool == &"pickaxe" else &"step_grass_1")
+		sound = &"chop" if tool == &"axe" else (&"mine" if tool == &"pickaxe" else &"rustle")
 		color = Color(0.45, 0.33, 0.2) if tool == &"axe" else (Color(0.5, 0.5, 0.5) if tool == &"pickaxe" else Color(0.3, 0.45, 0.15))
 	elif TerrainMaterial.preferred_tool(material) == &"pickaxe":
 		sound = &"mine"

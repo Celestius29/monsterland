@@ -17,4 +17,7 @@ reach = 18.0
 radius = 3.5
 wind_up = 0.42
 status_chance = 0.25
+physical_share = 0.0
+favoured_in = &"water"
 projectile_speed = 22.0
+favour_bonus = 0.2

@@ -32,7 +32,8 @@ enum Temperament {
 @export var collision_height: float = 0.8
 @export var hovers: bool = false
 @export var fur_length: float = 1.0
-@export_range(1, 3) var voice: int = 1
+## A set of recordings named voice_<this>_<kind>.
+@export var voice: StringName
 @export var voice_pitch: float = 1.0
 
 @export_group("Stats at Level 1")

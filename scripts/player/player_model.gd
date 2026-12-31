@@ -4,6 +4,7 @@ extends Node3D
 
 ## A foot comes down.
 signal stepped(is_left: bool)
+signal stroked
 ## An action begins, so that other views of it can follow.
 signal acted(action: PersonAction)
 
@@ -35,6 +36,7 @@ func _ready() -> void:
 	show_person(FacePresets.make_default())
 	animator = PersonAnimator.new(body)
 	animator.stepped.connect(stepped.emit)
+	animator.stroked.connect(stroked.emit)
 
 
 func _exit_tree() -> void:

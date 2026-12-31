@@ -23,6 +23,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var status_bonus: float = 0.0
 ## Chance to shrug off a status.
 @export_range(0.0, 1.0, 0.01) var status_resistance: float = 0.0
+## Share of each element's damage that it keeps out, on top of the chart.
+@export var resistances: Dictionary[Elements.Id, float] = {}
 ## Attack multiplier while it has less than a third of its health.
 @export var desperation: float = 1.0
 ## Attack multiplier after dark, or by day.

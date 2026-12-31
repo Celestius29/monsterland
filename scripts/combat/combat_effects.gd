@@ -7,19 +7,20 @@ static var _soft_dot: GradientTexture2D
 var context: GameContext
 
 
-func launch(ability: AbilityDefinition, source: Combatant, from: Vector3, direction: Vector3) -> Projectile:
+func launch(ability: AbilityDefinition, source: Combatant, from: Vector3, direction: Vector3, is_silent: bool = false) -> Projectile:
 	var shot := Projectile.new()
 	shot.velocity = direction.normalized() * ability.projectile_speed
-	shot.power = ability.power
+	shot.ability = ability
 	shot.element = ability.element
-	shot.status_chance = ability.status_chance
+	shot.favour = Surroundings.get_favour(ability, context, source.body)
 	shot.source = source
 	shot.lifetime = ability.reach * 1.6 / ability.projectile_speed
 	shot.effects = self
 	_add_glow(shot, Elements.get_color(ability.element), 0.11)
 	add_child(shot)
 	shot.global_position = from
-	context.play(&"cast", from, 1.0, -6.0)
+	if not is_silent:
+		context.play(StringName("cast_" + Elements.get_key(ability.element)), from, 1.0, -4.0)
 	return shot
 
 
@@ -211,6 +212,7 @@ func taint_ground(ability: AbilityDefinition, source: Combatant, at: Vector3) ->
 	var field := LingeringField.new()
 	field.ability = ability
 	field.source = source
+	field.favour = Surroundings.get_favour(ability, context, source.body)
 	var ground := context.world.ground_height(at.x, at.z) if context.world else at.y
 	add_child(field)
 	field.global_position = Vector3(at.x, at.y if is_nan(ground) or absf(ground - at.y) > 3.0 else ground, at.z)

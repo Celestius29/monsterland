@@ -17,4 +17,7 @@ reach = 20.0
 radius = 3.5
 wind_up = 0.42
 status_chance = 0.2
+physical_share = 0.0
+favoured_in = &"storm"
 projectile_speed = 36.0
+favour_bonus = 0.2

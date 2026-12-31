@@ -18,6 +18,9 @@ extends Resource
 ## Share of the upper sides covered in snow. Only for models with shared leaves.
 @export_range(0.0, 1.0, 0.05) var snow_cover: float = 0.0
 
+## Colour of the veins that run through a rock. Black without an alpha has none.
+@export var vein: Color = Color(0, 0, 0, 0)
+
 @export_group("Harvesting")
 ## Zero means decoration: it cannot be touched or collided with.
 @export var collision_radius: float = 0.0

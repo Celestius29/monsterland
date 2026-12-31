@@ -16,6 +16,7 @@ const BARKS: Dictionary[StringName, Array] = {
 var ground: ShaderMaterial
 var distant_ground: ShaderMaterial
 var water: ShaderMaterial
+var brook: ShaderMaterial
 var distant_water: ShaderMaterial
 var grass: ShaderMaterial
 
@@ -29,6 +30,10 @@ func _init() -> void:
 
 	water = make_shader_material("water")
 	water.set_shader_parameter(&"ripples", make_noise_texture(0.018, 4, true))
+	water.set_shader_parameter(&"lace", _make_lace())
+	brook = make_shader_material("brook")
+	for texture: StringName in [&"ripples", &"lace"]:
+		brook.set_shader_parameter(texture, water.get_shader_parameter(texture))
 	distant_water = water.duplicate()
 	distant_water.set_shader_parameter(&"is_distant", true)
 
@@ -101,6 +106,24 @@ func _make_ground() -> ShaderMaterial:
 		Vector3(1.0, 0.92, 0.70), Vector3(1, 1, 1)]))
 	material.set_shader_parameter(&"living", PackedFloat32Array([0.72, 0.10, 0, 0, 0, 0, 0.62, 0]))
 	return material
+
+
+## A web of bright lines around dark cells.
+static func _make_lace() -> NoiseTexture2D:
+	var texture := make_noise_texture(0.020, 2, false)
+	var noise := texture.noise as FastNoiseLite
+	noise.noise_type = FastNoiseLite.TYPE_CELLULAR
+	noise.cellular_distance_function = FastNoiseLite.DISTANCE_EUCLIDEAN
+	noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	noise.domain_warp_enabled = true
+	noise.domain_warp_amplitude = 14.0
+	noise.domain_warp_frequency = 0.02
+	texture.invert = true
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+	ramp.colors = PackedColorArray([Color.BLACK, Color(0.10, 0.10, 0.10), Color.WHITE])
+	texture.color_ramp = ramp
+	return texture
 
 
 static func make_shader_material(name: String) -> ShaderMaterial:

@@ -68,12 +68,14 @@ static func _build() -> void:
 	_materials[&"rust"] = _plain(Color(0.42, 0.18, 0.08), 0.85, 0.15)
 	_materials[&"berry"] = _plain(Color(0.78, 0.15, 0.05), 0.22, 0.0)
 	_materials[&"leaf"] = _plain(Color(0.20, 0.34, 0.10), 0.6, 0.0)
+	_materials[&"coal"] = _plain(Color(0.030, 0.030, 0.034), 0.34, 0.0)
+	_materials[&"ash"] = _plain(Color(0.24, 0.23, 0.22), 1.0, 0.0)
 	_materials[&"char"] = _plain(Color(0.03, 0.028, 0.026), 0.95, 0.0)
 	_materials[&"amber"] = _glowing(Color(0.85, 0.42, 0.06), Color(0.5, 0.18, 0.01), 0.35)
 	_materials[&"lumen"] = _glowing(Color(0.30, 0.75, 0.82), Color(0.12, 0.62, 0.72), 1.8)
 	_materials[&"ember"] = _glowing(Color(0.9, 0.3, 0.06), Color(1.0, 0.28, 0.04), 3.0)
 	_materials[&"lamp"] = _glowing(Color(1.0, 0.8, 0.5), Color(1.0, 0.62, 0.26), 3.5)
-	var glass := _plain(Color(0.86, 0.93, 0.94, 0.22), 0.05, 0.0)
+	var glass := _plain(Color(0.50, 0.58, 0.60, 0.10), 0.05, 0.0)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_materials[&"glass"] = glass
 	_build_food()

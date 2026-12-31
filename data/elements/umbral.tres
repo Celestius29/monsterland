@@ -9,5 +9,5 @@ id = 8
 display_name = "Umbral"
 identity = "Shadow and the unseen"
 color = Color(0.62, 0.38, 0.95, 1)
-strong_against = Array[int]([9, 6])
+effectiveness = Dictionary[int, int]({})
 status = ExtResource("2")

@@ -24,6 +24,21 @@ func test_a_combination() -> void:
 	_check(moves.size() == 3 and moves[0] != moves[1] and moves[1] != moves[2], "each a different one")
 
 
+## On a struggling computer a whole swing can pass between two looks at it.
+func test_a_slow_frame_skips_no_blow() -> void:
+	var foe := await _spawn(&"rock_golemlet", 3, 1.9)
+	foe.set_physics_process(false)
+	_give(&"iron_sword", 0)
+	_look_at(foe.combatant.get_aim_point())
+	await _ticks(5)
+	var before := foe.combatant.vitals.health
+	_player.fighting.press(_player.get_selected_item())
+	var move := _player.fighting.move
+	_body.model.animator.update(move.wind_up + move.strike + 0.02)
+	await _ticks(3)
+	_check(foe.combatant.vitals.health < before, "the blow still lands")
+
+
 func test_holding_makes_a_heavy_blow() -> void:
 	var foe := await _spawn(&"rock_golemlet", 3, 1.9)
 	foe.set_physics_process(false)

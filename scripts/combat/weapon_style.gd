@@ -20,5 +20,7 @@ enum Kind { MELEE, CASTING, SHOOTING }
 @export var parry_window: float = 0.0
 ## Stamina a blocked blow costs, for each point of damage kept out.
 @export var block_cost: float = 0.9
+## Sound of a blow through the air.
+@export var swing_sound: StringName = &"swing"
 ## Length used without a weapon model, as for fists.
 @export var bare_length: float = 0.12

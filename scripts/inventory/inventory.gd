@@ -22,6 +22,11 @@ func _init(size: int = 32) -> void:
 		slots.append(Slot.new())
 
 
+## Whether a certain slot may hold this. Furnaces are particular about it.
+func accepts(_index: int, _item: StringName) -> bool:
+	return true
+
+
 ## Adds as much as fits and returns what did not.
 func add(item: StringName, amount: int) -> int:
 	if not Definitions.items.has(item) or amount <= 0:
@@ -90,6 +95,8 @@ func move(from: int, to: int) -> void:
 		return
 	var a := slots[from]
 	var b := slots[to]
+	if not accepts(to, a.item) or not b.is_empty() and not accepts(from, b.item):
+		return
 	if a.item == b.item and not b.is_empty():
 		var moved := mini(a.amount, Definitions.items[a.item].max_stack - b.amount)
 		b.amount += moved
@@ -119,6 +126,8 @@ func swap_with(index: int, to: Inventory, to_index: int) -> void:
 		return
 	var mine := slots[index]
 	var theirs := to.slots[to_index]
+	if not mine.is_empty() and not to.accepts(to_index, mine.item) or not theirs.is_empty() and not accepts(index, theirs.item):
+		return
 	if mine.item == theirs.item and not mine.is_empty():
 		var moved := mini(mine.amount, Definitions.items[mine.item].max_stack - theirs.amount)
 		theirs.amount += moved

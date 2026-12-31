@@ -126,6 +126,44 @@ func is_in_water(point: Vector3) -> bool:
 			and point.y > chunk.data.tops[z * ChunkData.SIZE + x] - 1.5)
 
 
+func has_water(x: float, z: float) -> bool:
+	var chunk: Chunk = _chunks.get(ChunkData.coord_at(Vector3(x, 0, z)))
+	return chunk != null and chunk.data.water[(floori(z) & 15) * ChunkData.SIZE + (floori(x) & 15)] == 1
+
+
+## Which way the water runs at a point, and how fast from 0 to 1.
+func get_current(x: float, z: float) -> Vector2:
+	var chunk: Chunk = _chunks.get(ChunkData.coord_at(Vector3(x, 0, z)))
+	return chunk.data.get_current(floori(x) & 15, floori(z) & 15) if chunk else Vector2.ZERO
+
+
+## From 0 for ponds and rivers to 1 for the open sea.
+func get_openness(x: float, z: float) -> float:
+	var chunk: Chunk = _chunks.get(ChunkData.coord_at(Vector3(x, 0, z)))
+	return chunk.data.get_openness(floori(x) & 15, floori(z) & 15) if chunk else 0.0
+
+
+## The colour of the water at a point. Alpha is how far one sees through it, in twelfths
+## of 12 m.
+func get_water_color(point: Vector3) -> Color:
+	var chunk: Chunk = _chunks.get(ChunkData.coord_at(point))
+	return chunk.data.water_colors[0] if chunk and not chunk.data.water_colors.is_empty() else ChunkBuild.DEFAULT_WATER
+
+
+## Height of a brook's surface at a point, or NAN where there is none.
+func get_brook_level(x: float, z: float) -> float:
+	var chunk: Chunk = _chunks.get(ChunkData.coord_at(Vector3(x, 0, z)))
+	if not chunk or chunk.data.brooks.is_empty():
+		return NAN
+	var contact := Brooks.find_contact(chunk.data.brooks, x, z)
+	return contact.level if contact and contact.is_wet() else NAN
+
+
+func get_brooks_at(point: Vector3) -> Array[Brooks.Reach]:
+	var chunk: Chunk = _chunks.get(ChunkData.coord_at(point))
+	return chunk.data.brooks if chunk else ([] as Array[Brooks.Reach])
+
+
 ## Highest ground at a point, or NAN if its chunk is not loaded.
 func ground_height(x: float, z: float) -> float:
 	var chunk: Chunk = _chunks.get(ChunkData.coord_at(Vector3(x, 0, z)))
@@ -418,6 +456,10 @@ func _snapshot(data: ChunkData) -> ChunkData:
 	copy.materials = data.materials
 	copy.tops = data.tops
 	copy.water = data.water
+	copy.water_colors = data.water_colors
+	copy.currents = data.currents
+	copy.openness = data.openness
+	copy.brooks = data.brooks
 	copy.props = data.props
 	copy.decorations = data.decorations
 	return copy

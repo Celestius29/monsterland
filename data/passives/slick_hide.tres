@@ -6,5 +6,6 @@
 script = ExtResource("1")
 id = &"slick_hide"
 display_name = "Slick Hide"
-description = "Little sticks to it."
+description = "Little sticks to it, water least of all."
 status_resistance = 0.5
+resistances = Dictionary[int, float]({3: 0.2})

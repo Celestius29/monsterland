@@ -75,6 +75,7 @@ func _ready() -> void:
 	body.rebuilt.connect(_mount_hand)
 	body.show_person(Appearance.from_data(definition.appearance))
 	animator = PersonAnimator.new(body)
+	animator.stepped.connect(func(_is_left: bool) -> void: Footsteps.play(context, self, global_position, false, 1.0, -14.0, 20.0))
 	for label: Label3D in [_line, _mark]:
 		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		label.fixed_size = true

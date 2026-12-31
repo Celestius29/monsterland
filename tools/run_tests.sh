@@ -13,7 +13,7 @@ for i in 1 2; do run rules $i 2 & done
 for i in 1 2 3; do run player_foundation $i 3 & done
 for i in 1 2 3 4 5; do run game $i 5 & done
 for i in 1 2 3 4; do run fighting $i 4 & done
-for i in 1 2; do run opening $i 2 & done
+for i in 1 2 3 4; do run opening $i 4 & done
 wait
 cd "$L" || exit 1
 grep -H "checks,\|^exit" rules_*.txt player_foundation_*.txt game_*.txt fighting_*.txt opening_*.txt

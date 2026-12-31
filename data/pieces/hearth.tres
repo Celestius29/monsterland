@@ -7,6 +7,7 @@ script = ExtResource("1")
 id = &"hearth"
 display_name = "Hearth"
 model = "res://assets/models/items/hearth.glb"
+is_stone = true
 snap = 2
 box_centers = PackedVector3Array(0, 0.16, 0)
 box_sizes = PackedVector3Array(1.25, 0.32, 1.25)

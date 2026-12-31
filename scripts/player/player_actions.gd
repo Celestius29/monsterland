@@ -10,6 +10,7 @@ signal starter_shown(index: int)
 signal cooking_opened(station: Structure)
 signal notices_opened
 signal chest_opened(chest: Structure)
+signal furnace_opened(furnace: Structure)
 
 ## Seconds from raising the arm to letting go, and from lifting food to eating it.
 const THROW_DELAY: float = 0.26
@@ -111,6 +112,8 @@ func _on_secondary_pressed() -> void:
 			_read_note(item)
 		ItemDefinition.Category.PIECE:
 			_build(item)
+		ItemDefinition.Category.TOOL when not item.piece.is_empty():
+			_set_down(item)
 		_:
 			if item.id in [&"earth", &"stone"] and harvesting.raise(target, item):
 				_cooldown = 0.25
@@ -161,6 +164,8 @@ func _on_interact() -> void:
 			context.landmarks.touch(target.get_structure())
 		&"notices":
 			notices_opened.emit()
+		&"furnace":
+			furnace_opened.emit(target.get_structure())
 		&"chest":
 			if target.get_structure().is_kept:
 				context.post("That is somebody else's.")
@@ -203,11 +208,9 @@ func rest_at(bed: Structure) -> void:
 
 ## Rests at a place, which becomes where the player wakes after a fall.
 func sleep_at(place: Vector3, is_home: bool) -> void:
-	for enemy: Combatant in player.combatant.get_enemies_within(18.0):
-		var creature := enemy.body as Creature
-		if creature and creature.brain.target == player.combatant:
-			context.post("Not while something is hunting you.")
-			return
+	if player.is_hunted():
+		context.post("Not while something is hunting you.")
+		return
 	var hours := 1.0
 	if context.cycle.is_night():
 		hours = fposmod(6.5 - context.cycle.time_of_day, 24.0)
@@ -290,7 +293,7 @@ func _on_charm_landed(struck: Combatant, at: Vector3, charm: ItemDefinition) -> 
 
 func _update_ghost(item: ItemDefinition) -> void:
 	_plan = null
-	if not item or item.piece.is_empty() or not target.is_in_reach or target.get_creature() or target.get_prop():
+	if not item or item.category != ItemDefinition.Category.PIECE or not target.is_in_reach or target.get_creature() or target.get_prop():
 		ghost.hide()
 		return
 	var piece := Definitions.pieces[item.piece]
@@ -310,6 +313,29 @@ func _build(item: ItemDefinition) -> void:
 	if player.inventory.take_from_slot(player.selected):
 		context.settlement.build(piece, _plan.place)
 		_gesture(&"Interact", 0.35, 1.0, 0.40)
+
+
+## Something held in the hand that can also stand by itself, such as a torch.
+func _set_down(item: ItemDefinition) -> void:
+	if not target.is_in_reach or target.get_creature() or target.get_prop():
+		return
+	var piece := Definitions.pieces[item.piece]
+	_plan = context.settlement.plan(piece, target.point, target.normal, target.get_structure(), 0, player.controller.camera_controller.yaw)
+	_build(item)
+	_plan = null
+
+
+## How well the companion's element would work on this one, with the exact multiplier.
+func _describe_matchup(creature: Creature) -> String:
+	var companion := context.party.active
+	if not is_instance_valid(companion):
+		return ""
+	var own := companion.combatant.element
+	var other := creature.combatant.element
+	if not Elements.has_matchup(own, other):
+		return ""
+	return "%s against %s: %s, %s" % [Elements.get_name_of(own), Elements.get_name_of(other),
+			Elements.RATING_NAMES[Elements.get_rating(own, other)].to_lower(), Elements.format_factor(Elements.get_damage_factor(own, other))]
 
 
 func _dismantle() -> void:
@@ -355,7 +381,9 @@ func _update_prompt(item: ItemDefinition) -> void:
 						hint += "   Not its favourite"
 			elif item.category == ItemDefinition.Category.CHARM:
 				hint = "{secondary_action} to throw   Chance %d%%" % roundi(100.0 * context.spawner.get_bond_chance(creature, item))
-		elif creature.brain is StarterBrain:
+		if hint.is_empty() and creature.combatant.team != Combatant.Team.PLAYER:
+			hint = _describe_matchup(creature)
+		if creature.brain is StarterBrain:
 			hint = "{interact} get to know it" if context.starters.is_open() else ""
 	elif target.is_in_reach and target.get_structure():
 		var piece := target.get_structure().definition
@@ -363,7 +391,7 @@ func _update_prompt(item: ItemDefinition) -> void:
 		var uses: Dictionary[StringName, String] = {
 			&"hearth": "{interact} rest   ", &"workbench": "{interact} craft   ", &"nest": "{interact} raise young   ",
 			&"bed": "{interact} rest   ", &"waystone": "{interact} lay a hand on it   ", &"notices": "{interact} read   ",
-			&"target": "{primary_action} to practise   ", &"chest": "{interact} open   "}
+			&"target": "{primary_action} to practise   ", &"chest": "{interact} open   ", &"furnace": "{interact} use   "}
 		for station: StringName in COOKING_STATIONS:
 			uses[station] = "{interact} cook   "
 		hint = uses.get(piece.station, "")
@@ -381,6 +409,9 @@ func _update_prompt(item: ItemDefinition) -> void:
 	elif item and item.category == ItemDefinition.Category.NOTE:
 		title = item.display_name
 		hint = "{secondary_action} to read"
+	elif item and item.category == ItemDefinition.Category.TOOL and not item.piece.is_empty() and target.is_in_reach:
+		title = item.display_name
+		hint = "{secondary_action} to set it down"
 	elif item and item.id in [&"earth", &"stone"] and target.is_in_reach:
 		title = item.display_name
 		hint = "{secondary_action} to raise ground"

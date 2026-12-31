@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/inventory/item_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"torch"
+model = "res://assets/models/items/torch.glb"
+display_name = "Torch"
+description = "Light for caves and long evenings. What lives in the dark keeps its distance."
+category = 1
+rarity = 0
+value = 4
+max_stack = 20
+tool = &"torch"
+style = &"fists"
+damage = 8.0
+stamina_cost = 6.0
+piece = &"torch"
+light_energy = 2.6
+ingredients = Dictionary[StringName, int]({&"wood": 1, &"any:coal": 1, &"fibre": 1})
+crafted_amount = 2

@@ -32,7 +32,7 @@ func _init(new_item: ItemDefinition) -> void:
 	_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_button)
 	for ingredient: StringName in item.ingredients:
-		_needs.add_child(_make_icon(ingredient, 26))
+		_needs.add_child(_make_icon(RecipeDefinition.get_example(ingredient), 26))
 		var label := UiTheme.make_label("", 17)
 		label.set_meta(&"ingredient", ingredient)
 		_needs.add_child(label)
@@ -43,9 +43,9 @@ func refresh(inventory: Inventory, stations: Array[StringName]) -> void:
 	for child: Node in _needs.get_children():
 		if child is Label:
 			var ingredient: StringName = child.get_meta(&"ingredient")
-			var has := inventory.count(ingredient)
+			var has := Cooking.count_available(ingredient, inventory)
 			var needed := item.ingredients[ingredient]
-			(child as Label).text = "%s %d/%d  " % [Definitions.items[ingredient].display_name, has, needed]
+			(child as Label).text = "%s %d/%d  " % [RecipeDefinition.get_ingredient_name(ingredient), has, needed]
 			(child as Label).add_theme_color_override("font_color", UiTheme.TEXT if has >= needed else Color(0.86, 0.5, 0.4))
 	var obstacle := Crafting.get_obstacle(item, inventory, stations)
 	_button.disabled = not obstacle.is_empty()

@@ -65,7 +65,7 @@ func challenge() -> void:
 	warden = context.spawner.spawn(&"hollow_warden", WARDEN_LEVEL, global_position + Vector3(0, 0.5, -7.0), brain)
 	warden.state.size = 1.0
 	warden.fainted.connect(_on_warden_fainted)
-	context.play(&"warden_roar", warden.global_position, 1.0, 8.0)
+	warden.call_out(&"howl", 6.0)
 	context.effects.shock_wave(warden.global_position, 14.0, Color(0.45, 0.85, 1.0), 1.4)
 	started.emit(warden)
 

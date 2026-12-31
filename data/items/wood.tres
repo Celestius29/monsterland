@@ -11,3 +11,6 @@ category = 0
 model = "res://assets/models/items/wood.glb"
 max_stack = 99
 value = 1
+burn_seconds = 12
+smelts_into = &"charcoal"
+smelt_seconds = 9

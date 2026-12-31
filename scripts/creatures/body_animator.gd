@@ -4,6 +4,10 @@ extends RefCounted
 ## showing feeling. Works for any body that uses the shared bone names, whatever its
 ## proportions, because it only turns bones that exist.
 
+## A front foot comes down.
+signal stepped
+signal wing_beat
+
 ## What a body is doing besides moving. Poses blend into each other.
 enum Pose { NONE, SIT, LIE, SLEEP, EAT, PLAY, CELEBRATE, CALL, SHAKE }
 
@@ -104,7 +108,10 @@ func update(delta: float, speed: float, is_airborne: bool, look: Vector2) -> voi
 	_gait = lerpf(_gait, clampf(speed / 4.0, 0.0, 1.25), 1.0 - exp(-10.0 * delta))
 	_run = lerpf(_run, smoothstep(2.6, 4.6, speed), 1.0 - exp(-5.0 * delta))
 	_air = lerpf(_air, 1.0 if is_airborne else 0.0, 1.0 - exp(-12.0 * delta))
+	var before := _phase
 	_phase = wrapf(_phase + speed / (stride * (1.0 + 0.5 * _run)) * TAU * delta, 0.0, TAU)
+	if speed > 0.35 and not is_airborne:
+		_report_steps(before)
 	_strike.update(delta)
 	_hurt = maxf(_hurt - delta * 3.0, 0.0)
 	_reel = maxf(_reel - delta / _reel_length, 0.0)
@@ -125,6 +132,14 @@ func update(delta: float, speed: float, is_airborne: bool, look: Vector2) -> voi
 	_pose_buzzing()
 	_pose_tail_and_ears()
 	_pose_face()
+
+
+## A foot meets the ground a quarter of the way through its turn.
+func _report_steps(before: float) -> void:
+	if _bones.has("back_l_foot"):
+		for offset: float in [0.0, PI if is_biped else lerp_angle(WALK_PHASES[1], RUN_PHASES[1], _run)]:
+			if wrapf(before + offset - PI * 0.5, 0.0, TAU) > wrapf(_phase + offset - PI * 0.5, 0.0, TAU):
+				stepped.emit()
 
 
 func _eased(which: Pose) -> float:
@@ -228,6 +243,8 @@ func _pose_wings(delta: float) -> void:
 	_wing_spread = lerpf(_wing_spread, wanted, 1.0 - exp(-14.0 * delta))
 	var closed := 1.0 - _wing_spread
 	var beat := sin(_time * 19.0)
+	if _wing_spread > 0.6 and _air > 0.5 and fposmod(_time * 19.0, TAU) < delta * 19.0:
+		wing_beat.emit()
 	var flap := _wing_spread * (0.15 + 0.75 * beat) + 0.03 * sin(_time * 2.0) * closed
 	for side: String in ["l", "r"]:
 		var direction := 1.0 if side == "l" else -1.0

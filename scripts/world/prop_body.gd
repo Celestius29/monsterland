@@ -5,7 +5,8 @@ extends StaticBody3D
 var prop: PlacedProp
 
 
-static func create(new_prop: PlacedProp) -> PropBody:
+## Nothing blocks the way further out than `half_width`, where the thing ends for the eye.
+static func create(new_prop: PlacedProp, half_width: float) -> PropBody:
 	var body := PropBody.new()
 	body.prop = new_prop
 	body.collision_layer = PhysicsLayers.PLANTS if new_prop.definition.is_walkable else PhysicsLayers.PROPS
@@ -21,7 +22,9 @@ static func create(new_prop: PlacedProp) -> PropBody:
 		collider.position = collider.basis.y * box.size.y * 0.5
 	else:
 		var shape := CapsuleShape3D.new()
-		shape.radius = definition.collision_radius * size
+		# Small plants stay easy to aim at. Nobody bumps into those.
+		var radius := definition.collision_radius if definition.is_walkable else minf(definition.collision_radius, half_width)
+		shape.radius = radius * size
 		shape.height = maxf(definition.collision_height * size, shape.radius * 2.0)
 		collider.shape = shape
 		# Lower the rounded end into the ground so the player cannot step onto it.

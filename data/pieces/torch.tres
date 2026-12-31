@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildPieceDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/building/build_piece_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"torch"
+display_name = "Torch"
+model = "res://assets/models/items/torch_stand.glb"
+snap = 2
+box_centers = PackedVector3Array(0, 0.7, 0)
+box_sizes = PackedVector3Array(0.1, 1.4, 0.1)
+box_tilts = PackedFloat32Array(0)
+comfort = 1
+flames = 0.34
+light_energy = 2.4
+flames_offset = Vector3(0, 1.43, 0)
+light_offset = Vector3(0, 1.55, 0)
+light_color = Color(1, 0.62, 0.28, 1)

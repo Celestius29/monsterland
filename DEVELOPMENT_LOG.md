@@ -2,6 +2,77 @@
 
 Newest first. The state of every feature is in [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).
 
+## Fuel, torches, element chart and new land (2026-12-31)
+
+**Coal, charcoal, torches and the furnace**
+- Coal shows as black bands in rock, in all six climates. It needs a pickaxe. Two wood make one charcoal at a
+  campfire or hearth. A furnace makes one from every wood.
+- A furnace has places for what is heated, the fuel and the result. It works by itself, also while you are away or
+  asleep, and is saved. Coal burns 80 seconds, charcoal 45 and wood 12. One iron ore gives one ingot in it. A hearth
+  still needs two and a wood.
+- One wood, one fibre and any coal make two torches. A torch lights the way in the hand or set down, goes out while you
+  swim, and keeps Void Wraiths 6 m off.
+- Recipes can ask for any item of a kind, and larger fires stand in for a campfire.
+- Fires are a shaped flame with sparks. The old ones were stacked puffs that burned out to white at night.
+
+**The element chart.** The seven-element chart is the only source for matchups, read from the attacker's side: Ember,
+Verdant, Tide, Gale, Terra, Frost, Tempest. Umbral and Astral have no values in it. Attacks carry physical and
+elemental damage separately, and the chart changes only the elemental part, once. A -10 also stops the status effect.
+Passives, armour and dishes change resistance without touching the chart. Some abilities gain from where they are used.
+The screen says how well a blow worked, and looking at a creature shows the exact multiplier.
+- Added beyond the brief: a blow on a staggered enemy counts as critical, for 1.5 times the damage. The game had no
+  critical hits before.
+- Bonuses for storms and volcanic ground are waiting for weather and for such ground.
+
+**Terrain version 4.** `Landforms` lays out wide plains, uplands and ranges, rivers of a steady width in their own
+valleys, and single tall cliffs in place of stacked steps. Caves run level and open only on slopes, so flat ground
+has no pits. Worlds made before keep their own version.
+
+**Fixed**
+- Rocks blocked the way up to a metre and more beyond what is seen. Nothing solid now reaches past its own shape.
+- At a low frame rate a blow could skip past its target, and a heavy blow could be lost.
+- Packs of wolves went to sleep at night, when they should hunt.
+- The hamlet's waystone did not work, and villagers could cause an animation error.
+
+**Tests.** 4,205 checks, 0 failed, in five suites and eighteen parallel processes. New: all 49 pairs of the chart in both
+directions, every tier's edges, immunity, armour and critical hits, surroundings, fuel, furnace, torches, coal in every
+climate, fingerprints of terrain versions 2 and 3, level ground without pits, blows at a low frame rate. Version 1 and
+2 were also compared with the last committed generator: 150 chunks, no difference.
+
+**Open.** Frame rate has not been measured with the new people, land, water and fires. Coal, torches and the furnace are
+not in the pictures on the GitHub page. Next: better movement and fighting, then the 102 forms.
+
+## Opening overhaul, part 7: sound and water (2026-12-31)
+
+**Sound.** 554 recordings replace every synthesised sound. All are public domain or CC0 and listed in CREDITS.md.
+`tools/build_sounds.py` cuts, cleans, levels and loops them.
+- Each climate has its own layers by hour, with single calls from far away. Forests, caves, villages, shores, brooks
+  and falls are heard by how near they are. Caves echo.
+- Footsteps follow the feet of the animation and the ground: grass, leaves, dirt, stone, gravel, wood, sand, snow, mud,
+  water. Every kind of creature has its own voice for idling, joy, warning, attack and pain.
+- Music for the menu, day, night, the hamlet, battle and the Warden.
+
+**Water.** Rivers, lakes and seas have their own colours, waves and foam. Brooks run downhill from springs to open water,
+some over falls with spray. Wading, swimming and falling in leave rings and splashes. Underwater has its own light, mist
+and sound.
+
+**Also.** **Return to safety** in the pause menu takes a stuck player to where they last rested.
+
+**Open.** Nobody has judged the mix by ear yet. Rain and thunder come with weather. People do not speak aloud.
+
+## Opening overhaul, parts 5, 6 and 8: starter, lessons, hamlet, cooking (2026-12-31)
+
+- **Starter.** New worlds open at a camp. Maren Oakhollow, the keeper, lets you meet Cindlet, Mossling and Rillet and
+  choose one, once per world. The first capture has a safeguard, and common creatures are easier to win.
+- **Lessons.** Short steps from looking around to setting out. They notice what you have already done, and can be
+  put off, skipped or read again in the journal.
+- **Greenvale Hamlet.** Six named people with homes, work and hours of their own. They walk between places, talk, trade and
+  give six tasks. Prices leave no way to earn by buying and selling the same thing.
+- **Cooking.** Food grows in every climate and grows back. 34 dishes on seven kinds of station, cooked by watching the
+  pan. Dishes help the traveller or a companion for a while, with limits. Creatures have tastes by element.
+
+**Tests.** `tests/test_opening.gd` plays the opening. The rules cover recipes, prices, tastes and skipping lessons.
+
 ## Opening overhaul, parts 1 to 4: the traveller, fighting, fair enemies (2026-12-30)
 
 This brief comes before villages. Its parts are at the top of FEATURE_CHECKLIST.md.

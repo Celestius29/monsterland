@@ -8,6 +8,7 @@ const SIGHT: float = 95.0
 const STONE_SIGHT: float = 300.0
 const BUILD_DISTANCE: float = 190.0
 const EXPERIENCE: int = 40
+const VILLAGE_STONE_ROW: int = 1000000
 const NAMES_A: Array[String] = ["Grey", "Listening", "Old", "Leaning", "Moss", "Raven", "Lark", "Low", "Bitter", "Lantern", "Hare", "Winter", "Long", "Singing"]
 const NAMES_B: Array[String] = ["Finger", "Mother", "Sentry", "Shepherd", "Tooth", "Widow", "Marker", "Brother", "Candle", "Traveller", "Pilgrim"]
 
@@ -17,6 +18,8 @@ var context: GameContext
 ## Cells of the map the player has seen.
 var seen: Dictionary[Vector2i, bool] = {}
 var found: Array[Vector2i] = []
+## Stones that stand where people live, by numbers no cell of the land has.
+var village_stones: Dictionary[Vector2i, Vector3] = {}
 
 var _stones: Dictionary[Vector2i, Structure] = {}
 var _last_cell := Vector2i.MAX
@@ -43,6 +46,20 @@ func _physics_process(delta: float) -> void:
 			_stones.erase(id)
 
 
+## Takes in a waystone that was placed with a camp or hamlet.
+func adopt(structure: Structure) -> void:
+	var id := Vector2i(village_stones.size(), VILLAGE_STONE_ROW)
+	structure.set_meta(&"waystone", id)
+	village_stones[id] = structure.global_position
+
+
+## Every waystone there is, by id.
+func get_stones() -> Dictionary[Vector2i, Vector3]:
+	var stones := village_stones.duplicate()
+	stones.merge(context.world.generator.waystones)
+	return stones
+
+
 static func get_cell(at: Vector3) -> Vector2i:
 	return Vector2i(floori(at.x / SEEN_CELL), floori(at.z / SEEN_CELL))
 
@@ -61,7 +78,7 @@ func reveal(at: Vector3, distance: float) -> void:
 func touch(structure: Structure) -> void:
 	var id: Vector2i = structure.get_meta(&"waystone")
 	context.effects.shock_wave(structure.global_position, 5.0, Color(0.55, 0.85, 1.0), 1.0)
-	context.play(&"cast", structure.global_position, 0.7)
+	context.play(&"waystone", structure.global_position, 1.0, -2.0)
 	if id in found:
 		context.post("%s. You know this country." % get_stone_name(id))
 		return
@@ -80,7 +97,7 @@ func get_stone_name(id: Vector2i) -> String:
 
 func find_nearest_new(from: Vector3) -> Vector3:
 	var best := Vector3.INF
-	var stones := context.world.generator.waystones
+	var stones := get_stones()
 	for id: Vector2i in stones:
 		if id not in found and (not best.is_finite() or from.distance_to(stones[id]) < from.distance_to(best)):
 			best = stones[id]

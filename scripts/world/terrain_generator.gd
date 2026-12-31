@@ -6,10 +6,13 @@ extends RefCounted
 ## Worlds remember which version shaped them, because what players dug is stored as
 ## differences from the generated ground. Never change what an old version returns.
 
-const LATEST_VERSION: int = 3
+const LATEST_VERSION: int = 4
 const SEA: int = ChunkData.SEA_LEVEL
 const SNOW_LINE: float = 88.0
 const TREE_CELL: int = 5
+## From version 4, caves come to the surface only where the ground is this steep.
+const CAVE_MOUTH_SLOPES := Vector2(0.45, 0.85)
+const CAVE_ROOF: float = 6.0
 ## Rough width of a patch of food plants.
 const CROP_PATCH: float = 11.0
 const PADDED: int = ChunkData.SIZE + 3
@@ -25,11 +28,19 @@ const ROAD_STEP: float = 9.0
 ## One waystone in each cell of this many metres, this many cells out from the start.
 const STONE_CELL: float = 300.0
 const STONE_CELLS: int = 4
+## What a brook makes of the ground.
+const BED: int = 1
+const BANK: int = 2
 
-## Surface height, biome and slope at one point.
+## Surface height, biome and slope at one point, before brooks cut into the ground.
 class Column:
 	var height: float
 	var biome: BiomeDefinition
+	## Distance from the middle of the nearest river, as its noise has it.
+	var river: float = 1.0
+	## How much of the water here is a river's, and how open the water is. From 0 to 1.
+	var flow: float = 0.0
+	var openness: float = 0.0
 
 var world_seed: int
 var version: int
@@ -43,6 +54,9 @@ var sites: Dictionary[StringName, WorldSite] = {}
 var road: PackedVector2Array
 ## Waystones by cell of the land around the start. Empty in older worlds.
 var waystones: Dictionary[Vector2i, Vector3] = {}
+## Streams that run to the rivers. Null in older worlds.
+var brooks: Brooks
+var _landforms: Landforms
 var _road_bounds: Rect2
 
 var _continent := FastNoiseLite.new()
@@ -97,6 +111,11 @@ func _init(new_seed: int, new_version: int = LATEST_VERSION) -> void:
 		_dune_heights.append(biome.dune_height)
 		_cliffs.append(biome.cliffs)
 		_peaks.append(biome.peaks)
+	if version >= 4:
+		_landforms = Landforms.new(world_seed)
+		# Climates are wide enough to feel like countries.
+		_temperature.frequency = 0.00085
+		_humidity.frequency = 0.0010
 	shrine_position = _find_shrine()
 	spawn_position = _find_spawn()
 	if version >= 3:
@@ -105,6 +124,7 @@ func _init(new_seed: int, new_version: int = LATEST_VERSION) -> void:
 		spawn_position = _find_spawn(_home)
 		_settle_land()
 		_place_waystones()
+		brooks = Brooks.new(self)
 
 
 func generate(coord: Vector2i) -> ChunkData:
@@ -118,6 +138,7 @@ func generate(coord: Vector2i) -> ChunkData:
 	heights.resize(PADDED * PADDED)
 	var biomes: Array[BiomeDefinition] = []
 	biomes.resize(PADDED * PADDED)
+	var columns: Array[Column] = []
 	var lowest := INF
 	var highest := 0.0
 	for z in PADDED:
@@ -125,16 +146,61 @@ func generate(coord: Vector2i) -> ChunkData:
 			var column := sample(origin.x + x - 1, origin.y + z - 1)
 			heights[z * PADDED + x] = column.height
 			biomes[z * PADDED + x] = column.biome
+			columns.append(column)
 			lowest = minf(lowest, column.height)
 			highest = maxf(highest, column.height)
 
-	_fill_ground(chunk, heights, biomes, floori(lowest) - 6, ceili(highest) + 4)
+	if brooks:
+		chunk.brooks = brooks.get_reaches(coord)
+	var beds := _cut_brooks(chunk, origin, heights)
+	if not beds.is_empty():
+		lowest = minf(lowest, Array(heights).min())
+	_fill_ground(chunk, heights, biomes, beds, floori(lowest) - 6, ceili(highest) + 4)
+	if lowest < SEA:
+		_note_currents(chunk, columns)
+	if lowest < SEA or not beds.is_empty():
+		chunk.water_colors = get_water_colors(Rect2(origin, Vector2(ChunkData.SIZE, ChunkData.SIZE)))
 	_carve_caves(chunk, origin, heights)
 	chunk.rebuild_all_tops()
 	chunk.grass_colors = get_grass_colors(Rect2(origin, Vector2(ChunkData.SIZE, ChunkData.SIZE)))
 	_place_trees(chunk, origin)
-	_place_undergrowth(chunk, origin, heights, biomes)
+	_place_undergrowth(chunk, origin, heights, biomes, beds)
 	return chunk
+
+
+## Lowers the ground along brooks. Returns what each sample has become: 0 for untouched
+## ground, BED or BANK. Empty if no brook is near.
+func _cut_brooks(chunk: ChunkData, origin: Vector2i, heights: PackedFloat32Array) -> PackedByteArray:
+	if chunk.brooks.is_empty():
+		return PackedByteArray()
+	var beds := _filled(PADDED * PADDED, 0)
+	for z in PADDED:
+		for x in PADDED:
+			var contact := Brooks.find_contact(chunk.brooks, origin.x + x - 1, origin.y + z - 1)
+			if not contact:
+				continue
+			var i := z * PADDED + x
+			var cut := contact.cut(heights[i])
+			if contact.is_wet():
+				beds[i] = BED
+			elif heights[i] - cut > 0.12 or contact.distance < contact.half_width + 0.5:
+				beds[i] = BANK
+			heights[i] = cut
+	return beds
+
+
+## Rivers follow lines on which their noise stays the same, so water that runs across the
+## noise's slope always runs along the river, and never against itself.
+func _note_currents(chunk: ChunkData, columns: Array[Column]) -> void:
+	const CORNERS: int = ChunkData.SIZE + 1
+	chunk.currents.resize(CORNERS * CORNERS)
+	chunk.openness.resize(CORNERS * CORNERS)
+	for z in CORNERS:
+		for x in CORNERS:
+			var at := (z + 1) * PADDED + x + 1
+			var slope := Vector2(columns[at + 1].river - columns[at - 1].river, columns[at + PADDED].river - columns[at - PADDED].river)
+			chunk.currents[z * CORNERS + x] = slope.orthogonal().normalized() * columns[at].flow
+			chunk.openness[z * CORNERS + x] = columns[at].openness
 
 
 func sample(x: float, z: float) -> Column:
@@ -150,15 +216,29 @@ func sample(x: float, z: float) -> Column:
 
 ## Colour of living ground at the four corners of an area.
 func get_grass_colors(area: Rect2) -> PackedColorArray:
+	return _blend_corners(area, func(biome: BiomeDefinition) -> Color: return biome.grass_color)
+
+
+## The same for water. Alpha is the clarity, as a share of 12 m.
+func get_water_colors(area: Rect2) -> PackedColorArray:
+	return _blend_corners(area, func(biome: BiomeDefinition) -> Color: return Color(biome.water_color, biome.water_clarity / 12.0))
+
+
+func _blend_corners(area: Rect2, get_color: Callable) -> PackedColorArray:
 	var colors := PackedColorArray()
 	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 		var at := area.position + area.size * corner
 		var climate := _get_climate(at.x, at.y)
-		var sum := Color(0, 0, 0, 0)
+		var sum := Vector4.ZERO
+		var weight_sum := 0.0
 		for i in _climates.size():
 			var closeness := 1.0 / (climate.distance_squared_to(_climates[i]) + 0.01)
-			sum += Definitions.biomes[i].grass_color * closeness * closeness * closeness
-		colors.append(sum / sum.a)
+			var weight := closeness * closeness * closeness
+			var color: Color = get_color.call(Definitions.biomes[i])
+			sum += Vector4(color.r, color.g, color.b, color.a) * weight
+			weight_sum += weight
+		sum /= weight_sum
+		colors.append(Color(sum.x, sum.y, sum.z, sum.w))
 	return colors
 
 
@@ -187,11 +267,13 @@ func _sample_version_1(x: float, z: float) -> Column:
 		var ridge := clampf(_mountains.get_noise_2d(x, z) * 0.5 + 0.5, 0.0, 1.0)
 		height += region * (8.0 + ridge * ridge * 62.0)
 	height += _detail.get_noise_2d(x, z) * (0.45 + region * 2.2)
+	var openness := smoothstep(SEA - 0.5, SEA - 5.0, height)
+	var river := _rivers.get_noise_2d(x, z)
 	if height > SEA - 4.0:
 		# Valleys widen with the height of the land they cut through, so rivers run
 		# between slopes instead of cliffs.
 		var width := 0.10 + maxf(height - SEA, 0.0) * 0.0075
-		var bank := smoothstep(0.014, width, absf(_rivers.get_noise_2d(x, z)))
+		var bank := smoothstep(0.014, width, absf(river))
 		height = lerpf(SEA - 3.5, height, bank)
 	if shrine_position != Vector3.ZERO:
 		var distance := Vector2(x - shrine_position.x, z - shrine_position.z).length()
@@ -200,21 +282,29 @@ func _sample_version_1(x: float, z: float) -> Column:
 
 	var column := Column.new()
 	column.height = clampf(height, 6.0, ChunkData.HEIGHT - 12.0)
+	column.river = river
+	column.flow = smoothstep(0.075, 0.03, absf(river)) * (1.0 - openness)
+	column.openness = openness
 	column.biome = Definitions.biomes[best]
 	return column
 
 
-## Adds to version 1: bent instead of evenly round landforms, lakes, wind-blown
-## dunes, terraces that end in cliffs, and higher, sharper mountains.
 ## Warmth and moisture at a point.
 func _get_climate(x: float, z: float) -> Vector2:
 	var climate := Vector2(_temperature.get_noise_2d(x, z), _humidity.get_noise_2d(x, z)) * 2.2
 	if not _home.is_finite():
 		return climate
-	var mildness := smoothstep(440.0, 270.0, _home.distance_to(Vector2(x, z)))
+	var distance := _home.distance_to(Vector2(x, z))
+	if _landforms and distance < 700.0:
+		# An uneven border, where a round one would show on the map.
+		distance += _warp.get_noise_2d(x * 0.8, z * 0.8) * 190.0
+	var mildness := smoothstep(440.0, 270.0, distance)
 	return climate.lerp(HOME_CLIMATE, mildness * 0.9)
 
 
+## Adds to version 1: bent instead of evenly round landforms, lakes, wind-blown
+## dunes, terraces that end in cliffs, and higher, sharper mountains. From version 4 on,
+## Landforms gives the climates found here their shape.
 func _sample_version_2(x: float, z: float) -> Column:
 	var climate := _get_climate(x, z)
 	# A little unevenness makes one climate fray into the next.
@@ -242,6 +332,12 @@ func _sample_version_2(x: float, z: float) -> Column:
 	dune_height /= weight_sum
 	cliffs /= weight_sum
 	peaks /= weight_sum
+	var column := Column.new()
+	column.biome = Definitions.biomes[best]
+	if _landforms:
+		_landforms.shape(column, x, z, hill_height, dune_height, cliffs, peaks)
+		column.height = clampf(_level_shrine(x, z, column.height), 6.0, ChunkData.HEIGHT - 10.0)
+		return column
 
 	var bent_x := x + _warp.get_noise_2d(x, z) * 55.0
 	var bent_z := z + _warp.get_noise_2d(x + 5200.0, z - 1300.0) * 55.0
@@ -265,21 +361,30 @@ func _sample_version_2(x: float, z: float) -> Column:
 		var stepped := floorf(level) + smoothstep(0.74, 0.95, level - floorf(level))
 		height = lerpf(height, SEA + stepped * TERRACE_HEIGHT + 0.6, cliffs * smoothstep(3.0, 7.0, height - SEA))
 
+	var openness := smoothstep(SEA - 0.5, SEA - 5.0, height)
+	var river := _rivers.get_noise_2d(bent_x, bent_z)
+	var flow := smoothstep(0.075, 0.03, absf(river)) * (1.0 - openness)
 	if height > SEA - 4.0:
 		var width := 0.10 + maxf(height - SEA, 0.0) * 0.0065
-		var bank := smoothstep(0.014, width, absf(_rivers.get_noise_2d(bent_x, bent_z)))
+		var bank := smoothstep(0.014, width, absf(river))
 		height = lerpf(SEA - 3.5, height, bank)
 		var basin := smoothstep(0.34, 0.56, _lakes.get_noise_2d(bent_x, bent_z)) * (1.0 - region)
 		height = lerpf(height, SEA - 6.5, basin)
-	if shrine_position != Vector3.ZERO:
-		var distance := Vector2(x - shrine_position.x, z - shrine_position.z).length()
-		var flat := smoothstep(SHRINE_RADIUS + 14.0, SHRINE_RADIUS + 1.0, distance)
-		height = lerpf(height, shrine_position.y, flat)
+		flow *= 1.0 - smoothstep(0.0, 0.5, basin)
+	height = _level_shrine(x, z, height)
 
-	var column := Column.new()
 	column.height = clampf(height, 6.0, ChunkData.HEIGHT - 10.0)
-	column.biome = Definitions.biomes[best]
+	column.river = river
+	column.flow = flow
+	column.openness = openness
 	return column
+
+
+func _level_shrine(x: float, z: float, height: float) -> float:
+	if shrine_position == Vector3.ZERO:
+		return height
+	var distance := Vector2(x - shrine_position.x, z - shrine_position.z).length()
+	return lerpf(height, shrine_position.y, smoothstep(SHRINE_RADIUS + 14.0, SHRINE_RADIUS + 1.0, distance))
 
 
 func height_at(x: float, z: float) -> float:
@@ -296,8 +401,15 @@ func surface_material(x: float, z: float, height: float, slope: float,
 	var wobble := _patches.get_noise_2d(x, z)
 	if _is_trodden(x, z, wobble) and height > SEA:
 		return TerrainMaterial.Id.DIRT
+	if version >= 4 and height < SEA + 1.2 + wobble and height > SEA - 5.0 and biome.surface != TerrainMaterial.Id.SAND and not _landforms.is_coast(x, z):
+		# Rivers and lakes have stony margins. Beaches belong to the sea.
+		if height < SEA + 0.45 + wobble * 0.5:
+			return TerrainMaterial.Id.GRAVEL
+		return biome.filler if height < SEA + 0.62 + wobble * 0.5 else biome.surface
 	if height < SEA + 1.2 + wobble:
 		return TerrainMaterial.Id.SAND if height > SEA - 5.0 else TerrainMaterial.Id.GRAVEL
+	if version >= 4:
+		return _get_ground(height, slope, wobble, biome)
 	if slope > 1.05 + wobble * 0.35:
 		return TerrainMaterial.Id.ROCK
 	if height > SNOW_LINE + wobble * 9.0:
@@ -305,6 +417,16 @@ func surface_material(x: float, z: float, height: float, slope: float,
 	if slope > 0.72 + wobble * 0.3 or wobble > 0.62:
 		return biome.filler
 	return biome.surface
+
+
+## Plants hold on to all but steep ground, with a thin edge of bare earth below the rock.
+func _get_ground(height: float, slope: float, wobble: float, biome: BiomeDefinition) -> TerrainMaterial.Id:
+	var hold := 1.02 + wobble * 0.30
+	if slope > hold + 0.14:
+		return TerrainMaterial.Id.ROCK
+	if height > SNOW_LINE + wobble * 9.0:
+		return TerrainMaterial.Id.SNOW
+	return biome.filler if slope > hold or wobble > 0.68 else biome.surface
 
 
 ## A dry, gentle place for a new player, as near to a point as possible.
@@ -453,7 +575,7 @@ func _configure(noise: FastNoiseLite, salt: int, frequency: float, octaves: int)
 
 ## Solid rock below `from`, a graded surface up to `to`, and air above.
 func _fill_ground(chunk: ChunkData, heights: PackedFloat32Array,
-		biomes: Array[BiomeDefinition], from: int, to: int) -> void:
+		biomes: Array[BiomeDefinition], beds: PackedByteArray, from: int, to: int) -> void:
 	from = maxi(from, 1)
 	chunk.density = _filled(from * ChunkData.AREA, 255)
 	chunk.density.append_array(_filled((ChunkData.HEIGHT - from) * ChunkData.AREA, 0))
@@ -469,9 +591,19 @@ func _fill_ground(chunk: ChunkData, heights: PackedFloat32Array,
 			var surface := surface_material(origin.x + x, origin.y + z, height, slope, biomes[i])
 			# From version 2, steep rock is uneven, with ledges and small overhangs.
 			var roughness := smoothstep(0.95, 1.7, slope) * 2.3 if version > 1 else 0.0
+			if not beds.is_empty() and beds[i] != 0:
+				# Uneven rock would close over the water.
+				roughness = 0.0
+			if _landforms and not beds.is_empty() and beds[i] == BANK and slope > 0.78:
+				# Water has washed the earth off the steep sides of its bed.
+				surface = TerrainMaterial.Id.ROCK
+				roughness = 0.9
 			var filler := surface
 			if surface == biomes[i].surface:
 				filler = biomes[i].filler
+			if not beds.is_empty() and beds[i] == BED and height >= SEA:
+				surface = TerrainMaterial.Id.GRAVEL if slope < 1.6 else TerrainMaterial.Id.ROCK
+				filler = surface
 			if height < SEA:
 				chunk.water[z * ChunkData.SIZE + x] = 1
 			var cell := from * ChunkData.AREA + z * ChunkData.SIZE + x
@@ -479,6 +611,9 @@ func _fill_ground(chunk: ChunkData, heights: PackedFloat32Array,
 				var depth := height - y
 				if roughness > 0.0:
 					depth += _crags.get_noise_3d(origin.x + x, y * 1.6, origin.y + z) * roughness
+					if _landforms:
+						# Rock lies in beds, so faces have ledges that run along them.
+						depth += _crags.get_noise_3d((origin.x + x) * 0.22 + 70.0, y * 2.6, (origin.y + z) * 0.22) * roughness * 0.8
 				chunk.density[cell] = ChunkData.encode_density(depth)
 				if depth < 1.2:
 					chunk.materials[cell] = surface
@@ -495,8 +630,11 @@ func _carve_caves(chunk: ChunkData, origin: Vector2i, heights: PackedFloat32Arra
 			# Stay well below lakes and rivers so they do not hang over empty space,
 			# and away from the arena so its floor stays whole.
 			var ceiling := height + 2.0
-			if height < SEA + 3 or is_near_shrine(origin.x + x, origin.y + z, 6.0) or is_settled(origin.x + x, origin.y + z, 8.0) or is_near_waystone(origin.x + x, origin.y + z, 6.0):
+			if height < SEA + 3 or is_near_shrine(origin.x + x, origin.y + z, 6.0) or is_settled(origin.x + x, origin.y + z, 8.0) or is_near_waystone(origin.x + x, origin.y + z, 6.0) or _is_near_brook(chunk, origin.x + x, origin.y + z, 5.0):
 				ceiling = height - 7.0
+			if _landforms:
+				_carve_level_caves(chunk, origin, x, z, minf(ceiling, height - CAVE_ROOF * (1.0 - _get_mouth(heights, x, z))), ceiling)
+				continue
 			for y in range(4, int(ceiling) + 1):
 				var a := _tunnel_a.get_noise_3d(origin.x + x, y * 1.4, origin.y + z)
 				if a > 0.13 or a < -0.13:
@@ -508,14 +646,54 @@ func _carve_caves(chunk: ChunkData, origin: Vector2i, heights: PackedFloat32Arra
 					chunk.density[cell] = mini(chunk.density[cell], ChunkData.encode_density(wall))
 
 
+## How far a cave may open here, from 0 on level ground to 1 on a hillside.
+func _get_mouth(heights: PackedFloat32Array, x: int, z: int) -> float:
+	var i := (z + 1) * PADDED + x + 1
+	var slope := Vector2(heights[i + 1] - heights[i - 1], heights[i + PADDED] - heights[i - PADDED]).length() * 0.5
+	return smoothstep(CAVE_MOUTH_SLOPES.x, CAVE_MOUTH_SLOPES.y, slope)
+
+
+## Wider and flatter than the first caves, so they can be walked. Nobody falls into one
+## from a meadow: under level ground they close towards `roof`.
+func _carve_level_caves(chunk: ChunkData, origin: Vector2i, x: int, z: int, roof: float, ceiling: float) -> void:
+	for y in range(4, int(minf(ceiling, roof + 2.0)) + 1):
+		var a := _tunnel_a.get_noise_3d(origin.x + x, y * 2.1, origin.y + z)
+		if a > 0.16 or a < -0.16:
+			continue
+		var b := _tunnel_b.get_noise_3d(origin.x + x, y * 2.1, origin.y + z)
+		var wall := (sqrt(a * a + b * b) - 0.105) * 24.0
+		if roof < ceiling:
+			wall = maxf(wall, (y - roof) * 1.5)
+		if wall < 2.0:
+			var cell := ChunkData.index_of(x, y, z)
+			chunk.density[cell] = mini(chunk.density[cell], ChunkData.encode_density(wall))
+
+
 func _place_trees(chunk: ChunkData, origin: Vector2i) -> void:
 	for tree: PlacedProp in get_trees(Rect2(origin, Vector2(16, 16))):
-		if _has_ground_below(chunk, tree.transform.origin):
+		if _has_ground_below(chunk, tree.transform.origin) and not _is_near_brook(chunk, tree.transform.origin.x, tree.transform.origin.z, 2.6):
 			chunk.props.append(tree)
 
 
+func _is_near_brook(chunk: ChunkData, x: float, z: float, margin: float) -> bool:
+	if chunk.brooks.is_empty():
+		return false
+	var contact := Brooks.find_contact(chunk.brooks, x, z)
+	return contact != null and contact.distance < contact.half_width + margin
+
+
+## Whether a brook has cut away the ground under any side of something this wide.
+func _overhangs_brook(chunk: ChunkData, at: Vector3, reach: float) -> bool:
+	if chunk.brooks.is_empty() or reach < 0.7:
+		return false
+	for side: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		if _is_near_brook(chunk, at.x + side.x * reach, at.z + side.y * reach, 5.0):
+			return true
+	return false
+
+
 func _place_undergrowth(chunk: ChunkData, origin: Vector2i,
-		heights: PackedFloat32Array, biomes: Array[BiomeDefinition]) -> void:
+		heights: PackedFloat32Array, biomes: Array[BiomeDefinition], beds: PackedByteArray) -> void:
 	for z in ChunkData.SIZE:
 		for x in ChunkData.SIZE:
 			var i := (z + 1) * PADDED + x + 1
@@ -530,6 +708,9 @@ func _place_undergrowth(chunk: ChunkData, origin: Vector2i,
 			var slope_z := heights[i + PADDED] - height
 			var normal := Vector3(-slope_x, 1.0, -slope_z).normalized()
 			if normal.y < 0.55:
+				continue
+			var bed := 0 if beds.is_empty() else beds[i]
+			if bed == BED:
 				continue
 			var biome := biomes[i]
 			var random := hash_cell(world_x, world_z, 41)
@@ -556,7 +737,7 @@ func _place_undergrowth(chunk: ChunkData, origin: Vector2i,
 						_add_decoration(chunk, id, prop.transform)
 				elif is_kept:
 					pass
-				elif version == 1 or _settle(prop, ground):
+				elif version == 1 or bed == 0 and _settle(prop, ground) and not (_landforms and _overhangs_brook(chunk, ground, _get_reach(prop))):
 					chunk.props.append(prop)
 			if (biome.grass_density > 0.0 and height < SNOW_LINE - 8.0 and normal.y > 0.78
 					and surface_material(world_x, world_z, height, 0.0, biome) == biome.surface):
@@ -592,6 +773,11 @@ func _pick_undergrowth(biome: BiomeDefinition, roll: float) -> StringName:
 		roll -= biome.added_undergrowth[id]
 		if roll < 0.0:
 			return id if version > 1 or Definitions.props[id].is_decoration() else &""
+	if version > 3:
+		for id: StringName in biome.seams:
+			roll -= biome.seams[id]
+			if roll < 0.0:
+				return id
 	return &""
 
 
@@ -639,8 +825,7 @@ func _make_prop(id: StringName, position: Vector3, normal: Vector3,
 func _settle(prop: PlacedProp, ground: Vector3) -> bool:
 	var definition := prop.definition
 	var size := prop.transform.basis.get_scale().x
-	var reach := maxf(definition.collision_radius,
-			maxf(definition.collision_box.x, definition.collision_box.z) * 0.5) * size
+	var reach := _get_reach(prop)
 	if reach < 0.7:
 		return true
 	var east := height_at(ground.x + reach, ground.z)
@@ -662,6 +847,12 @@ func _settle(prop: PlacedProp, ground: Vector3) -> bool:
 		gap = maxf(gap, ground.y - minf(minf(east, west), minf(south, north)))
 	prop.transform.origin.y -= gap
 	return true
+
+
+## Half the width of what a prop stands on.
+static func _get_reach(prop: PlacedProp) -> float:
+	var box := prop.definition.collision_box
+	return maxf(prop.definition.collision_radius, maxf(box.x, box.z) * 0.5) * prop.transform.basis.get_scale().x
 
 
 ## False where a cave has opened at the surface.

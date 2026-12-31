@@ -17,4 +17,7 @@ reach = 18.0
 radius = 3.4
 wind_up = 0.8
 status_chance = 0.4
+physical_share = 0.0
+favoured_in = &"water"
 seconds = 5.0
+favour_bonus = 0.3

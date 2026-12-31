@@ -114,3 +114,4 @@ block_share = 0.25
 parry_window = 0
 block_cost = 1.4
 bare_length = 0.1
+swing_sound = &"swing_light"

@@ -95,7 +95,7 @@ func summon(state: CreatureState, at: Vector3 = Vector3.INF) -> bool:
 	active.reset_physics_interpolation()
 	active.fainted.connect(_on_active_fainted)
 	context.effects.burst(place + Vector3.UP * 0.6, Elements.get_color(state.get_definition().element), 26, 3.0)
-	active.call_out()
+	active.call_out(&"happy")
 	active_changed.emit()
 	changed.emit()
 	return true
@@ -133,7 +133,7 @@ func toggle_stay() -> void:
 func command_attack(target: Combatant) -> void:
 	if is_instance_valid(active) and target and active.combatant.can_harm(target):
 		active.brain.target = target
-		active.call_out(-8.0)
+		active.call_out(&"happy", -8.0)
 
 
 ## Uses the strongest ability right away if it is ready.
@@ -198,7 +198,7 @@ func care_for_active(food: ItemDefinition) -> bool:
 		context.post("%s turns its nose up. It would rather have %s." % [state.get_display_name(), Tastes.describe(element)])
 		return false
 	active.rejoice(4.0)
-	active.call_out(-8.0)
+	active.call_out(&"happy", -8.0)
 	if food:
 		var is_treat := liking == Tastes.Liking.LOVES and &"dish" in food.tags
 		if active.combatant.vitals.get_health_share() >= 1.0 and state.bond >= 100.0 and (not is_treat or active.combatant.is_in_high_spirits()):

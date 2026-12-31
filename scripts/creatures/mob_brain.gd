@@ -9,6 +9,7 @@ const PACK_FRONT: int = 2
 const WARNING_SECONDS: float = 1.5
 const LINGER_SECONDS: float = 1.4
 const LIGHT_REACH: float = 9.0
+const TORCH_REACH: float = 6.0
 ## A pack that sees no opening loses interest after this long.
 const TRAIL_SECONDS: float = 16.0
 const WEAK_SHARE: float = 0.55
@@ -114,6 +115,11 @@ func on_hit(hit: Hit) -> void:
 			_rouse(hit.source)
 
 
+## A pack hunts when it likes, and after dark best of all.
+func _keeps_hours() -> bool:
+	return profile.tactic != MobProfile.Tactic.PACK
+
+
 # --- Noticing ---
 
 ## What it does about someone it has noticed but is not fighting yet.
@@ -189,7 +195,7 @@ func _warn_off(intruder: Combatant, distance: float) -> void:
 		_rest(false)
 		_mode_time_left = WARNING_SECONDS + 0.5
 		creature.spend_time(BodyAnimator.Pose.CALL if profile.tactic == MobProfile.Tactic.PACK else BodyAnimator.Pose.SHAKE, WARNING_SECONDS)
-		creature.call_out(2.0 if profile.aggression == MobProfile.Aggression.APEX else -2.0)
+		creature.call_out(&"warn", 2.0 if profile.aggression == MobProfile.Aggression.APEX else -2.0)
 		creature.show_mark("!", Color(1.0, 0.86, 0.45))
 	elif _is_warning and _countdown <= 0.0:
 		_rouse(intruder)
@@ -227,7 +233,7 @@ func _course_prey() -> void:
 				member.mode = Mode.WANDER
 				member._mode_time_left = 7.0
 				member._destination = other.global_position
-			creature.call_out()
+			creature.call_out(&"howl")
 			return
 
 
@@ -237,7 +243,11 @@ func _is_running(who: Combatant) -> bool:
 
 
 func _is_in_light(point: Vector3) -> bool:
-	return profile.fears_light and creature.context.settlement.is_lit(point, LIGHT_REACH)
+	if not profile.fears_light:
+		return false
+	var player := creature.context.player
+	return (creature.context.settlement.is_lit(point, LIGHT_REACH)
+			or player != null and player.is_carrying_light() and player.controller.global_position.distance_to(point) < TORCH_REACH)
 
 
 # --- Fighting ---
@@ -260,7 +270,7 @@ func _reconsider() -> void:
 		creature.set_team(Combatant.Team.WILD)
 	elif creature.combatant.vitals.get_health_share() < profile.retreat_share:
 		if profile.tactic == MobProfile.Tactic.PACK:
-			creature.call_out(0.0)
+			creature.call_out(&"hurt", 0.0)
 		creature.set_team(Combatant.Team.WILD)
 		_flee_from(target.body.global_position)
 	elif profile.tactic == MobProfile.Tactic.AMBUSH:
@@ -387,7 +397,7 @@ func _hide(should_hide: bool) -> void:
 	creature.set_present(not should_hide)
 	creature.context.effects.burst(creature.combatant.get_aim_point(), Elements.get_color(Elements.Id.UMBRAL), 26, 2.4)
 	if not should_hide:
-		creature.call_out()
+		creature.call_out(&"warn")
 
 
 # --- Running away ---

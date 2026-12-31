@@ -120,7 +120,19 @@ func _wants(ability: AbilityDefinition) -> bool:
 			return _is_help_needed(ability.radius)
 		AbilityDefinition.Kind.WARD:
 			return creature.combatant.ward <= 0.0 and creature.combatant.vitals.get_health_share() < 0.85
-	return true
+	return not _is_wasted(ability)
+
+
+## Whether the target's element shrugs this off, while something else would work.
+func _is_wasted(ability: AbilityDefinition) -> bool:
+	if _get_worth(ability) > 0.25:
+		return false
+	return creature.state.get_definition().abilities.any(func(other: AbilityDefinition) -> bool:
+		return other.kind not in [AbilityDefinition.Kind.MEND, AbilityDefinition.Kind.WARD] and _get_worth(other) > 0.25)
+
+
+func _get_worth(ability: AbilityDefinition) -> float:
+	return lerpf(Elements.get_damage_factor(ability.element, target.element), 1.0, ability.physical_share)
 
 
 func _is_help_needed(radius: float) -> bool:

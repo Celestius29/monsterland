@@ -9,5 +9,5 @@ id = 6
 display_name = "Frost"
 identity = "Ice and stillness"
 color = Color(0.6, 0.88, 1.0, 1)
-strong_against = Array[int]([4, 9])
+effectiveness = Dictionary[int, int]({1: -8, 2: 7, 3: 3, 4: 5, 5: -3, 6: 0, 7: -4})
 status = ExtResource("2")

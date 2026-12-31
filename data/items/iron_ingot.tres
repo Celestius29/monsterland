@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"iron_ingot"
 display_name = "Iron Ingot"
-description = "Smelted at a hearth."
+description = "Two lumps of ore make one at a hearth. A furnace needs only one."
 category = 0
 model = "res://assets/models/items/iron_ingot.glb"
 max_stack = 99

@@ -9,5 +9,5 @@ id = 5
 display_name = "Terra"
 identity = "Earth and stone"
 color = Color(0.72, 0.6, 0.45, 1)
-strong_against = Array[int]([1, 7])
+effectiveness = Dictionary[int, int]({1: 5, 2: -5, 3: -6, 4: -4, 5: 0, 6: 3, 7: 10})
 status = ExtResource("2")

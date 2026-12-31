@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PropDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/prop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"coal_seam"
+display_name = "Coal Seam"
+models = Array[String](["res://assets/models/nature/moon_rock_02/moon_rock_02.gltf"])
+scale_range = Vector2(4.4, 6.4)
+sink = 0.035
+tilt_with_ground = true
+collision_radius = 0.5
+collision_height = 0.8
+hardness = 4.5
+preferred_tool = &"pickaxe"
+required_tier = 1
+drops = Dictionary[StringName, int]({&"coal": 3, &"stone": 1})
+tint = Color(0.62, 0.58, 0.54, 1)
+vein = Color(0.022, 0.022, 0.026, 1)

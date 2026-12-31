@@ -178,8 +178,15 @@ Never delete user-created assets.
 
 ## 9. Current Development Stage
 
-Stage: Single-player expansion, ten milestones. Nine elements (Ember, Verdant, Tide,
-Gale, Terra, Frost, Tempest, Umbral, Astral), 27 species of 3 to 5 forms.
+Stage: Single-player expansion, ten milestones. The opening overhaul, listed first in the
+checklist, comes before the milestones.
+
+Nine elements (Ember, Verdant, Tide, Gale, Terra, Frost, Tempest, Umbral, Astral). The first
+seven share one effectiveness chart. Never give Umbral or Astral values in it.
+
+27 creature families, 102 forms, with fixed names. FEATURE_CHECKLIST.md has the list. Keep the
+existing models, names and looks. Give every family a body plan of its own, and let evolution
+change anatomy, not only size.
 
 FEATURE_CHECKLIST.md lists every requested feature and its state.
 DEVELOPMENT_LOG.md records what was done, decided, tested and left open.
@@ -206,6 +213,8 @@ mood only; never copy their designs or assets.
 - Never change what an old terrain version returns. Raise
   TerrainGenerator.LATEST_VERSION instead.
 - New saved values are read with a default, so older saves still open.
+- Item, prop, creature and dish data is written by the scripts in tools/. Change it there too,
+  or the next run undoes the change. Run build_food_data.py after build_item_data.py.
 - Keep collision and interaction apart from how things look.
 
 Later: cooperative multiplayer with an authoritative host.

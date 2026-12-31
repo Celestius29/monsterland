@@ -40,7 +40,6 @@ var learned: Array[StringName] = []
 
 var _held: ItemDefinition
 var _comfort_check_left: float = 0.0
-var _was_swimming: bool = false
 
 
 func setup(new_context: GameContext, new_controller: PlayerController) -> void:
@@ -67,9 +66,11 @@ func setup(new_context: GameContext, new_controller: PlayerController) -> void:
 	fighting.setup(context, self)
 	add_child(actions)
 	add_child(fighting)
+	var sounds := PlayerSounds.new()
+	sounds.setup(context, self)
+	add_child(sounds)
 	combatant.grace = GRACE_SECONDS
 	nourishment.changed.connect(_on_nourishment_changed)
-	controller.model.stepped.connect(_on_stepped)
 	_update_held_item()
 
 
@@ -90,7 +91,9 @@ func _physics_process(delta: float) -> void:
 	elif vitals.stamina > 25.0:
 		controller.is_sprint_allowed = true
 	hand_view.is_guarding = fighting.is_guarding
-	_watch_water()
+	for hand: HeldItem in [controller.model.held_item, hand_view.held_item]:
+		if hand.fire and hand.fire.visible == controller.is_swimming:
+			hand.fire.set_burning(not controller.is_swimming)
 
 
 func get_selected_item() -> ItemDefinition:
@@ -179,6 +182,25 @@ func respawn() -> void:
 	respawned.emit()
 
 
+## For someone who cannot get out of where they are. Keeps everything but the place.
+## Returns false, and says why, in the middle of a fight.
+func return_to_safety() -> bool:
+	if is_hunted():
+		context.post("Not while something is hunting you.")
+		return false
+	fighting.cancel()
+	context.party.recall()
+	controller.velocity = Vector3.ZERO
+	controller.teleport(respawn_position)
+	return true
+
+
+func is_hunted() -> bool:
+	return combatant.get_enemies_within(18.0).any(func(enemy: Combatant) -> bool:
+		var creature := enemy.body as Creature
+		return creature != null and creature.brain.target == combatant)
+
+
 func to_data() -> Dictionary:
 	return {
 		"position": controller.global_position, "yaw": controller.camera_controller.yaw,
@@ -220,6 +242,11 @@ func _on_nourishment_changed() -> void:
 			combatant.resistances[portion.item.resists] = nourishment.get_strength(Nourishment.Boost.RESISTANCE, portion.item.resists)
 
 
+## Whether the player holds something that burns. Water puts it out while they swim.
+func is_carrying_light() -> bool:
+	return controller.model.held_item.fire != null and not controller.is_swimming
+
+
 func _update_held_item() -> void:
 	# The inventory changes often, but the item in hand rarely does.
 	var item := get_selected_item()
@@ -241,26 +268,8 @@ func _setup_hand_view() -> void:
 	controller.model.acted.connect(hand_view.follow)
 
 
-func _watch_water() -> void:
-	if controller.is_swimming != _was_swimming:
-		_was_swimming = controller.is_swimming
-		if _was_swimming:
-			context.play(&"splash", controller.global_position)
-
-
-func _on_stepped(_is_left: bool) -> void:
-	var volume := -20.0 if controller.is_crouching else (-9.0 if controller.is_sprinting else -14.0)
-	context.play(_get_step_sound(), controller.global_position, 1.0, volume)
-
-
-func _get_step_sound() -> StringName:
-	var material := context.world.material_at(controller.global_position - Vector3.UP * 0.3)
-	return StringName("%s_%d" % [TerrainMaterial.footstep(material), randi_range(1, 3)])
-
-
 ## Long falls hurt, but never kill from high health.
 func _on_landed(impact_speed: float) -> void:
-	context.play(_get_step_sound(), controller.global_position, 0.8, -8.0)
 	controller.model.press_down(clampf(impact_speed * 0.16, 0.4, 3.0))
 	if impact_speed > 9.0 and not fighting.is_busy():
 		var crouch := PersonAction.create(&"Jump_Land", 0.05, 0.75, 0.45)

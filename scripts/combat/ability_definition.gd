@@ -34,6 +34,11 @@ enum Motion {
 @export var display_name: String
 @export_multiline var description: String
 @export var element: Elements.Id = Elements.Id.NONE
+## The part of its power that is plain force. The elements decide only about the rest.
+@export_range(0.0, 1.0, 0.01) var physical_share: float = 0.0
+## Surroundings that strengthen its elemental part, one of Surroundings.ALL, and by how much.
+@export var favoured_in: StringName
+@export_range(0.0, 1.0, 0.01) var favour_bonus: float = 0.0
 @export var kind: Kind = Kind.STRIKE
 @export var motion: Motion = Motion.BITE
 @export var power: float = 10.0

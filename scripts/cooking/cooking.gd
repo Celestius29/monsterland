@@ -30,17 +30,21 @@ static func get_recipes(station: StringName) -> Array[RecipeDefinition]:
 ## Which items from the bag to use, or empty if something is missing. Named ingredients
 ## are set aside first, and open ones then take whatever there is most of.
 static func gather(recipe: RecipeDefinition, inventory: Inventory, batches: int = 1) -> Dictionary[StringName, int]:
+	return pick(recipe.ingredients, inventory, batches)
+
+
+static func pick(ingredients: Dictionary[StringName, int], inventory: Inventory, batches: int = 1) -> Dictionary[StringName, int]:
 	var used: Dictionary[StringName, int] = {}
 	var open: Array[StringName] = []
-	for ingredient: StringName in recipe.ingredients:
+	for ingredient: StringName in ingredients:
 		if ingredient.begins_with(RecipeDefinition.ANY):
 			open.append(ingredient)
 			continue
-		used[ingredient] = recipe.ingredients[ingredient] * batches
+		used[ingredient] = ingredients[ingredient] * batches
 		if inventory.count(ingredient) < used[ingredient]:
 			return {}
 	for ingredient: StringName in open:
-		var needed := recipe.ingredients[ingredient] * batches
+		var needed := ingredients[ingredient] * batches
 		var choices := get_choices(ingredient, inventory)
 		choices.sort_custom(func(a: StringName, b: StringName) -> bool:
 			return inventory.count(a) - used.get(a, 0) > inventory.count(b) - used.get(b, 0))

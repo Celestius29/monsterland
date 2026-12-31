@@ -17,3 +17,4 @@ reach = 4.0
 radius = 6.0
 wind_up = 0.6
 status_chance = 0.7
+physical_share = 0.0

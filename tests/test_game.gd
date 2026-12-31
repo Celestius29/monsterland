@@ -80,6 +80,91 @@ func test_swimming() -> void:
 
 # --- Building and crafting ---
 
+func test_water_answers_a_touch() -> void:
+	var lake := _find_water()
+	if not lake.is_finite():
+		return
+	var water := _context.water
+	for i in WaterEffects.TOUCH_COUNT:
+		water.touches[i].z = 100.0
+	await _go_to(Vector3(lake.x, ChunkBuild.WATER_HEIGHT + 2.5, lake.z), false)
+	# Fish make rings of their own, so only those close by count.
+	var is_struck := func() -> bool: return water.touches.any(func(ring: Vector4) -> bool:
+		return ring.z < 1.5 and ring.w > 0.4 and Vector2(ring.x - lake.x, ring.y - lake.z).length() < 1.5)
+	await _until(is_struck, 4.0)
+	_check(is_struck.call(), "falling in makes a ring where the water was struck")
+	_check_equal(Footsteps.get_surface(_context, _body, Vector3(lake.x, ChunkBuild.WATER_HEIGHT - 0.5, lake.z)), &"water", "the lake is heard as water")
+	var before := water.touches.duplicate()
+	_hold(KEY_W)
+	await _ticks(100)
+	_release(KEY_W)
+	_check(water.touches != before, "swimming leaves rings behind")
+	var near := NearbyWater.new()
+	near.look_around(_context.world, _body.global_position)
+	_check(minf(near.still_distance, minf(near.flowing_distance, near.sea_distance)) < 8.0, "the nearest water is found")
+
+
+func test_returning_to_safety() -> void:
+	_player.respawn_position = _home
+	await _go_to(_home + Vector3(30, 3, 0), false)
+	var carried := _player.inventory.to_data()
+	_main.ui.open(_main.ui.pause_menu)
+	await _ticks(2)
+	var button: Button = _main.ui.pause_menu.find_children("*", "Button", true, false).filter(func(one: Button) -> bool: return one.text == "Return to safety")[0]
+	button.pressed.emit()
+	_check(_body.global_position.distance_to(_home) > 10.0, "one press only asks")
+	button.pressed.emit()
+	await _ticks(20)
+	_check(_body.global_position.distance_to(_home) < 3.0, "the second takes the player back")
+	_check_equal(_player.inventory.to_data(), carried, "with everything they carry")
+	_check(_main.ui.current == null, "and the menu closes")
+
+
+func test_a_brook_can_be_waded() -> void:
+	var generator := _context.world.generator
+	var home := Vector2i((Vector2(_body.global_position.x, _body.global_position.z) / Brooks.CELL).floor())
+	var brook: Brooks.Brook = null
+	for i in 9:
+		var found := generator.brooks.get_brook(home + Vector2i(i % 3 - 1, i / 3 - 1))
+		if found and (not brook or found.falls.size() > brook.falls.size()):
+			brook = found
+	_check(brook != null, "a brook runs near the start")
+	if not brook:
+		return
+	var at := brook.points[brook.falls[0] + 9 if not brook.falls.is_empty() else brook.points.size() / 2]
+	await _go_to(at + Vector3.UP * 0.4)
+	var feet := _body.global_position
+	_check(feet.distance_to(at) < 2.0 and feet.y < _context.world.get_brook_level(at.x, at.z) + 0.1, "one stands in it, not on it (%.2f)" % (feet.y - at.y))
+	_check(not _body.is_swimming, "it is too shallow to swim in")
+	_check_equal(Footsteps.get_surface(_context, _body, Vector3(at.x, at.y - 0.1, at.z)), &"water", "steps splash")
+	var near := NearbyWater.new()
+	near.look_around(_context.world, feet)
+	_check(near.brook_distance < 3.0, "the brook is heard")
+	if not brook.falls.is_empty():
+		_check(near.fall_distance < 14.0 and near.fall_height > 2.0, "so is the waterfall (%.1f m off)" % near.fall_distance)
+
+
+func test_the_place_changes_what_is_heard() -> void:
+	var ambience: Ambience = _game.ambience
+	var open := ambience.get_layers(_body.global_position)
+	_check(not open.is_empty() and not open.has(&"ambience_cave"), "the land is heard in the open")
+	ambience.enclosure = 1.0
+	_check_equal(ambience.get_layers(_body.global_position).keys(), [&"ambience_cave"], "only the cave is heard in a cave")
+	Acoustics.set_enclosure(1.0)
+	var bus := AudioServer.get_bus_index(&"World")
+	_check(AudioServer.is_bus_effect_enabled(bus, Acoustics.ECHO), "caves echo")
+	ambience.enclosure = 0.0
+	ambience.is_underwater = true
+	_check_equal(ambience.get_layers(_body.global_position).keys(), [&"ambience_underwater"], "only the water is heard in the water")
+	Acoustics.set_underwater(true)
+	_check(AudioServer.is_bus_effect_enabled(bus, Acoustics.MUFFLE), "water muffles")
+	ambience.is_underwater = false
+	Acoustics.reset()
+	_check(not AudioServer.is_bus_effect_enabled(bus, Acoustics.MUFFLE) and not AudioServer.is_bus_effect_enabled(bus, Acoustics.ECHO), "both end")
+	var post := _on_ground(_body.global_position)
+	_check(Footsteps.get_surface(_context, _body, post) in Footsteps.GROUND.values() + [&"mud"], "bare ground has steps")
+
+
 func test_building_a_shelter() -> void:
 	var spot := await _find_open_ground()
 	await _go_to(spot + Vector3(0, 0.3, 3.5))
@@ -300,6 +385,36 @@ func test_every_kind_of_attack() -> void:
 	_check(ward > 40.0, "a ward is raised")
 	foe.combatant.take_hit(Hit.create(10.0, Elements.Id.NONE, user))
 	_check(foe.combatant.vitals.get_health_share() == 1.0 and foe.combatant.ward < ward, "and takes the blow instead")
+
+
+func test_elements_in_a_real_fight() -> void:
+	var foe := await _spawn(&"rillet", 8, 3.0)
+	foe.set_physics_process(false)
+	foe.combatant.passive = null
+	var user := _player.combatant
+	var full := foe.combatant.vitals.max_health
+	var fire: AbilityDefinition = load("res://data/abilities/wildfire.tres")
+	AbilityExecutor.execute(fire, user, Vector3.FORWARD, _context.effects)
+	_check_equal(foe.combatant.vitals.health, full, "fire cannot hurt a creature of water")
+	_check(_shows("Immune"), "and the screen says so")
+	var thorns: AbilityDefinition = load("res://data/abilities/spore_burst.tres")
+	AbilityExecutor.execute(thorns, user, Vector3.FORWARD, _context.effects)
+	_check(foe.combatant.vitals.health < full, "spores can")
+	_check(_shows("Super effective"), "which is said as well")
+	foe.combatant.vitals.restore()
+	AbilityExecutor.execute(load("res://data/abilities/dread_howl.tres"), user, Vector3.FORWARD, _context.effects)
+	_check(foe.combatant.vitals.health < full and not _shows("Neutral"), "shadow hurts without a rating")
+	# The same wave, on land and in water.
+	var tide: AbilityDefinition = load("res://data/abilities/undertow.tres")
+	_check_equal(Surroundings.get_favour(tide, _context, _player.controller), 1.0, "no gain on dry land")
+	_context.weather_kind = Surroundings.STORM
+	_check_near(Surroundings.get_favour(load("res://data/abilities/thunderclap.tres"), _context, _player.controller), 1.3, 0.001, "thunder gains from a storm")
+	_check_equal(Surroundings.get_favour(tide, _context, _player.controller), 1.0, "and a wave does not")
+	_context.weather_kind = &""
+
+
+func _shows(text: String) -> bool:
+	return _context.effects.get_children().any(func(node: Node) -> bool: return node is Label3D and (node as Label3D).text == text)
 
 
 func test_statuses_change_a_fight() -> void:

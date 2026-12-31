@@ -94,3 +94,4 @@ block_share = 0.45
 parry_window = 0
 block_cost = 0.9
 bare_length = 0.12
+swing_sound = &"swing_heavy"

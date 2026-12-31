@@ -9,5 +9,5 @@ id = 3
 display_name = "Tide"
 identity = "Water and flow"
 color = Color(0.22, 0.66, 0.8, 1)
-strong_against = Array[int]([1, 5])
+effectiveness = Dictionary[int, int]({1: 10, 2: -8, 3: 0, 4: 2, 5: 6, 6: -3, 7: -5})
 status = ExtResource("2")

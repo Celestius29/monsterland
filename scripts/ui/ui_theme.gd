@@ -59,6 +59,7 @@ static func make_overlay_label(size: int, color: Color = TEXT) -> Label:
 static func make_button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
+	button.pressed.connect(UiSounds.play.bind(&"ui_click"))
 	button.pressed.connect(action)
 	return button
 

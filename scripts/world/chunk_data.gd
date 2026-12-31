@@ -22,6 +22,16 @@ var materials: PackedByteArray
 var tops: PackedByteArray
 ## 1 for every column that is under water, ordered z, x.
 var water: PackedByteArray
+## Which way water runs, and how fast from 0 to 1, at the 17 x 17 corners of the columns.
+## Empty without water.
+var currents: PackedVector2Array
+## From 0 for ponds and rivers to 1 for the open sea, at the same corners.
+var openness: PackedFloat32Array
+## Colour of the water at the chunk's corners, ordered as grass_colors. Alpha is how far
+## one sees through it, in twelfths of 12 m.
+var water_colors: PackedColorArray
+## Brooks that touch this ground.
+var brooks: Array[Brooks.Reach] = []
 var props: Array[PlacedProp] = []
 ## Picked, and growing back.
 var resting: Array[PlacedProp] = []
@@ -30,6 +40,14 @@ var decorations: Dictionary[StringName, Array] = {}
 ## Colour of living ground at the corners (0, 0), (1, 0), (0, 1) and (1, 1), so it
 ## changes smoothly across the land.
 var grass_colors := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+
+
+func get_current(x: int, z: int) -> Vector2:
+	return Vector2.ZERO if currents.is_empty() else currents[z * (SIZE + 1) + x]
+
+
+func get_openness(x: int, z: int) -> float:
+	return 0.0 if openness.is_empty() else openness[z * (SIZE + 1) + x]
 
 
 static func index_of(x: int, y: int, z: int) -> int:

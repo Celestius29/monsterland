@@ -17,4 +17,7 @@ reach = 14.0
 radius = 2.8
 wind_up = 0.7
 status_chance = 0.2
+physical_share = 0.0
+favoured_in = &"volcanic"
 seconds = 5.0
+favour_bonus = 0.3

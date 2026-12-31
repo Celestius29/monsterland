@@ -39,6 +39,12 @@ added_undergrowth = Dictionary[StringName, float]({
 &"great_boulder": 0.001,
 &"fallen_log": 0.0004
 })
+day_ambience = Dictionary[StringName, float]({&"ambience_meadow": -9.0, &"ambience_birds": -14.0})
+night_ambience = Dictionary[StringName, float]({&"ambience_meadow": -14.0, &"ambience_crickets_far": -11.0})
+day_calls = Dictionary[StringName, float]({&"far_songbird": 3.0, &"far_meadowlark": 2.4, &"far_raven": 0.5, &"far_crane": 0.4, &"far_gust": 0.6})
+night_calls = Dictionary[StringName, float]({&"far_coyote": 0.4, &"far_fox": 0.5, &"far_gust": 0.7, &"far_twig": 0.4})
+water_color = Color(0.1, 0.22, 0.17, 1)
+water_clarity = 3.2
 danger = 0.0
 creatures = Dictionary[StringName, float]({
 &"mossling": 3.0,
@@ -66,5 +72,6 @@ shore_mobs = Dictionary[StringName, float]({
 &"mire_ooze": 1.0,
 &"pond_turtle": 2.0
 })
+seams = Dictionary[StringName, float]({&"coal_seam": 0.0005})
 crops = Dictionary[StringName, float]({&"wild_carrot": 0.022, &"wild_onion": 0.018, &"tomato_vine": 0.012, &"wild_cabbage": 0.012, &"mint_patch": 0.014, &"thyme_patch": 0.018, &"mushroom_ring": 0.012, &"apple_tree": 0.03, &"ground_nest": 0.03, &"feverleaf_patch": 0.012, &"bean_vine": 0.01})
 shore_crops = Dictionary[StringName, float]({&"kelp_drift": 0.16, &"mussel_rock": 0.16, &"mint_patch": 0.1})

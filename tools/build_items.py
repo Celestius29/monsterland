@@ -93,6 +93,16 @@ class Model:
         self.add(material, p.reshape(-1, 3), n.reshape(-1, 3), np.stack([th, phi], -1).reshape(-1, 2) * radius,
                  np.concatenate([np.stack([i, i + 1, i + cols], 1), np.stack([i + 1, i + cols + 1, i + cols], 1)]), shade)
 
+    def shard(self, material, at, radius, squash=(1, 1, 1), shade=1.0, sides=13):
+        """A broken lump with flat faces: the hull of points scattered over a ball."""
+        from scipy.spatial import ConvexHull
+        d = self.rng.normal(0, 1, (sides, 3)); d /= np.linalg.norm(d, axis=1)[:, None]
+        p = d * self.rng.uniform(.82, 1.08, (sides, 1)) * radius * np.array(squash)
+        for corners, plane in ((s, e) for s, e in zip(ConvexHull(p).simplices, ConvexHull(p).equations)):
+            q, normal = p[corners], plane[:3]
+            if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), normal) < 0: q = q[::-1]
+            self.add(material, q + at, np.tile(normal, (3, 1)), q[:, [0, 2]], [[0, 1, 2]], shade * self.rng.uniform(.7, 1.5))
+
     def blade(self, material, outline, thick, at=(0, 0, 0), shade=1.0):
         """A flat outline in the XY plane, thick in the middle and sharp at the rim."""
         o = np.array(outline, float); n = len(o)
@@ -195,6 +205,16 @@ def weapons():
     m.rod("lumen", (0, .66, 0), (0, .73, 0), .010, .036, 6); m.rod("lumen", (0, .73, 0), (0, .83, 0), .036, .002, 6); m.save()
 
 
+def torch(m, y, thin):
+    """Rags soaked in resin around the end of a stick, held at y = 0."""
+    m.rod("timber", (0, y - .14, 0), (0, y + .44, 0), thin, .021, 9, .8)
+    for i in range(6):
+        a, b = y + .36 + i * .030, y + .36 + (i + 1) * .030
+        m.rod("sacking", (0, a, 0), (0, b, 0), .034 + .007 * (i % 2), .037 - .005 * (i % 2), 11, .75 - i * .08, caps=i in (0, 5))
+    m.lump("char", (0, y + .545, 0), .040, (1, .8, 1), .16, rows=6, cols=10); m.lump("ember", (0, y + .562, 0), .029, (1, .8, 1), .18, rows=5, cols=9)
+    for a in (y + .37, y + .50): m.rod("leather", (0, a, 0), (0, a + .012, 0), .041, .041, 10)
+
+
 def resources():
     m = Model("wood")
     for x, y in ((-.075, 0), (.075, 0), (0, .125)):
@@ -205,6 +225,20 @@ def resources():
     m = Model("iron_ore"); m.lump("stone", (0, .04, 0), .13, (1.1, .85, 1))
     for i in range(9):
         d = m.rng.normal(0, 1, 3); d[1] = abs(d[1]); d /= np.linalg.norm(d); m.lump("rust", V(0, .04, 0) + d * V(.13, .10, .12), m.rng.uniform(.025, .045), rows=5, cols=7)
+    m.save()
+    m = Model("coal")
+    for at, r in (((0, .055, 0), .085), ((.105, .04, .03), .062), ((-.09, .038, .05), .058), ((.02, .035, -.095), .055), ((.03, .13, .015), .05)):
+        m.shard("coal", at, r, (1.15, .85, 1), sides=16)
+    m.save()
+    m = Model("charcoal")
+    for i, (x, y, z, turn, r) in enumerate(((-.05, .03, 0, .15, .034), (.03, .03, .01, -.12, .038), (.0, .088, -.01, 1.25, .030), (.085, .028, -.02, .4, .026))):
+        way = V(np.sin(turn), .04 * (-1) ** i, np.cos(turn)) * m.rng.uniform(.10, .14); at = V(x, y, z)
+        m.rod("char", at - way, at + way, r, r * .86, 9, m.rng.uniform(.8, 1.5)); m.rod("ash", at + way * .99, at + way * 1.012, r * .8, r * .7, 9)
+    m.save()
+    m = Model("torch"); torch(m, 0, .012); m.save()
+    m = Model("torch_stand"); torch(m, .86, .020)
+    m.rod("timber", (0, -.30, 0), (0, .80, 0), .010, .024, 8)
+    for a in (.4, 2.5, 4.6): m.lump("stone", (np.cos(a) * .10, .02, np.sin(a) * .10), .075, (1.1, .8, 1), .14, m.rng.uniform(.6, .95), rows=6, cols=9)
     m.save()
     m = Model("iron_ingot")
     for x, y in ((-.07, .03), (.07, .03), (0, .09)):

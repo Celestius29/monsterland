@@ -6,6 +6,8 @@ class PropVariant:
 	var mesh: Mesh
 	## Turns and scales the mesh as its source file does, with its foot at zero.
 	var local: Transform3D
+	## Half the width of what is seen, in metres at scale 1.
+	var half_width: float = 0.0
 
 ## A lighter tuft with fewer blades, for grass some way off.
 var distant_grass: Mesh
@@ -50,6 +52,8 @@ func _make_variant(instance: MeshInstance3D, root: Node3D, definition: PropDefin
 		var shared := materials.find_snowy(StringName(original.resource_name), definition.snow_cover) if original else null
 		if shared:
 			variant.mesh.surface_set_material(surface, shared)
+		elif original is BaseMaterial3D and definition.vein.a > 0.0:
+			variant.mesh.surface_set_material(surface, _add_veins(original, definition))
 		elif original is BaseMaterial3D:
 			variant.mesh.surface_set_material(surface, _adjust(original, definition))
 
@@ -67,6 +71,7 @@ func _make_variant(instance: MeshInstance3D, root: Node3D, definition: PropDefin
 	if instance.name in [&"Tree", &"Bush", &"Crystals"]:
 		place.origin = Vector3.ZERO
 	variant.local = place
+	variant.half_width = (bounds.size.x + bounds.size.z) * 0.25
 	return variant
 
 
@@ -74,6 +79,16 @@ func _make_variant(instance: MeshInstance3D, root: Node3D, definition: PropDefin
 func _use_item_materials(mesh: Mesh, source: Mesh) -> void:
 	for surface in mesh.get_surface_count():
 		mesh.surface_set_material(surface, ItemMaterials.get_material(source.surface_get_material(surface).resource_name))
+
+
+func _add_veins(original: BaseMaterial3D, definition: PropDefinition) -> ShaderMaterial:
+	var material := WorldMaterials.make_shader_material("seam")
+	material.set_shader_parameter(&"albedo", original.albedo_texture)
+	material.set_shader_parameter(&"bumps", original.normal_texture)
+	material.set_shader_parameter(&"rough", original.roughness_texture)
+	material.set_shader_parameter(&"tint", definition.tint)
+	material.set_shader_parameter(&"vein", definition.vein)
+	return material
 
 
 func _adjust(original: BaseMaterial3D, definition: PropDefinition) -> BaseMaterial3D:

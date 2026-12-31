@@ -10,6 +10,8 @@ extends RefCounted
 
 ## A foot comes down. `is_left` tells which.
 signal stepped(is_left: bool)
+## An arm pulls through the water.
+signal stroked
 signal action_finished
 
 ## Metres covered by one full stride of each gait, and the speed it suits.
@@ -144,7 +146,10 @@ func _update_states(delta: float) -> void:
 	_crouch = move_toward(_crouch, 1.0 if is_crouching else 0.0, delta * 5.0)
 	_stance = move_toward(_stance, stance_goal, delta * 4.0)
 	_guard = move_toward(_guard, guard_goal, delta * 9.0)
+	var swum := _swim_phase
 	_swim_phase = fposmod(_swim_phase + maxf(_smooth_speed, 0.9) / SWIM_STRIDE * delta, 1.0)
+	if is_swimming and _smooth_speed > 0.8 and (_passed(swum, _swim_phase, 0.1) or _passed(swum, _swim_phase, 0.6)):
+		stroked.emit()
 	_put("gait/blend_position", _smooth_speed)
 	_put("gait_time/seek_request", _phase)
 	_put("move/blend_amount", smoothstep(0.0, 1.0, _move))
@@ -170,6 +175,8 @@ func _update_actions(delta: float) -> void:
 	# Walking takes the legs back, unless the whole body is busy.
 	var wants_legs := 0.0 if speed > 1.8 or is_airborne or is_swimming else 1.0
 	_legs = move_toward(_legs, wants_legs, delta * 7.0)
+	# Empty once an action has ended and faded away.
+	var top := _slot_actions[_slot]
 	for i in SLOTS.size():
 		var layer := _slot_actions[i]
 		if not layer:
@@ -181,7 +188,7 @@ func _update_actions(delta: float) -> void:
 			_slot_weights[i] = move_toward(_slot_weights[i], 1.0 if is_current else 0.0,
 					delta / maxf(layer.fade_in if is_current else layer.fade_out, 0.01))
 		elif i == 1 or _slot_weights[1] >= 1.0:
-			_slot_weights[i] = move_toward(_slot_weights[i], 0.0, delta / maxf(_slot_actions[_slot].fade_in, 0.01))
+			_slot_weights[i] = move_toward(_slot_weights[i], 0.0, delta / maxf(top.fade_in if top else layer.fade_out, 0.01))
 		var weight := smoothstep(0.0, 1.0, _slot_weights[i])
 		var time := layer.get_clip_time(_slot_times[i])
 		var legs := weight * (1.0 if layer.is_whole else (_legs if layer.uses_legs else 0.0))

@@ -8,6 +8,8 @@ const TALLEST: float = 2.2
 
 var ability: AbilityDefinition
 var source: Combatant
+## Set by whoever lays it, from where they stood.
+var favour: float = 1.0
 
 var _left: float
 var _next: float = 0.35
@@ -67,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	elif _next <= 0.0 and is_instance_valid(source):
 		_next = BEAT
 		for enemy: Combatant in get_inside():
-			enemy.take_hit(Hit.create(ability.power, ability.element, source, Vector3.ZERO, ability.status_chance))
+			enemy.take_hit(Hit.from_ability(ability, source, Vector3.ZERO, favour))
 
 
 func get_inside() -> Array[Combatant]:

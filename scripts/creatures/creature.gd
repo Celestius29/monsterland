@@ -21,12 +21,17 @@ const TURN_PAUSE := Vector2(1.35, 0.35)
 const TURN_RESPONSE: float = 7.0
 ## Feet are only fitted to the ground where it can be seen.
 const FOOTING_DISTANCE: float = 14.0
+## Between one cry of pain and the next.
+## Milliseconds before the same word is shown again.
+const RATING_PAUSE: int = 1400
+const CRY_PAUSE: float = 0.7
 
 var context: GameContext
 var state: CreatureState
 var combatant: Combatant
 var brain: CreatureBrain
 var model := CreatureModel.new()
+var sounds := CreatureSounds.new(self)
 
 ## Set by the brain each tick. Zero to stand still.
 var wish_direction: Vector3
@@ -59,6 +64,9 @@ var _rush_ability: AbilityDefinition
 var _rush_struck: Array[Combatant] = []
 var _until_spark: float = 0.0
 var _reeling: float = 0.0
+var _last_rating: Elements.Rating = Elements.Rating.NONE
+var _rated_at: int = 0
+var _until_cry: float = 0.0
 
 
 static func create(new_state: CreatureState, new_context: GameContext, new_brain: CreatureBrain) -> Creature:
@@ -78,6 +86,7 @@ func _ready() -> void:
 	floor_snap_length = 0.35
 	combatant = Combatant.create(self)
 	combatant.hit_taken.connect(_on_hit_taken)
+	combatant.shrugged_off.connect(_on_shrugged_off)
 	combatant.died.connect(_on_died)
 	combatant.afflicted.connect(_on_afflicted)
 	combatant.rushed.connect(_on_rushed)
@@ -101,6 +110,7 @@ func _ready() -> void:
 func refresh() -> void:
 	var definition := state.get_definition()
 	model.setup(state)
+	sounds.listen_to(model.animator)
 	_feet = model.animator.get_rest_feet()
 	var shape := CapsuleShape3D.new()
 	shape.radius = definition.collision_radius * state.size
@@ -133,6 +143,9 @@ func _physics_process(delta: float) -> void:
 	combatant.vitals.update(delta)
 	combatant.is_night = context.cycle.is_night()
 	_reeling -= delta
+	combatant.is_open = is_reeling()
+	_until_cry -= delta
+	sounds.update(delta)
 	if is_reeling():
 		wish_speed = 0.0
 	else:
@@ -180,8 +193,7 @@ func use_ability(index: int, target: Combatant) -> bool:
 	_cast_aim = -model.global_basis.z
 	_has_stepped = false
 	model.animator.strike(_casting)
-	if _casting.kind == AbilityDefinition.Kind.DASH and combatant.team == Combatant.Team.HOSTILE:
-		call_out(0.0)
+	call_out(&"attack", 0.0 if _casting.kind == AbilityDefinition.Kind.DASH else -4.0)
 	if combatant.team != Combatant.Team.PLAYER:
 		if _casting.kind == AbilityDefinition.Kind.BURST:
 			context.effects.warn(global_position, _casting.radius, _casting.wind_up)
@@ -248,9 +260,9 @@ func set_present(is_present: bool) -> void:
 		combatant.remove_from_group(Combatant.GROUP)
 
 
-func call_out(volume: float = -4.0) -> void:
-	var definition := state.get_definition()
-	context.play(StringName("call_%d" % definition.voice), global_position, definition.voice_pitch / state.size, volume)
+## `kind` is idle, happy, warn, attack, hurt or howl.
+func call_out(kind: StringName = &"idle", volume: float = -4.0) -> void:
+	sounds.call_out(kind, volume)
 
 
 func set_team(team: Combatant.Team) -> void:
@@ -405,17 +417,34 @@ func _find_footing(delta: float, is_near: bool) -> void:
 func _on_hit_taken(amount: float, hit: Hit) -> void:
 	velocity += hit.push / maxf(state.size * combatant.radius * 4.0, 1.0)
 	model.flash()
-	var multiplier := Elements.multiplier(hit.element, combatant.element)
-	var color := Color(1, 0.96, 0.88)
-	if multiplier > 1.0:
-		color = Color(1.0, 0.72, 0.25)
-	elif multiplier < 1.0:
-		color = Color(0.68, 0.70, 0.74)
+	var rating := Elements.get_rating(hit.element, combatant.element)
+	var is_strong := rating == Elements.Rating.SUPER_EFFECTIVE or hit.is_critical
 	context.effects.show_number(global_position + Vector3.UP * _name_plate.position.y,
-			str(ceili(amount)), color, 52 if multiplier > 1.0 else 40)
-	context.play(&"hit", global_position, 1.1, -3.0)
+			str(ceili(amount)) + ("!" if hit.is_critical else ""), Elements.RATING_COLORS[rating], 52 if is_strong else 40)
+	_show_rating(rating)
+	context.play(StringName("strike_" + Elements.get_key(hit.element)), hit.point if hit.point.is_finite() else combatant.get_aim_point(), 1.0, -5.0)
+	if _until_cry <= 0.0:
+		_until_cry = CRY_PAUSE
+		call_out(&"hurt", -3.0)
 	_update_name_plate.call_deferred()
 	brain.on_hit(hit)
+
+
+func _on_shrugged_off(hit: Hit) -> void:
+	_show_rating(Elements.Rating.IMMUNE)
+	model.flash()
+	brain.on_hit(hit)
+
+
+## Says how well an element worked, but not on every tick of a burning floor.
+func _show_rating(rating: Elements.Rating) -> void:
+	var now := Time.get_ticks_msec()
+	if rating == Elements.Rating.NONE or rating == _last_rating and now - _rated_at < RATING_PAUSE:
+		return
+	_last_rating = rating
+	_rated_at = now
+	context.effects.show_number(global_position + Vector3.UP * (_name_plate.position.y + 0.34),
+			Elements.RATING_NAMES[rating], Elements.RATING_COLORS[rating], 30)
 
 
 func _on_rushed(path: Vector3, ability: AbilityDefinition) -> void:
@@ -453,7 +482,7 @@ func _on_died(killer: Combatant) -> void:
 	state.health_share = 0.0
 	collision_layer = 0
 	_name_plate.hide()
-	call_out(0.0)
+	call_out(&"hurt", 0.0)
 	fainted.emit(self, killer)
 	var tween := create_tween()
 	tween.tween_property(model, "rotation:z", PI * 0.48, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

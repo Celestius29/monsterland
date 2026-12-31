@@ -18,6 +18,7 @@ var distant := DistantTerrain.new()
 var cycle := DayNightCycle.new()
 var controller: PlayerController
 var ambience := Ambience.new()
+var music := MusicDirector.new()
 var has_started: bool = false
 
 var _autosave_left: float = AUTOSAVE_SECONDS
@@ -48,6 +49,8 @@ func _ready() -> void:
 	context.sounds = SoundPlayer.new()
 	context.effects = CombatEffects.new()
 	context.effects.context = context
+	context.water = WaterEffects.new()
+	context.water.context = context
 	context.settlement = Settlement.new()
 	context.settlement.context = context
 	context.party = CompanionParty.new()
@@ -56,7 +59,7 @@ func _ready() -> void:
 	context.spawner.context = context
 	context.spawner.is_enabled = false
 	context.encounter = WardenEncounter.new()
-	for part: Node in [context.sounds, context.effects, context.settlement, context.party, context.spawner, context.landmarks]:
+	for part: Node in [context.sounds, context.effects, context.water, context.settlement, context.party, context.spawner, context.landmarks]:
 		add_child(part)
 
 	controller = PLAYER_SCENE.instantiate()
@@ -79,13 +82,16 @@ func _ready() -> void:
 	_settle_people()
 	ambience.context = context
 	add_child(ambience)
+	music.context = context
+	add_child(music)
 	context.objectives.completed.connect(_on_objective_completed)
 	cycle.hour_passed.connect(func(_hour: int) -> void:
 		world.today = cycle.day_number
 		context.party.pass_time(1.0)
 		context.spawner.pass_hour())
-	cycle.skipped.connect(func(_hours: float) -> void:
+	cycle.skipped.connect(func(hours: float) -> void:
 		world.today = cycle.day_number
+		context.settlement.pass_time(hours * cycle.day_length * 60.0 / 24.0)
 		for place: SettledPlace in context.places.values():
 			for person: Npc in place.people:
 				person.settle_now())
@@ -105,7 +111,8 @@ func _process(_delta: float) -> void:
 	var is_under := world.is_in_water(camera.global_position)
 	if is_under != _is_underwater:
 		_is_underwater = is_under
-		cycle.set_underwater(is_under)
+		cycle.set_underwater(is_under, world.get_water_color(camera.global_position))
+		context.water.set_underwater(is_under)
 
 
 func _physics_process(delta: float) -> void:

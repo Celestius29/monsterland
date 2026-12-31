@@ -9,6 +9,7 @@ var ids := EntityIds.new()
 var random := RandomNumberGenerator.new()
 var sounds: SoundPlayer
 var effects: CombatEffects
+var water: WaterEffects
 var settlement: Settlement
 var party: CompanionParty
 var spawner: CreatureSpawner
@@ -20,6 +21,8 @@ var trading: Trading
 var guide: Guide
 var landmarks: Landmarks
 var starters: Starters
+## What the weather is doing, as one of Surroundings.ALL, or empty when it is calm.
+var weather_kind: StringName
 ## Camps and hamlets, by id. Empty in worlds from before people lived there.
 var places: Dictionary[StringName, SettledPlace] = {}
 

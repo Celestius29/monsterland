@@ -70,6 +70,15 @@ const RARITY_COLORS: Array[Color] = [
 ## Station that must be nearby, or empty for none.
 @export var station: StringName
 
+@export_group("Fire")
+## Seconds one of these keeps a furnace burning. Zero is no fuel.
+@export var burn_seconds: float = 0.0
+## What a furnace makes of one of these, and how long that takes.
+@export var smelts_into: StringName
+@export var smelt_seconds: float = 0.0
+## Lights the way while it is held.
+@export var light_energy: float = 0.0
+
 @export_group("Note")
 ## The recipe this note teaches.
 @export var teaches: StringName
@@ -90,4 +99,8 @@ func describe() -> String:
 			lines.append("Restores %d health, %d stamina" % [roundi(health_restored), roundi(stamina_restored)])
 		if boost != Nourishment.Boost.NONE:
 			lines.append("%s for %s" % [Nourishment.describe(self), Nourishment.describe_time(boost_seconds)])
+	if not smelts_into.is_empty():
+		lines.append("A furnace turns it into %s" % Definitions.items[smelts_into].display_name.to_lower())
+	if burn_seconds > 0.0:
+		lines.append("Burns for %d seconds in a furnace" % roundi(burn_seconds))
 	return "\n".join(lines)

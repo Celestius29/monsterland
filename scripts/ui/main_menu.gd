@@ -6,6 +6,7 @@ signal world_chosen(save: WorldSave)
 signal quit_requested
 
 const WORLD_NAMES: Array[String] = ["Greenfall", "Amberreach", "Hollowmere", "Stillwater", "Redpine Vale", "Longmeadow", "Farrow Hills"]
+const MUSIC_VOLUME: float = -13.0
 
 var settings: Settings
 var save_root: String = WorldSave.ROOT
@@ -25,6 +26,12 @@ func _ready() -> void:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(picture)
+	var music := AudioStreamPlayer.new()
+	music.stream = SoundBank.pick_loop(&"music_menu")
+	music.bus = &"Music"
+	music.volume_db = MUSIC_VOLUME
+	add_child(music)
+	music.play()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 52)
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_panel)

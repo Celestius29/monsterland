@@ -53,6 +53,8 @@ var _has_stepped: bool = false
 var _has_released: bool = false
 var _struck: Array[Combatant] = []
 var _edge: Array[Vector3] = []
+## When the edge was last looked at, in seconds into the blow.
+var _swept_to: float = 0.0
 var _guard_time: float = 0.0
 var _until_look: float = 0.0
 var _is_threatened: bool = false
@@ -185,7 +187,9 @@ func _strike(new_move: AttackMove) -> bool:
 	_has_stepped = false
 	_has_released = false
 	_struck.clear()
-	_edge.clear()
+	# Where the weapon is now, so that not even a very slow first frame skips the blow.
+	_edge = _get_edge()
+	_swept_to = 0.0
 	_since_attack = 0.0
 	_aim()
 	_action = move.make_action()
@@ -236,7 +240,7 @@ func _follow_attack() -> void:
 	var now := _get_time()
 	# Still holding the button near the end of the wind-up means a heavy blow.
 	if (not _is_heavy and _style.heavy and move != _style.dash and now >= minf(HOLD_SECONDS, move.wind_up * 0.85)
-			and now < move.wind_up and player.controller.input.is_primary_held):
+			and _swept_to < move.wind_up and not _has_released and player.controller.input.is_primary_held):
 		if player.combatant.vitals.stamina >= _get_cost() * _style.heavy.stamina:
 			_combo = 0
 			_strike(_style.heavy)
@@ -270,7 +274,7 @@ func _release() -> void:
 		var way := (player.actions.get_aim_point() - tip).normalized()
 		AbilityExecutor.execute(spell, player.combatant, way, context.effects, Vector3.INF, tip)
 		return
-	context.play(&"swing", at, move.swing_pitch, -6.0 + 2.0 * (move.power - 1.0))
+	context.play(_style.swing_sound, at + Vector3.UP, move.swing_pitch, -6.0 + 2.0 * (move.power - 1.0))
 
 
 func _step_in() -> void:
@@ -285,24 +289,37 @@ func _step_in() -> void:
 
 
 func _sweep(now: float) -> void:
-	var edge := player.controller.model.held_item.get_edge(_style.bare_length)
-	if move.is_left_hand:
-		edge = _get_left_fist()
+	var edge := _get_edge()
 	var before := _edge
+	var since := _swept_to
 	_edge = edge
+	_swept_to = now
 	if before.is_empty() or now < move.wind_up or _style.kind == WeaponStyle.Kind.CASTING and not _is_near_any():
 		return
-	if now > move.wind_up + move.strike + 0.05:
+	# After a slow frame the whole strike may lie between two looks, and still counts.
+	if since > move.wind_up + move.strike + 0.05:
 		if move.slam_radius > 0.0 and not _struck.has(null):
 			_slam(edge[1])
 		return
+	# Two looks far apart say little about the way between them, so then the reach decides.
+	var is_blurred := now - since > move.strike * 0.8
 	for enemy: Combatant in player.combatant.get_enemies_within(4.5):
 		if _struck.has(enemy):
 			continue
 		var touch := _find_touch(before, edge, enemy)
+		if not touch.is_finite() and is_blurred and _is_in_reach(enemy, before, edge):
+			touch = enemy.get_aim_point()
 		if touch.is_finite() and AbilityExecutor.has_line_of_sight(player.combatant, enemy):
 			_struck.append(enemy)
 			_hit(enemy, touch, 1.0)
+
+
+## Whether someone in front is as near as the weapon came, counting the step that goes with it.
+func _is_in_reach(enemy: Combatant, before: Array[Vector3], now: Array[Vector3]) -> bool:
+	var chest := player.combatant.get_aim_point()
+	var reach := maxf(chest.distance_to(before[1]), chest.distance_to(now[1]))
+	var offset := (enemy.body.global_position - player.controller.global_position) * Vector3(1, 0, 1)
+	return offset.normalized().dot(_direction) > 0.7 and offset.length() <= reach + maxf(move.step, 0.0) + enemy.radius + MARGIN
 
 
 ## Where the moving edge meets a body, or INF. Low animals count up to hip height, or a
@@ -357,7 +374,8 @@ func _slam(at: Vector3) -> void:
 func _guard(delta: float) -> void:
 	var item := player.get_selected_item()
 	var style := get_style(item)
-	var can_guard := item != null and _is_armed() and style.block_share > 0.0
+	# A torch is set down with the button that guards.
+	var can_guard := item != null and _is_armed() and style.block_share > 0.0 and item.piece.is_empty()
 	var wants := (can_guard and player.controller.input.is_secondary_held and phase == Phase.NONE
 			and player.combatant.vitals.stamina > 1.0 and not player.controller.is_swimming)
 	if wants and not is_guarding:
@@ -489,6 +507,11 @@ func _is_edged() -> bool:
 
 func _is_near_any() -> bool:
 	return not player.combatant.get_enemies_within(1.6).is_empty()
+
+
+## Hilt and tip of whatever strikes, as shown on screen.
+func _get_edge() -> Array[Vector3]:
+	return _get_left_fist() if move.is_left_hand else player.controller.model.held_item.get_edge(_style.bare_length)
 
 
 func _get_left_fist() -> Array[Vector3]:

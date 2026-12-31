@@ -9,5 +9,5 @@ id = 4
 display_name = "Gale"
 identity = "Wind and sky"
 color = Color(0.72, 0.84, 0.95, 1)
-strong_against = Array[int]([2, 8])
+effectiveness = Dictionary[int, int]({1: 2, 2: 4, 3: -2, 4: 0, 5: 5, 6: -5, 7: -10})
 status = ExtResource("2")

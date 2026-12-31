@@ -318,6 +318,7 @@ func _start(recipe: RecipeDefinition) -> void:
 	context.player.controller.face(station.global_position - context.player.controller.global_position)
 	body.act(Activity.make_action(&"cook"))
 	context.play(&"sizzle", station.global_position, 1.0, -4.0)
+	context.sounds.set_place(&"pan", &"pan", station.global_position, -6.0, 18.0)
 
 
 func _on_stirred(is_in_time: bool) -> void:
@@ -333,6 +334,7 @@ func _finish() -> void:
 	_session = null
 	_gauge.session = null
 	_view.finish()
+	context.sounds.set_place(&"pan", &"pan", station.global_position, SoundPlayer.SILENT, 18.0, 0.4)
 	context.player.controller.model.animator.stop()
 	_serve(_cooking, result)
 	if is_visible_in_tree():

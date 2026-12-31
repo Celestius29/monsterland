@@ -27,12 +27,3 @@ static func get_map_color(material: int) -> Color:
 
 static func preferred_tool(material: int) -> StringName:
 	return &"pickaxe" if material == Id.ROCK else &"shovel"
-
-
-static func footstep(material: int) -> StringName:
-	match material:
-		Id.ROCK, Id.GRAVEL:
-			return &"step_stone"
-		Id.SAND, Id.SNOW:
-			return &"step_sand"
-	return &"step_grass"

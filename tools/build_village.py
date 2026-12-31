@@ -406,6 +406,23 @@ def furniture():
     m.rod("iron", (0, 1.50, 0), (0, .98, 0), .009, .009, 6, .4); pot(m, (0, .66, 0), .29); m.rod("stew", (0, .79, 0), (0, .80, 0), .245, .245, 16); m.rod("timber", (.05, .74, .05), (.24, 1.12, .16), .013, .011, 7)
     for k in range(9): m.rod("iron", (.27 * np.cos(k / 8 * 3.14159), .80 + .20 * np.sin(k / 8 * 3.14159), 0), (.27 * np.cos((k + 1) / 8 * 3.14159), .80 + .20 * np.sin((k + 1) / 8 * 3.14159), 0), .008, .008, 5, .4) if k < 8 else None
     m.wall_off((1.2, .95, 1.2), (0, .47, 0)); m.finish()
+    m = Piece("furnace", "Furnace", station="furnace", comfort=1, is_stone=True, light=(2.6, (0, .55, .95), (1, .50, .20)), flames=.55, flames_offset=Raw("Vector3(0, 0.34, 0.40)"))
+    m.rod("masonry", (0, -.35, 0), (0, .10, 0), .78, .74, 12, .8); m.rod("masonry", (0, .10, 0), (0, 1.05, 0), .62, .50, 12, .88); m.rod("masonry", (0, 1.05, 0), (0, 1.32, 0), .50, .30, 12, .84); m.rod("masonry", (0, 1.32, 0), (0, 2.02, 0), .29, .24, 12, .78)
+    for y, r in ((.13, .70), (1.02, .53), (2.00, .27)):  # Rough courses where the shape turns.
+        n = int(r * 26)
+        for i in range(n):
+            a = i / n * 6.283 + y
+            if y < .5 and abs(np.arctan2(np.sin(a - 1.571), np.cos(a - 1.571))) < .62: continue  # Leaves the mouth free.
+            m.lump("stone", (np.cos(a) * r, y + m.rng.uniform(-.015, .015), np.sin(a) * r), .105 if y < 1.5 else .07, (1.15, .72, 1.0), .16, m.rng.uniform(.55, .95), 6, 9)
+    for s in (1, -1): m.box("masonry", (.15, .62, .42), (s * .275, .36, .53), None, .03, .82, 1)
+    m.box("stone", (.80, .17, .46), (0, .745, .54), None, .04, .8); m.box("stone", (.78, .10, .62), (0, .07, .58), None, .03, .72)
+    m.box("char", (.42, .58, .05), (0, .38, .46)); m.box("char", (.40, .04, .34), (0, .135, .62))
+    for i in range(9): m.shard("coal" if i % 3 else "char", V(m.rng.uniform(-.15, .15), .175, m.rng.uniform(.50, .70)), m.rng.uniform(.040, .060), (1.1, .8, 1))
+    for x in (-.14, -.05, .05, .14): m.rod("iron", (x, .15, .745), (x, .30, .745), .009, .009, 6, .5)
+    m.rod("iron", (-.20, .29, .745), (.20, .29, .745), .010, .010, 6, .5)
+    m.rod("rust", (0, 1.99, 0), (0, 2.06, 0), .25, .25, 14, .7, caps=False)
+    m.box("leather", (.34, .09, .30), (.72, .22, -.05), rot("z", 10), .03, .7); m.box("leather", (.36, .08, .32), (.72, .30, -.05), rot("z", 4), .03, .8); m.beam((.42, .04, .36), (.72, .36, -.05), rot("z", 0)); m.rod("iron", (.60, .24, -.05), (.42, .26, -.03), .035, .022, 8, .6)
+    m.wall_off((1.10, 1.1, 1.10), (0, .55, 0)); m.wall_off((.56, 1.0, .56), (0, 1.55, 0)); m.wall_off((.80, .85, .46), (0, .42, .55)); m.wall_off((.44, .42, .40), (.72, .21, -.05)); m.finish()
     m = Piece("campfire", "Campfire", station="campfire", comfort=2, light=(2.4, (0, .6, 0), (1, .55, .24)), flames=1.0)
     for i in range(10): a = i / 10 * 6.283; m.lump("stone", (np.cos(a) * .48, .07, np.sin(a) * .48), .13, (1, .8, 1), .18, m.rng.uniform(.55, 1))
     logs(m, (0, 0, 0), .38)

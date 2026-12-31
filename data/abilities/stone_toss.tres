@@ -17,4 +17,5 @@ reach = 15.0
 radius = 3.5
 wind_up = 0.45
 status_chance = 0.2
+physical_share = 0.5
 projectile_speed = 15.0

@@ -69,6 +69,7 @@ def text(value):
 
 
 folder = ROOT / "data/styles"
+SWINGS = {"dagger": "swing_light", "fists": "swing_light", "heavy": "swing_heavy", "axe": "swing_heavy"}
 folder.mkdir(exist_ok=True)
 for key, style in STYLES.items():
     subs, ids = [], {}
@@ -85,6 +86,6 @@ for key, style in STYLES.items():
         lines += [f'[sub_resource type="Resource" id="{index + 1}"]', 'script = ExtResource("2")'] + [f"{name} = {text(value)}" for name, value in entry.items()] + [""]
     lines += ["[resource]", 'script = ExtResource("1")', f'id = &"{key}"', f'display_name = "{style["name"]}"', f'kind = {style.get("kind", 0)}',
         f'combo = Array[ExtResource("2")]([{combo}])'] + [f"{name} = {value}" for name, value in single.items()]
-    lines += [f"block_share = {style['block']}", f"parry_window = {style['parry']}", f"block_cost = {style['cost']}", f"bare_length = {style.get('length', .12)}"]
+    lines += [f"block_share = {style['block']}", f"parry_window = {style['parry']}", f"block_cost = {style['cost']}", f"bare_length = {style.get('length', .12)}", f'swing_sound = &"{SWINGS.get(key, "swing")}"']
     (folder / f"{key}.tres").write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
 print(len(STYLES), "styles")

@@ -17,4 +17,7 @@ reach = 7.0
 radius = 3.5
 wind_up = 0.55
 status_chance = 0.35
+physical_share = 0.45
+favoured_in = &"snow"
 projectile_speed = 13.0
+favour_bonus = 0.15

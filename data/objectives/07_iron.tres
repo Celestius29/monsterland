@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"iron"
 title = "Smelt an iron ingot"
-hint = "Rust-red boulders hold ore. Smelt it beside your hearth."
+hint = "Rust-red boulders hold ore. Smelt it beside your hearth, or in a furnace, which wastes less."
 event = &"craft:iron_ingot"
 amount = 1
 experience = 60

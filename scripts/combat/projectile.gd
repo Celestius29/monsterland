@@ -5,8 +5,10 @@ extends Node3D
 
 var velocity: Vector3
 var gravity: float = 0.0
+## An ability's blow, or plain damage where there is none.
+var ability: AbilityDefinition
+var favour: float = 1.0
 var power: float
-var status_chance: float = 0.0
 var element: Elements.Id
 var source: Combatant
 var lifetime: float = 3.0
@@ -28,6 +30,8 @@ func _physics_process(delta: float) -> void:
 	if lifetime <= 0.0:
 		queue_free()
 		return
+	if from.y > ChunkBuild.WATER_HEIGHT and to.y <= ChunkBuild.WATER_HEIGHT and effects.context.water and effects.context.world.is_in_water(to):
+		effects.context.water.splash(Vector3(to.x, ChunkBuild.WATER_HEIGHT, to.z), 0.3)
 	var query := PhysicsRayQueryParameters3D.create(from, to,
 			PhysicsLayers.SOLID | PhysicsLayers.CREATURES | PhysicsLayers.PLAYER)
 	if is_instance_valid(source):
@@ -47,7 +51,8 @@ func _physics_process(delta: float) -> void:
 		on_hit.call(target, global_position)
 	else:
 		if target:
-			var blow := Hit.create(power, element, source, velocity.normalized() * 3.0, status_chance)
+			var push := velocity.normalized() * 3.0
+			var blow := Hit.from_ability(ability, source, push, favour) if ability else Hit.create(power, element, source, push)
 			blow.stagger = stagger
 			blow.point = global_position
 			target.take_hit(blow)
@@ -55,7 +60,9 @@ func _physics_process(delta: float) -> void:
 			_land(target)
 			return
 		effects.burst(global_position, Elements.get_color(element), 14, 3.0)
-		effects.context.play(&"impact", global_position, 1.5, -8.0)
+		if not target:
+			# Whoever was struck makes this sound itself.
+			effects.context.play(StringName("strike_" + Elements.get_key(element)), global_position, 1.1, -7.0)
 	queue_free()
 
 

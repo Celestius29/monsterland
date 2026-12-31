@@ -17,4 +17,7 @@ reach = 15.0
 radius = 3.4
 wind_up = 0.6
 status_chance = 0.6
+physical_share = 0.0
+favoured_in = &"snow"
 seconds = 5.0
+favour_bonus = 0.3

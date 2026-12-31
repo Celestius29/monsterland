@@ -18,6 +18,9 @@ var is_left: bool = false
 ## Where a weapon's tip is, from where it is held. Zero for anything that is no weapon.
 var tip: Vector3
 
+## Burns at the end of a torch, or null.
+var fire: Fire
+
 var shadow_setting: GeometryInstance3D.ShadowCastingSetting = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
@@ -39,6 +42,7 @@ func show_item(item: ItemDefinition) -> void:
 	for child: Node in get_children():
 		child.queue_free()
 	tip = Vector3.ZERO
+	fire = null
 	if not item:
 		return
 	var model: Node3D = (load(item.model) as PackedScene).instantiate()
@@ -57,6 +61,13 @@ func show_item(item: ItemDefinition) -> void:
 				model.basis = Basis(Vector3.RIGHT, Vector3.BACK, Vector3.RIGHT.cross(Vector3.BACK))
 				model.position = GRIP * Vector3(-1.0, 1.0, 1.0)
 			tip = model.transform * Vector3(0.0, ItemMaterials.get_bounds(model).end.y, 0.0)
+			_set_alight(item, tip)
+			return
+		if item.light_energy > 0.0:
+			# Held up, so that the flame is seen and not looked into.
+			model.rotation = Vector3(-0.35, 0.0, 0.0)
+			model.position = Vector3(0.10, -0.12, 0.0)
+			_set_alight(item, model.transform * Vector3(0.0, ItemMaterials.get_bounds(model).end.y, 0.0))
 			return
 		model.rotation = Vector3(-1.25, 0.0, 0.0)
 		return
@@ -64,3 +75,14 @@ func show_item(item: ItemDefinition) -> void:
 	var longest := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
 	model.scale = Vector3.ONE * minf(CARRIED_SIZE / maxf(longest, 0.01), 1.0)
 	model.position = (GRIP + Vector3(-0.035, 0.01, 0) if is_in_hand else Vector3(0, -0.04, -0.06)) - bounds.get_center() * model.scale.x
+
+
+## Only the torch in the body's hand throws light, or there would be two in first person.
+func _set_alight(item: ItemDefinition, at: Vector3) -> void:
+	if item.light_energy <= 0.0:
+		return
+	fire = Fire.create(0.34, item.light_energy if is_in_hand else 0.0, Color(1.0, 0.62, 0.28), at, at + Vector3(0.0, 0.0, 0.12))
+	# The one who holds it would stand in their own light.
+	if fire.light:
+		fire.light.shadow_enabled = false
+	add_child(fire)

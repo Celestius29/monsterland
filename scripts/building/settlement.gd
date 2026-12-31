@@ -69,7 +69,7 @@ func dismantle(structure: Structure) -> StringName:
 	_structures.erase(structure.id)
 	_occupied.erase(BuildGrid.get_key(structure.definition, structure.transform))
 	context.effects.burst(structure.global_position + Vector3.UP * 0.8, Color(0.55, 0.45, 0.34), 20, 2.5, false)
-	context.play(&"rock_break", structure.global_position, 1.3, -4.0)
+	context.play(&"rock_break" if structure.definition.is_stone else &"place", structure.global_position, 0.9, -4.0)
 	structure.queue_free()
 	_update_comfort()
 	for item: StringName in Definitions.items:
@@ -88,9 +88,12 @@ func get_stations_near(point: Vector3) -> Array[StringName]:
 
 
 ## The closest thing with one of these uses, the player's own or a settlement's, or null.
-func find_nearest_station(point: Vector3, stations: Array) -> Structure:
+## A furnace that has gone out can be left aside.
+func find_nearest_station(point: Vector3, stations: Array, must_burn: bool = false) -> Structure:
 	var nearest: Structure = null
 	for structure: Structure in _structures.values() + _kept:
+		if must_burn and structure.furnace and not structure.furnace.is_burning():
+			continue
 		if structure.definition.station in stations and (not nearest
 				or structure.global_position.distance_to(point) < nearest.global_position.distance_to(point)):
 			nearest = structure
@@ -107,7 +110,7 @@ func get_distance_to_nearest(point: Vector3) -> float:
 ## Lanterns and hearths keep wisps away.
 func is_lit(point: Vector3, distance: float) -> bool:
 	for structure: Structure in _structures.values() + _kept:
-		if structure.definition.light_energy > 0.0 and structure.position.distance_to(point) < distance:
+		if structure.is_shining() and structure.position.distance_to(point) < distance:
 			return true
 	return false
 
@@ -137,6 +140,8 @@ func to_data() -> Array:
 		var entry := {"id": structure.id, "piece": structure.definition.id, "place": structure.transform}
 		if structure.contents:
 			entry["contents"] = structure.contents.to_data()
+		if structure.furnace:
+			entry["furnace"] = structure.furnace.to_data()
 		return entry)
 
 
@@ -147,6 +152,8 @@ func load_data(data: Array) -> void:
 			var structure := _add(entry["id"], Definitions.pieces[piece], entry["place"])
 			if structure.contents:
 				structure.contents.load_data(entry.get("contents", []))
+			if structure.furnace:
+				structure.furnace.load_data(entry.get("furnace", {}))
 		else:
 			push_warning("Skipping a saved building of unknown kind %s" % piece)
 	_update_comfort()
@@ -163,9 +170,23 @@ func _update_comfort() -> void:
 func _add(id: int, piece: BuildPieceDefinition, place: Transform3D) -> Structure:
 	var structure := Structure.create(id, piece, place)
 	_structures[id] = structure
+	if structure.furnace:
+		structure.furnace.finished.connect(_on_smelted)
 	_occupied[BuildGrid.get_key(piece, place)] = id
 	add_child(structure)
 	return structure
+
+
+## Furnaces go on burning while the player sleeps.
+func pass_time(seconds: float) -> void:
+	for structure: Structure in _structures.values():
+		if structure.furnace:
+			structure.furnace.advance(seconds)
+
+
+func _on_smelted(item: StringName) -> void:
+	context.objectives.notify(StringName("craft:" + item))
+	context.player.progress.gain_experience(4)
 
 
 func _is_occupied(piece: BuildPieceDefinition, place: Transform3D) -> bool:

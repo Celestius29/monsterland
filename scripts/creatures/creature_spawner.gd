@@ -115,7 +115,7 @@ func feed(creature: Creature, item: ItemDefinition) -> void:
 	creature.combatant.vitals.heal(12.0)
 	(creature.brain as WildBrain).calm()
 	context.effects.burst(creature.combatant.get_aim_point(), Color(1.0, 0.55, 0.45), 10, 1.5)
-	creature.call_out(-8.0)
+	creature.call_out(&"happy", -8.0)
 	creature.spend_time(BodyAnimator.Pose.EAT, 2.5)
 	creature.rejoice(4.0)
 	if BondRules.joins_freely(creature.state):

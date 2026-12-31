@@ -134,8 +134,9 @@ func _draw_map() -> void:
 		var at := place.global_place()
 		if _is_seen(Vector2(at.x, at.z)) or context.objectives.get_count(StringName("place:" + place.site.definition.id)) > 0:
 			_mark(at, UiTheme.TEXT, place.site.definition.display_name)
-	for id: Vector2i in generator.waystones:
-		var stone := generator.waystones[id]
+	var stones := context.landmarks.get_stones()
+	for id: Vector2i in stones:
+		var stone := stones[id]
 		if id in context.landmarks.found:
 			_mark(stone, Color(0.55, 0.80, 0.95), context.landmarks.get_stone_name(id))
 		elif _is_seen(Vector2(stone.x, stone.z)):

@@ -9,6 +9,10 @@ signal quit_requested
 ## The screens that have a key of their own, by action.
 const SCREENS: Dictionary[StringName, StringName] = {
 	&"inventory": &"inventory_screen", &"companions": &"companion_screen", &"map": &"map_screen", &"journal": &"journal_screen"}
+## Screens that sound like what they are. The others open and close like a book.
+const OPEN_SOUNDS: Dictionary[StringName, StringName] = {
+	&"ChestScreen": &"chest_open", &"MapScreen": &"page", &"JournalScreen": &"page", &"DialoguePanel": &"", &"CookingScreen": &""}
+const CLOSE_SOUNDS: Dictionary[StringName, StringName] = {&"ChestScreen": &"chest_close", &"DialoguePanel": &"", &"CookingScreen": &""}
 ## What the lessons hear when a screen opens.
 const OPENED_EVENTS: Dictionary[StringName, StringName] = {
 	&"InventoryScreen": &"opened_bag", &"CompanionScreen": &"opened_companions", &"JournalScreen": &"opened_journal"}
@@ -26,6 +30,7 @@ var starter_screen := StarterScreen.new()
 var dialogue_panel := DialoguePanel.new()
 var cooking_screen := CookingScreen.new()
 var chest_screen := ChestScreen.new()
+var furnace_screen := FurnaceScreen.new()
 ## The open screen, or null while playing.
 var current: Control
 
@@ -61,7 +66,7 @@ func connect_game() -> void:
 		_shade.add_child(screen)
 		screen.hide()
 	inventory_screen.setup(context)
-	for screen: Control in [companion_screen, journal_screen, map_screen, trade_screen, starter_screen, cooking_screen, chest_screen]:
+	for screen: Control in [companion_screen, journal_screen, map_screen, trade_screen, starter_screen, cooking_screen, chest_screen, furnace_screen]:
 		screen.call(&"setup", context)
 	starter_screen.chosen.connect(close)
 	dialogue_panel.finished.connect(func() -> void:
@@ -87,6 +92,9 @@ func connect_game() -> void:
 	context.player.actions.chest_opened.connect(func(chest: Structure) -> void:
 		chest_screen.show_chest(chest)
 		open(chest_screen))
+	context.player.actions.furnace_opened.connect(func(furnace: Structure) -> void:
+		furnace_screen.show_station(furnace)
+		open(furnace_screen))
 	context.player.combatant.hit_taken.connect(func(_amount: float, _hit: Hit) -> void:
 		if current == cooking_screen:
 			close())
@@ -109,6 +117,7 @@ func open(screen: Control) -> void:
 	elif screen.has_method(&"refresh"):
 		screen.call(&"refresh")
 	var kind: StringName = (screen.get_script() as Script).get_global_name() if screen.get_script() != null else &""
+	UiSounds.play(OPEN_SOUNDS.get(kind, &"ui_open"))
 	if OPENED_EVENTS.has(kind):
 		game.context.objectives.notify(OPENED_EVENTS[kind])
 	get_tree().paused = screen == pause_menu
@@ -119,6 +128,8 @@ func open(screen: Control) -> void:
 func close() -> void:
 	if not current:
 		return
+	var kind: StringName = (current.get_script() as Script).get_global_name() if current.get_script() != null else &""
+	UiSounds.play(CLOSE_SOUNDS.get(kind, &"ui_close"))
 	_leave(current)
 	current = null
 	_shade.hide()
@@ -127,7 +138,7 @@ func close() -> void:
 
 
 func _get_screens() -> Array[Control]:
-	return [inventory_screen, companion_screen, journal_screen, map_screen, trade_screen, starter_screen, cooking_screen, chest_screen, dialogue_panel, pause_menu]
+	return [inventory_screen, companion_screen, journal_screen, map_screen, trade_screen, starter_screen, cooking_screen, chest_screen, furnace_screen, dialogue_panel, pause_menu]
 
 
 func _leave(screen: Control) -> void:
@@ -227,8 +238,22 @@ func _show_pause_home() -> void:
 	column.add_child(UiTheme.make_button("Appearance", _show_appearance))
 	column.add_child(UiTheme.make_button("Settings", _show_settings.bind(SettingsPanel.Page.SOUND)))
 	column.add_child(UiTheme.make_button("Controls", _show_settings.bind(SettingsPanel.Page.CONTROLS)))
+	column.add_child(_make_return_button())
 	column.add_child(UiTheme.make_button("Save and leave", func() -> void: menu_requested.emit()))
 	column.add_child(UiTheme.make_button("Save and quit", func() -> void: quit_requested.emit()))
+
+
+## The way out for anyone who is stuck. Asks once more, because it can be a long walk back.
+func _make_return_button() -> Button:
+	var button := UiTheme.make_button("Return to safety", func() -> void: pass)
+	button.tooltip_text = "Stuck? This takes you back to where you last rested, or to where you began. You keep everything you carry."
+	button.pressed.connect(func() -> void:
+		if button.text == "Return to safety":
+			button.text = "Really go back?"
+			return
+		close()
+		game.context.player.return_to_safety())
+	return button
 
 
 ## Changing clothes, hair or face later on.

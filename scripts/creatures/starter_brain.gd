@@ -44,4 +44,4 @@ func steer(delta: float) -> void:
 	var pose: BodyAnimator.Pose = likes[randi() % likes.size()]
 	creature.spend_time(pose, _time_left - 0.4)
 	if pose == BodyAnimator.Pose.CALL:
-		creature.call_out(-14.0)
+		creature.call_out(&"happy", -10.0)

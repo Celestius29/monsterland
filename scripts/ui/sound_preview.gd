@@ -5,8 +5,8 @@ extends AudioStreamPlayer
 const SECONDS: float = 2.5
 ## A sound for each bus, with the level it has in the game.
 const SOUNDS: Dictionary[StringName, Array] = {
-	&"Master": [&"pickup", 0.0], &"Music": [&"music_explore", -21.0],
-	&"Nature": [&"ambience_day", -20.0], &"Effects": [&"chop", 0.0]}
+	&"Master": [&"pickup", 0.0], &"Music": [&"music_day", -16.0],
+	&"Nature": [&"ambience_dawn", -9.0], &"Effects": [&"chop", 0.0]}
 
 var _time_left: float = 0.0
 
@@ -23,6 +23,6 @@ func play_for(for_bus: StringName) -> void:
 	if playing and bus == for_bus:
 		return
 	bus = for_bus
-	stream = load(SoundPlayer.FOLDER + SOUNDS[for_bus][0] + ".wav")
+	stream = SoundBank.pick(SOUNDS[for_bus][0])
 	volume_db = SOUNDS[for_bus][1]
 	play()

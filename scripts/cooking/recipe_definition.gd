@@ -33,6 +33,14 @@ static func fits(ingredient: StringName, item: StringName) -> bool:
 	return ingredient == item
 
 
+## An item to picture an ingredient with.
+static func get_example(ingredient: StringName) -> StringName:
+	for id: StringName in Definitions.items:
+		if fits(ingredient, id):
+			return id
+	return &""
+
+
 static func get_ingredient_name(ingredient: StringName) -> String:
 	if ingredient.begins_with(ANY):
 		return "Any " + ingredient.trim_prefix(ANY)

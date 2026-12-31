@@ -28,7 +28,9 @@ func setup(new_context: GameContext, new_site: WorldSite) -> void:
 		add_child(structure)
 		context.settlement.add_kept(structure)
 		_limit_sight(structure)
-		if piece.station == &"target":
+		if piece.station == &"waystone":
+			context.landmarks.adopt(structure)
+		elif piece.station == &"target":
 			TrainingPost.create(structure, context)
 	for plant: StringName in plan.plants:
 		_plant(plant, plan.plants[plant])

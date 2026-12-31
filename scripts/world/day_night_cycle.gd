@@ -20,6 +20,8 @@ var _sun := DirectionalLight3D.new()
 var _moon := DirectionalLight3D.new()
 var _sky_material: ShaderMaterial
 var _has_volumetric_fog: bool = true
+var _is_underwater: bool = false
+var _water_color: Color
 
 
 func _ready() -> void:
@@ -78,10 +80,14 @@ func set_quality(quality: Settings.Quality) -> void:
 	RenderingServer.global_shader_parameter_set(&"reflection_steps", [0, 14, 24][quality])
 
 
-func set_underwater(is_underwater: bool) -> void:
+## Fills the view with the water's own colour. See TerrainWorld.get_water_color().
+func set_underwater(is_underwater: bool, color: Color = Color.WHITE) -> void:
+	_is_underwater = is_underwater
+	_water_color = color
 	environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	environment.fog_density = 0.11 if is_underwater else FOG_DENSITY
+	environment.fog_density = lerpf(0.26, 0.09, sqrt(color.a)) if is_underwater else FOG_DENSITY
 	environment.fog_sky_affect = 1.0 if is_underwater else 0.0
+	environment.fog_aerial_perspective = 0.0 if is_underwater else 0.55
 	environment.volumetric_fog_enabled = _has_volumetric_fog and not is_underwater
 
 
@@ -141,6 +147,7 @@ func _apply() -> void:
 	_point_light(_moon, -to_sun)
 	var height := to_sun.y
 	var day := smoothstep(-0.10, 0.22, height)
+	RenderingServer.global_shader_parameter_set(&"daylight", day)
 	# How close the sun is to the horizon, seen from either side.
 	var low := smoothstep(-0.16, 0.03, height) * (1.0 - smoothstep(0.10, 0.48, height))
 	var is_morning := time_of_day < 12.0
@@ -158,6 +165,9 @@ func _apply() -> void:
 	var haze := Color(0.026, 0.038, 0.066).lerp(Color(0.56, 0.66, 0.78), day)
 	environment.fog_light_color = haze.lerp(Color(0.80, 0.62, 0.52) if is_morning else Color(0.78, 0.48, 0.34), low * 0.55)
 	environment.fog_sun_scatter = lerpf(0.10, 0.32, low) * day
+	if _is_underwater:
+		environment.fog_light_color = _water_color * lerpf(0.10, 1.15, day)
+		environment.fog_sun_scatter = 0.12 * day
 	var mist := smoothstep(4.0, 6.5, time_of_day) * (1.0 - smoothstep(7.5, 10.5, time_of_day))
 	environment.volumetric_fog_density = lerpf(0.0045, 0.0032, day) + low * 0.0008 + mist * 0.0058
 	environment.ambient_light_color = Color(0.20, 0.27, 0.42).lerp(Color(0.62, 0.62, 0.56), day).lerp(Color(0.72, 0.54, 0.46), low * 0.5)

@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = &"stone_plates"
 display_name = "Stone Plates"
-description = "Hard to hurt, and not in a hurry."
+description = "Hard to hurt or to burn, and not in a hurry."
 defence_factor = 1.22
 speed_factor = 0.94
+resistances = Dictionary[int, float]({1: 0.15})

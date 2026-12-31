@@ -15,6 +15,7 @@ class Tile:
 	var coord: Vector2i
 	var arrays: Array
 	var has_water: bool
+	var water_color: Color
 	var grass_colors: PackedColorArray
 	var trees: Dictionary[StringName, PackedFloat32Array] = {}
 
@@ -98,6 +99,8 @@ static func _build(generator: TerrainGenerator, coord: Vector2i, with_trees: boo
 			var i := z * POINTS + x
 			result.indices.append_array([i, i + 1, i + POINTS, i + 1, i + POINTS + 1, i + POINTS])
 	tile.arrays = result.to_arrays()
+	if tile.has_water:
+		tile.water_color = generator.get_water_colors(Rect2(origin + Vector2.ONE * TILE * 0.5, Vector2.ZERO))[0]
 	tile.grass_colors = generator.get_grass_colors(Rect2(origin, Vector2(TILE, TILE)))
 
 	if with_trees:
@@ -127,7 +130,7 @@ func _on_built(tile: Tile) -> void:
 		plane.size = Vector2(TILE, TILE)
 		plane.center_offset = Vector3(TILE * 0.5, ChunkBuild.WATER_HEIGHT - 0.1, TILE * 0.5)
 		plane.material = world.materials.distant_water
-		_add_instance(node, plane)
+		_add_instance(node, plane).set_instance_shader_parameter(&"distant_tint", tile.water_color)
 	for id: StringName in tile.trees:
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D

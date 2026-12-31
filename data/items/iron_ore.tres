@@ -11,3 +11,5 @@ category = 0
 model = "res://assets/models/items/iron_ore.glb"
 max_stack = 99
 value = 6
+smelts_into = &"iron_ingot"
+smelt_seconds = 14

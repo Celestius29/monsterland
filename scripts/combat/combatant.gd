@@ -12,6 +12,8 @@ signal rushed(path: Vector3, ability: AbilityDefinition)
 signal guarded(hit: Hit, prevented: float, is_parry: bool)
 ## A blow missed because its target was quick enough.
 signal evaded(hit: Hit)
+## An element this body cannot be hurt by struck it, with nothing else behind the blow.
+signal shrugged_off(hit: Hit)
 ## Knocked off balance for this long.
 signal staggered(seconds: float)
 
@@ -51,6 +53,9 @@ var grace: float = 0.0
 var defence_factor: float = 1.0
 ## Share of each element's damage that is kept out.
 var resistances: Dictionary[Elements.Id, float] = {}
+
+## Off balance, so that blows find the weak spots.
+var is_open: bool = false
 
 ## Damage that a ward still soaks up.
 var ward: float = 0.0
@@ -187,8 +192,13 @@ func take_hit(hit: Hit) -> float:
 	if _grace_left > 0.0:
 		return 0.0
 	var source_attack := source.get_effective_attack() if source else 10.0
-	var amount := CombatRules.damage(hit.power, source_attack, get_effective_defence(), hit.element, element)
-	amount *= 1.0 - resistances.get(hit.element, 0.0)
+	hit.is_critical = is_open and hit.is_close
+	var amount := CombatRules.damage(hit.physical, hit.elemental, source_attack, get_effective_defence(),
+			Elements.get_damage_factor(hit.element, element), get_resistance(hit.element), CombatRules.CRITICAL if hit.is_critical else 1.0)
+	if amount <= 0.0:
+		_last_source = source
+		shrugged_off.emit(hit)
+		return 0.0
 	if is_guarding_against(source):
 		var prevented := amount * (1.0 if is_parrying else guard_share * (1.0 if hit.is_close else 0.7))
 		amount -= prevented
@@ -224,11 +234,21 @@ func _afflict(hit: Hit, source: Combatant) -> void:
 	var chance := hit.status_chance
 	if source and source.passive:
 		chance += source.passive.status_bonus
-	# Creatures shrug off the status of their own element more easily.
-	chance *= 0.4 if hit.element == element else 1.0
-	chance *= 1.0 - (passive.status_resistance if passive else 0.0)
+	chance = get_status_chance(hit.element, chance)
 	if ward <= 0.0 and randf() < chance and statuses.apply(definition.status):
 		afflicted.emit(definition.status)
+
+
+## What passives, food and gear keep out of an element. The chart knows nothing of this.
+func get_resistance(against: Elements.Id) -> float:
+	return resistances.get(against, 0.0) + (passive.resistances.get(against, 0.0) if passive else 0.0)
+
+
+## The chance that a status of this element takes hold here. Never above 1.
+func get_status_chance(of_element: Elements.Id, chance: float) -> float:
+	chance *= Elements.get_status_factor(of_element, element)
+	chance *= 1.0 - (passive.status_resistance if passive else 0.0)
+	return clampf(chance, 0.0, 1.0)
 
 
 func get_enemies_within(distance: float) -> Array[Combatant]:

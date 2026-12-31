@@ -9,5 +9,5 @@ id = 2
 display_name = "Verdant"
 identity = "Growth and life"
 color = Color(0.55, 0.78, 0.28, 1)
-strong_against = Array[int]([3, 5])
+effectiveness = Dictionary[int, int]({1: -10, 2: 0, 3: 8, 4: -3, 5: 5, 6: -7, 7: -2})
 status = ExtResource("2")

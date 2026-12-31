@@ -49,6 +49,43 @@ WEAPONS = {
 }
 
 
+# Things that burn, and what burning makes. id: fields
+FUEL = {
+    "coal": dict(display_name="Coal", description="Black, brittle, and older than the trees. Burns long and hot.", rarity=0, value=5, tags=["coal"], burn_seconds=80.0),
+    "charcoal": dict(display_name="Charcoal", description="Wood that was kept from burning properly. Marks everything it touches.", rarity=0, value=3, tags=["coal"], burn_seconds=45.0, ingredients={"wood": 2}, station="campfire"),
+    "torch": dict(display_name="Torch", description="Light for caves and long evenings. What lives in the dark keeps its distance.", category=1, rarity=0, value=4, max_stack=20, tool="torch", style="fists", damage=8.0,
+        stamina_cost=6.0, piece="torch", light_energy=2.6, ingredients={"wood": 1, "any:coal": 1, "fibre": 1}, crafted_amount=2),
+    "furnace": dict(display_name="Furnace", description="Melts ore into metal and chars wood, for as long as it is fed. One lump of ore makes one ingot.", category=5, rarity=0, value=40, piece="furnace",
+        ingredients={"stone": 16, "earth": 6}, station="workbench"),
+}
+# Older items that burn or melt: what is written at the end of their files.
+HEATED = {
+    "wood": dict(burn_seconds=12.0, smelts_into="charcoal", smelt_seconds=9.0),
+    "iron_ore": dict(smelts_into="iron_ingot", smelt_seconds=14.0),
+}
+
+
+def write_fuel():
+    named = lambda facts: {k: name(v) if k in ("station", "piece", "tool", "style", "smelts_into") else v for k, v in facts.items()}
+    for id, facts in FUEL.items():
+        facts = named(facts)
+        if "tags" in facts: facts["tags"] = Raw("Array[StringName]([%s])" % ", ".join(f'&"{t}"' for t in facts["tags"]))
+        if "ingredients" in facts: facts["ingredients"] = recipe_table(facts["ingredients"])
+        folder = "village" if id == "furnace" else "items"
+        Tres("ItemDefinition", "inventory/item_definition").save(f"data/items/{id}.tres", id=name(id), model=f"res://assets/models/{folder}/{id}.glb", **facts)
+    for id, facts in HEATED.items():
+        path = Path(__file__).resolve().parent.parent / f"data/items/{id}.tres"
+        kept = [line for line in path.read_text(encoding="utf8").splitlines() if line.split(" = ")[0] not in facts]
+        kept += [f"{k} = " + (f'&"{v}"' if isinstance(v, str) else "%g" % v) for k, v in facts.items()]
+        path.write_text("\n".join(kept) + "\n", encoding="utf8", newline="\n")
+    Tres("BuildPieceDefinition", "building/build_piece_definition").save("data/pieces/torch.tres", id=name("torch"), display_name="Torch", model="res://assets/models/items/torch_stand.glb", snap=2,
+         box_centers=Raw("PackedVector3Array(0, 0.7, 0)"), box_sizes=Raw("PackedVector3Array(0.1, 1.4, 0.1)"), box_tilts=Raw("PackedFloat32Array(0)"), comfort=1, flames=0.34, light_energy=2.4,
+         flames_offset=Raw("Vector3(0, 1.43, 0)"), light_offset=Raw("Vector3(0, 1.55, 0)"), light_color=Raw("Color(1, 0.62, 0.28, 1)"))
+    Tres("PropDefinition", "world/prop_definition").save("data/props/coal_seam.tres", id=name("coal_seam"), display_name="Coal Seam", models=Raw('Array[String](["res://assets/models/nature/moon_rock_02/moon_rock_02.gltf"])'),
+         scale_range=Raw("Vector2(4.4, 6.4)"), sink=0.035, tilt_with_ground=True, collision_radius=0.5, collision_height=0.8, hardness=4.5, preferred_tool=name("pickaxe"), required_tier=1,
+         drops=recipe_table({"coal": 3, "stone": 1}), tint=Raw("Color(0.62, 0.58, 0.54, 1)"), vein=Raw("Color(0.022, 0.022, 0.026, 1)"))
+
+
 def write_weapons():
     for id, (title, style, rarity, worth, damage, stamina, recipe, station, text) in WEAPONS.items():
         extra = {"station": name(station)} if station else {}
@@ -64,13 +101,14 @@ def recipe_table(recipe):
 
 def main():
     write_weapons()
+    write_fuel()
     def write(id, title, model, tint, rarity, worth, text, **more):
         Tres("ItemDefinition", "inventory/item_definition").save(f"data/items/{id}.tres", id=name(id), display_name=title, description=text, category=more.pop("category", 0),
              model=f"res://assets/models/items/{model}.glb", max_stack=more.pop("max_stack", 99), rarity=rarity, tint=Raw("Color(%s, %s, %s, 1)" % tint), value=worth, **more)
     for id, entry in ITEMS.items():
         title, model, tint, rarity, worth, text = entry
         write(id, title, model, tint, rarity, worth, text)
-    for element, (title, identity, color, _, _) in ELEMENTS.items():
+    for element, (title, identity, color, _) in ELEMENTS.items():
         stone = MATERIALS[element][2]
         write(stone, stone.capitalize(), "evolution_stone", color, 3, 400, f"{identity}, set hard. It lets a {title} creature change before its time.", category=6, max_stack=9, element=ORDER.index(element))
     print(len(ITEMS) + len(ELEMENTS), "items written")

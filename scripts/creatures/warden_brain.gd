@@ -28,7 +28,7 @@ func think() -> void:
 	if new_phase > phase:
 		phase = new_phase
 		phase_changed.emit(phase)
-		creature.context.play(&"warden_roar", creature.global_position, 1.0, 6.0)
+		creature.call_out(&"howl", 4.0)
 		creature.context.effects.shock_wave(creature.global_position, 12.0, Color(0.45, 0.85, 1.0), 0.9)
 		_summon_time_left = 1.0
 

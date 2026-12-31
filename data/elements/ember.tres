@@ -9,5 +9,5 @@ id = 1
 display_name = "Ember"
 identity = "Fire and heat"
 color = Color(1.0, 0.45, 0.14, 1)
-strong_against = Array[int]([2, 6])
+effectiveness = Dictionary[int, int]({1: 0, 2: 10, 3: -10, 4: -2, 5: -4, 6: 8, 7: -3})
 status = ExtResource("2")

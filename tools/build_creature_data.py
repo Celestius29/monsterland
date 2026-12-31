@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from creature_catalogue import (ABILITIES, DANGER, ELEMENTS, FAMILIES, HABITATS, MATERIALS, MOBS, MOTIONS, ORDER, OTHERS, PASSIVES, RECOVERIES, REWARDS, ROLES, STAGES, STATUSES, WILDS)
+from creature_catalogue import (ABILITIES, CHART, CHARTED, DANGER, ELEMENTS, FAMILIES, FAVOURS, FORCE, HABITATS, MATERIALS, MOBS, MOTIONS, ORDER, OTHERS, PASSIVES, RECOVERIES, REWARDS, ROLES, STAGES, STATUSES, VOICES, WILDS)
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = "strike projectile burst mend dash cone volley ward zone".split()
@@ -32,6 +32,10 @@ class Raw(str):
 
 
 name = lambda text: Raw(f'&"{text}"')
+
+
+def by_element(type, values):
+    return Raw("Dictionary[int, %s]({%s})" % (type, ", ".join(f"{ORDER.index(e)}: {v}" for e, v in values.items())))
 
 
 class Tres:
@@ -66,20 +70,26 @@ def main():
     built = {p.stem for p in (ROOT / "assets/models/creatures").glob("*.glb")}
     for id, (title, seconds, fields, text) in STATUSES.items():
         Tres("StatusDefinition", "combat/status_definition").save(f"data/statuses/{id}.tres", id=name(id), display_name=title, description=text, seconds=float(seconds), **fields)
-    for id, (title, identity, color, strong, status) in ELEMENTS.items():
+    for id, (title, identity, color, status) in ELEMENTS.items():
         t = Tres("ElementDefinition", "combat/element_definition")
         t.save(f"data/elements/{id}.tres", id=ORDER.index(id), display_name=title, identity=identity, color=Raw("Color(%s, %s, %s, 1)" % color),
-               strong_against=Raw("Array[int]([%s])" % ", ".join(str(ORDER.index(e)) for e in strong)), status=t.use(f"res://data/statuses/{status}.tres"))
+               effectiveness=by_element("int", dict(zip(CHARTED, CHART.get(id, ())))), status=t.use(f"res://data/statuses/{status}.tres"))
     for id, (title, fields, text) in PASSIVES.items():
+        if "resistances" in fields:
+            fields = {**fields, "resistances": by_element("float", fields["resistances"])}
         Tres("PassiveDefinition", "creatures/passive_definition").save(f"data/passives/{id}.tres", id=name(id), display_name=title, description=text, **fields)
     for id, (title, element, kind, power, cooldown, reach, radius, wind_up, chance, extra, text) in ABILITIES.items():
+        place, bonus = FAVOURS.get(id, ("", 0.0))
+        if place:
+            extra = {**extra, "favour_bonus": bonus}
         extra = {{"speed": "projectile_speed"}.get(k, k): float(v) if k != "count" else v for k, v in extra.items()}
         Tres("AbilityDefinition", "combat/ability_definition").save(f"data/abilities/{id}.tres", id=name(id), display_name=title, description=text, element=ORDER.index(element),
-             kind=KINDS.index(kind), motion=MOVES.index(MOTIONS.get(id, MOTIONS[kind])), recovery=float(RECOVERIES.get(id, RECOVERIES[kind])), power=float(power), cooldown=float(cooldown), reach=float(reach), radius=float(radius or 3.5), wind_up=wind_up, status_chance=float(chance), **extra)
+             kind=KINDS.index(kind), motion=MOVES.index(MOTIONS.get(id, MOTIONS[kind])), recovery=float(RECOVERIES.get(id, RECOVERIES[kind])), power=float(power), cooldown=float(cooldown), reach=float(reach), radius=float(radius or 3.5), wind_up=wind_up, status_chance=float(chance),
+             physical_share=1.0 if element == "none" else float(FORCE.get(id, FORCE[kind])), **({"favoured_in": name(place)} if place else {}), **extra)
 
     written = set()
 
-    def creature(form, element, lineage, stage, mood, night, voice, pitch, bond, stats, reward, loot, paths, rarity, regular, profile=None):
+    def creature(form, element, lineage, stage, mood, night, bond, stats, reward, loot, paths, rarity, regular, profile=None):
         t = Tres("CreatureDefinition", "creatures/creature_definition")
         abilities = [t.use(f"res://data/abilities/{a}.tres") for a in form["abilities"]]
         routes = [t.sub("creatures/evolution_path", **p) for p in paths]
@@ -88,7 +98,7 @@ def main():
         more = {} if profile is None else {"mob": t.sub("creatures/mob_profile", **{k: name(v) if isinstance(v, str) else float(v) if k in ("sight", "patience", "view", "hearing", "pursuit") else v for k, v in profile.items()})}
         t.save(f"data/creatures/{form['id']}.tres", id=name(form["id"]), display_name=form["name"], description=form["text"], element=ORDER.index(element),
                temperament=mood, stage=stage, rarity=rarity, is_regular=regular, lineage=name(lineage), is_nocturnal=night, model=f"res://assets/models/creatures/{form['id']}.glb",
-               collision_radius=float(radius), collision_height=float(height), hovers=form.get("hovers", False), voice=voice, voice_pitch=round(pitch, 2),
+               collision_radius=float(radius), collision_height=float(height), hovers=form.get("hovers", False), voice=name(VOICES[form["id"]][0]), voice_pitch=VOICES[form["id"]][1],
                health=round(stats[0], 0), attack=round(stats[1], 1), defence=round(stats[2], 1), move_speed=round(stats[3], 1),
                evolutions=t.list_of("creatures/evolution_path", routes), bond_difficulty=round(bond, 2),
                abilities=t.list_of("combat/ability_definition", abilities), passive=t.use(f"res://data/passives/{form['passive']}.tres"),
@@ -121,14 +131,14 @@ def main():
                 loot.append((stone, (.005, .01)[stage - 2], 1, 1))
             stats = [a * b for a, b in zip(STAGES[stage], ROLES[form["role"]])]
             rarity = min(int(family["bond"] / .19) - 1 + (stage == 3), 2) if family["bond"] >= .19 else 0
-            creature(form, family["element"], family["lineage"], stage, family["moods"][stage - 1] if form["mood"] is None else form["mood"], family["night"], family["voice"],
-                     family["pitch"] * (1, .72, .55)[stage - 1], min(family["bond"] + (0, .26, .42)[stage - 1], .92), stats, REWARDS[stage], loot, paths, max(rarity, 0), True)
+            creature(form, family["element"], family["lineage"], stage, family["moods"][stage - 1] if form["mood"] is None else form["mood"], family["night"],
+                     min(family["bond"] + (0, .26, .42)[stage - 1], .92), stats, REWARDS[stage], loot, paths, max(rarity, 0), True)
     for o in OTHERS:
         o["form"]["hovers"] = o["hovers"]
-        creature(o["form"], o["element"], o["lineage"], o["stage"], o["mood"], o["night"], o["voice"], o["pitch"], o["bond"], o["stats"], o["reward"], o["loot"], [], 2, False)
+        creature(o["form"], o["element"], o["lineage"], o["stage"], o["mood"], o["night"], o["bond"], o["stats"], o["reward"], o["loot"], [], 2, False)
     for m in MOBS:
         if m["form"]["id"] in built:
-            creature(m["form"], m["element"], "", m["stage"], m["mood"], m["night"], m["voice"], m["pitch"], 1.0, m["stats"], m["reward"], m["loot"], [], m["rarity"], False, m["profile"])
+            creature(m["form"], m["element"], "", m["stage"], m["mood"], m["night"], 1.0, m["stats"], m["reward"], m["loot"], [], m["rarity"], False, m["profile"])
     for old in (ROOT / "data/creatures").glob("*.tres"):
         if old.stem not in written:
             print("not in the catalogue:", old.name)

@@ -18,11 +18,13 @@ static func execute(ability: AbilityDefinition, user: Combatant, aim: Vector3, e
 	if not muzzle.is_finite():
 		muzzle = user.get_aim_point() + _flat(aim) * user.radius
 	var color := Elements.get_color(ability.element)
+	if ability.kind not in [AbilityDefinition.Kind.STRIKE, AbilityDefinition.Kind.DASH, AbilityDefinition.Kind.PROJECTILE, AbilityDefinition.Kind.VOLLEY]:
+		effects.context.play(StringName("cast_" + Elements.get_key(ability.element)), user.body.global_position, 0.9, -2.0)
 	match ability.kind:
 		AbilityDefinition.Kind.STRIKE:
 			var target := find_strike_target(user, aim, ability.reach * CONTACT_SHARE + 0.15)
 			if target:
-				var blow := Hit.create(ability.power, ability.element, user, _flat(aim) * 4.0, ability.status_chance)
+				var blow := Hit.from_ability(ability, user, _flat(aim) * 4.0, Surroundings.get_favour(ability, effects.context, user.body))
 				blow.is_close = true
 				target.take_hit(blow)
 				effects.burst(target.get_aim_point(), color, 8, 2.5, ability.element != Elements.Id.NONE)
@@ -31,10 +33,10 @@ static func execute(ability: AbilityDefinition, user: Combatant, aim: Vector3, e
 		AbilityDefinition.Kind.BURST:
 			effects.shock_wave(user.body.global_position, ability.radius, color)
 			effects.burst(user.get_aim_point(), color, 40, 7.0)
-			effects.context.play(&"slam", user.body.global_position, 1.3, -4.0)
+			effects.context.play(&"slam", user.body.global_position, 1.1, -7.0)
 			for enemy: Combatant in user.get_enemies_within(ability.radius):
 				var push := (enemy.body.global_position - user.body.global_position).normalized() * 6.0
-				enemy.take_hit(Hit.create(ability.power, ability.element, user, push + Vector3.UP * 2.0, ability.status_chance))
+				enemy.take_hit(Hit.from_ability(ability, user, push + Vector3.UP * 2.0, Surroundings.get_favour(ability, effects.context, user.body)))
 		AbilityDefinition.Kind.MEND:
 			effects.shock_wave(user.body.global_position, ability.radius, color, 0.8)
 			for node: Node in user.get_tree().get_nodes_in_group(Combatant.GROUP):
@@ -48,15 +50,15 @@ static func execute(ability: AbilityDefinition, user: Combatant, aim: Vector3, e
 			_dash(ability, user, _flat(aim), effects)
 		AbilityDefinition.Kind.CONE:
 			effects.breathe(user.get_aim_point() + _flat(aim) * user.radius, aim, ability.reach, color)
-			effects.context.play(&"cast", user.body.global_position, 0.6, -2.0)
 			for enemy: Combatant in user.get_enemies_within(ability.reach):
 				var toward := _flat(enemy.body.global_position - user.body.global_position)
 				if _flat(aim).angle_to(toward) <= CONE_ANGLE and has_line_of_sight(user, enemy):
-					enemy.take_hit(Hit.create(ability.power, ability.element, user, toward * 5.0, ability.status_chance))
+					enemy.take_hit(Hit.from_ability(ability, user, toward * 5.0, Surroundings.get_favour(ability, effects.context, user.body)))
 		AbilityDefinition.Kind.VOLLEY:
+			effects.context.play(StringName("cast_" + Elements.get_key(ability.element)), muzzle, 1.1, -3.0)
 			for i in ability.count:
 				var turn := (i - (ability.count - 1) * 0.5) * VOLLEY_STEP
-				effects.launch(ability, user, muzzle, aim.rotated(Vector3.UP, turn))
+				effects.launch(ability, user, muzzle, aim.rotated(Vector3.UP, turn), true)
 		AbilityDefinition.Kind.WARD:
 			user.raise_ward(ability.power * (1.0 + user.defence / 40.0), ability.seconds)
 			effects.shroud(user, color, ability.seconds)
@@ -78,12 +80,12 @@ static func _dash(ability: AbilityDefinition, user: Combatant, aim: Vector3, eff
 	if not wall.is_empty():
 		distance = maxf(user.get_aim_point().distance_to(wall.position) - user.radius, 0.0)
 	user.rushed.emit(aim * distance, ability)
-	effects.context.play(&"swing", user.body.global_position, 0.7, 0.0)
+	effects.context.play(&"swing_heavy" if user.radius > 0.4 else &"swing", user.body.global_position, 0.9, -4.0)
 
 
 ## Someone the user has run into in the course of a dash.
 static func collide(ability: AbilityDefinition, user: Combatant, enemy: Combatant, way: Vector3, effects: CombatEffects) -> void:
-	var blow := Hit.create(ability.power, ability.element, user, way * 6.0 + Vector3.UP * 2.0, ability.status_chance)
+	var blow := Hit.from_ability(ability, user, way * 6.0 + Vector3.UP * 2.0, Surroundings.get_favour(ability, effects.context, user.body))
 	blow.is_close = true
 	enemy.take_hit(blow)
 	effects.burst(enemy.get_aim_point(), Elements.get_color(ability.element), 14, 4.0, ability.element != Elements.Id.NONE)

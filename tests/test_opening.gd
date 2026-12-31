@@ -166,9 +166,11 @@ func test_waystones_show_the_land() -> void:
 	var at := _context.landmarks.find_nearest_new(_body.global_position)
 	_check(at.is_finite(), "there is a waystone to find")
 	await _go_to(at + Vector3(3, 1, 0))
-	await _until(func() -> bool: return not _context.landmarks._stones.is_empty(), 4.0)
 	var seen := _context.landmarks.seen.size()
-	var stone: Structure = _context.landmarks._stones.values()[0]
+	var stone := await _wait_for_stone(at)
+	_check(stone != null, "it stands where the map says")
+	if not stone:
+		return
 	_context.landmarks.touch(stone)
 	_check(_context.landmarks.seen.size() > seen, "it shows the country around it")
 	var found := _context.landmarks.found.size()
@@ -176,6 +178,28 @@ func test_waystones_show_the_land() -> void:
 	_check_equal(_context.landmarks.found.size(), found, "once")
 	await _restart()
 	_check_equal(_context.landmarks.found.size(), found, "and is remembered")
+
+
+## The nearest stone may be a wild one or the hamlet's.
+func _wait_for_stone(at: Vector3) -> Structure:
+	var found: Array[Structure] = []
+	await _until(func() -> bool:
+		for node: Node in _context.landmarks.get_children() + _context.places[TerrainGenerator.HAMLET].get_children():
+			if node is Structure and node.has_meta(&"waystone") and (node as Structure).global_position.distance_to(at) < 1.0:
+				found.append(node)
+		return not found.is_empty(), 4.0)
+	return found[0] if not found.is_empty() else null
+
+
+func test_the_hamlet_has_a_waystone_too() -> void:
+	_check_equal(_context.landmarks.village_stones.size(), 1, "the hamlet's stone is known")
+	var id: Vector2i = _context.landmarks.village_stones.keys()[0]
+	var kept := _context.places[TerrainGenerator.HAMLET].get_children().filter(func(node: Node) -> bool:
+		return node is Structure and (node as Structure).definition.id == &"waystone")
+	_context.landmarks.found.erase(id)
+	_context.landmarks.touch(kept[0])
+	_check(id in _context.landmarks.found, "touching it counts")
+	_check(not _context.landmarks.get_stone_name(id).is_empty(), "it has a name")
 
 
 # --- Food ---
@@ -249,6 +273,64 @@ func test_picked_plants_grow_back() -> void:
 	_check(is_there.call(), "a few days do")
 
 
+func test_a_furnace_works_by_itself() -> void:
+	var spot := await _find_open_ground()
+	await _go_to(spot + Vector3.UP * 0.2)
+	var at := _on_ground(spot + Vector3(0, 0, -2.5))
+	var structure := _context.settlement.build(Definitions.pieces[&"furnace"], Transform3D(Basis.IDENTITY, at))
+	_check(not structure.is_shining() and not _context.settlement.is_lit(at, 1.0), "a cold furnace is dark")
+	_empty_bag()
+	_player.inventory.add(&"iron_ore", 3)
+	_player.inventory.add(&"coal", 2)
+	_player.actions.furnace_opened.emit(structure)
+	await _ticks(3)
+	var screen := _main.ui.furnace_screen
+	_check(_main.ui.current == screen, "it opens")
+	screen._put_in(0)
+	screen._put_in(1)
+	await _ticks(20)
+	_check(structure.is_shining() and structure.furnace.is_burning(), "it burns")
+	_main.ui.close()
+	var before := _player.progress.experience + _player.progress.level * 100000
+	_context.cycle.skip(1.0)
+	_check_equal(structure.contents.count(&"iron_ingot"), 3, "it works while the player rests")
+	_check(_player.progress.experience + _player.progress.level * 100000 > before, "and teaches something")
+	_player.actions.target.collider = structure
+	_player.actions._dismantle()
+	_check(is_instance_valid(structure) and not structure.is_queued_for_deletion(), "a full furnace stays where it is")
+	await _restart()
+	var kept: Array[Structure] = _context.settlement.get_structures().filter(func(other: Structure) -> bool: return other.furnace != null)
+	_check(kept.size() == 1 and kept[0].contents.count(&"iron_ingot") == 3, "and is there after a restart")
+	kept[0].contents.send(FurnaceSlots.RESULT, _player.inventory)
+	_check_equal(_player.inventory.count(&"iron_ingot"), 3, "the iron can be taken out")
+
+
+func test_a_torch_keeps_the_dark_away() -> void:
+	var spot := await _find_open_ground()
+	await _go_to(spot + Vector3.UP * 0.2)
+	_empty_bag()
+	_player.inventory.add(&"torch", 2)
+	_player.select(0)
+	await _ticks(3)
+	_check(_player.is_carrying_light() and _body.model.held_item.fire.light != null, "it burns in the hand")
+	var brain := MobBrain.new()
+	var wraith := _context.spawner.spawn(&"void_wraith", 2, _on_ground(spot + Vector3(0, 0, -3)) + Vector3.UP * 0.4)
+	brain = wraith.brain
+	_check(brain._is_in_light(spot), "a wraith minds it")
+	var at := _on_ground(spot + Vector3(0, 0, 1.5))
+	_player.actions.target.point = at
+	_player.actions.target.normal = Vector3.UP
+	_player.actions.target.collider = null
+	_player.actions.target.is_in_reach = true
+	_player.actions._set_down(_player.get_selected_item())
+	_check_equal(_player.inventory.count(&"torch"), 1, "one is set down")
+	_check(_context.settlement.is_lit(at, 1.0), "and goes on burning there")
+	_empty_bag()
+	await _ticks(3)
+	_check(not _player.is_carrying_light(), "empty hands give no light")
+	wraith.queue_free()
+
+
 func test_a_chest_keeps_things() -> void:
 	var spot := await _find_open_ground()
 	await _go_to(spot + Vector3(0, 0.2, 3))
@@ -312,6 +394,7 @@ func _empty_bag() -> void:
 	for slot: Inventory.Slot in _player.inventory.slots:
 		slot.item = &""
 		slot.amount = 0
+	_player.inventory.changed.emit()
 
 
 func _find_merchant() -> NpcDefinition:

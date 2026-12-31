@@ -7,6 +7,7 @@ script = ExtResource("1")
 id = &"stone_wall"
 display_name = "Stone Wall"
 model = "res://assets/models/items/stone_wall.glb"
+is_stone = true
 snap = 1
 box_centers = PackedVector3Array(0, 1.25, 0)
 box_sizes = PackedVector3Array(2, 2.5, 0.34)

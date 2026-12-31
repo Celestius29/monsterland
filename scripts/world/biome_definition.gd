@@ -4,6 +4,8 @@ extends Resource
 ## terrain shape between neighbours.
 
 @export var id: StringName
+## What the whole climate is, such as volcanic. See Surroundings.
+@export var surroundings: Array[StringName] = []
 @export var display_name: String
 
 @export_group("Climate")
@@ -39,6 +41,14 @@ extends Resource
 ## The same for the water's edge.
 @export var shore_crops: Dictionary[StringName, float] = {}
 
+## Coal and the like, in worlds from version 4 on.
+@export var seams: Dictionary[StringName, float] = {}
+
+@export_group("Water")
+@export var water_color: Color = Color(0.10, 0.22, 0.17)
+## Metres after which most of what lies below is lost.
+@export_range(0.5, 12.0, 0.1) var water_clarity: float = 3.2
+
 @export_group("Life")
 ## Levels that what lives here is above the usual for its distance.
 @export_range(0.0, 10.0, 0.5) var danger: float = 0.0
@@ -49,3 +59,11 @@ extends Resource
 ## Animals and enemies that cannot be befriended, to relative spawn weight.
 @export var mobs: Dictionary[StringName, float] = {}
 @export var shore_mobs: Dictionary[StringName, float] = {}
+
+@export_group("Sound")
+## Sounds that go on all day, to their volume in decibels.
+@export var day_ambience: Dictionary[StringName, float] = {}
+@export var night_ambience: Dictionary[StringName, float] = {}
+## Single sounds from somewhere out in the land, to how common each is.
+@export var day_calls: Dictionary[StringName, float] = {}
+@export var night_calls: Dictionary[StringName, float] = {}
