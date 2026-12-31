@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"umbralstone"
 display_name = "Umbralstone"
-description = "Shadow and the unseen, set hard. It lets a Umbral creature change before its time."
+description = "Shadow and the unseen, set hard. It lets an Umbral creature change before its time."
 category = 6
 model = "res://assets/models/items/evolution_stone.glb"
 max_stack = 9

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"astralstone"
 display_name = "Astralstone"
-description = "Light and stars, set hard. It lets a Astral creature change before its time."
+description = "Light and stars, set hard. It lets an Astral creature change before its time."
 category = 6
 model = "res://assets/models/items/evolution_stone.glb"
 max_stack = 9

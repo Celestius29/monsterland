@@ -35,9 +35,10 @@ cooks, visits a village and sets out.
 | Better land: plains, ranges, river valleys, tall cliffs, no pits in level ground | Done, for new worlds |
 | Coal and charcoal, torches, a furnace with fuel | Done |
 | Seven-element chart with exact tiers, physical and elemental damage apart, status rules, resistances, surroundings, words on screen | Done; storm and volcanic bonuses wait for weather and such ground |
-| Better human movement and fighting | Open, next |
-| 27 families and 102 forms with exact names, each family with its own kind of body | Part: 19 of 102 forms |
+| Better human movement and fighting | Done: recorded walk and run, two-handed work, ledges, late dodges, finishing blows |
+| 27 families and 102 forms with exact names, each family with its own kind of body | Part: 44 of 102 forms. Ember, Verdant and Tide are complete |
 | Nine reference sheets, one per element | Open; they will be rendered from the models |
+| A guide with everything in the game and photographs of it, `docs/Monsterland_Guide.docx` | Done; make it again when content is added |
 | Creative mode for new worlds: flying, no damage, unlimited materials | Done; chosen when the world is made |
 
 ## 1. Audit and foundation
@@ -58,7 +59,7 @@ Detailed, realistic 3D fantasy. Never voxels or blocks. RTX 5070 8 GB laptop, 10
 | Mushrooms, reeds, glowing plants, fossils | Part: mushrooms that can be cooked |
 | Waterfalls, mountain lakes, coast detail, arches, crystal caverns | Part: brooks and waterfalls |
 | Physically based materials, water, sky, clouds, day and night moods, mist, soft shadows | Done |
-| Creatures: fur, feathers, wet skin, stone, bark, ice, living eyes, natural anatomy | Done for all 38 bodies in the game; new species follow |
+| Creatures: fur, feathers, wet skin, stone, bark, ice, living eyes, natural anatomy | Done for all 63 bodies in the game; new species follow |
 | Creature animation: idle, walk, run, attack, hurt, sleep, eat, play, celebrate, incapacitated, foot placement | Done, except climbing and swimming strokes |
 | Graphics presets Low, Medium, High, Ultra | Part: Fast, Balanced, Sharp |
 
@@ -72,22 +73,22 @@ changes in anatomy when it evolves, not only in size. Forms in **bold** are in t
 
 | Element | Family | Body |
 | --- | --- | --- |
-| Ember | **Cindlet**, **Pyremane**, Solflarion | Compact fire mammal |
-| Ember | Ashclaw, Scorchfang, Volcaro, Magmara | Armoured volcanic reptile |
-| Ember | Flarekit, Emberlynx, Ignivara, Pyrosage, Infernox | Insect-like, many-winged |
-| Verdant | **Mossling**, **Mossback**, Elderbloom | Mossy tortoise |
+| Ember | **Cindlet**, **Pyremane**, **Solflarion** | Compact fire mammal |
+| Ember | **Ashclaw**, **Scorchfang**, **Volcaro**, **Magmara** | Armoured volcanic reptile |
+| Ember | **Flarekit**, **Emberlynx**, **Ignivara**, **Pyrosage**, **Infernox** | Insect-like, many-winged |
+| Verdant | **Mossling**, **Mossback**, **Elderbloom** | Mossy tortoise |
 | Verdant | **Sproutfawn**, **Thornkin**, **Bramblehart** | Antlered woodland animal |
-| Verdant | Vinelet, Briarox, Verdantyr, Grovefather | Segmented plant serpent |
-| Tide | **Rillet**, **Torrusk**, Abyssail | River mammal |
-| Tide | Marivex, Pelagorn, Thalassor, Deepmaw | Long sea serpent |
-| Tide | Droplet, Brookfin, Reefstrider, Leviathide | Cephalopod of the reef |
+| Verdant | **Vinelet**, **Briarox**, **Verdantyr**, **Grovefather** | Segmented plant serpent |
+| Tide | **Rillet**, **Torrusk**, **Abyssail** | River mammal |
+| Tide | **Marivex**, **Pelagorn**, **Thalassor**, **Deepmaw** | Long sea serpent |
+| Tide | **Droplet**, **Brookfin**, **Reefstrider**, **Leviathide** | Cephalopod of the reef |
 | Gale | **Zephkin**, **Galecrest**, Tempestrix | Small feathered flier |
 | Gale | Skyrill, Cloudrazor, Aetherwing, Skydrake | Long-winged glider |
 | Gale | Whiflet, Cycloroc, Vayurath, Stormsoar, Aetherion | Floating, buoyant |
 | Terra | **Pebblit**, **Cragback**, Terragorn | Armoured four-legged animal |
 | Terra | Dustram, Sandmaw, Dunecrusher, Bastionmaw | Burrowing desert arthropod |
 | Terra | Shardlet, Quartzorn, Geolithar, Obsidrake | Living crystal |
-| Frost | **Frostuft**, **Hoarfen**, Glacielle | Furred arctic mammal |
+| Frost | **Frostuft**, **Hoarfen**, **Glacielle** | Furred arctic mammal |
 | Frost | **Snowcalf**, **Drifthorn**, **Rimehorn** | Heavy horned grazer |
 | Frost | Chillbit, Cryowolf, Borealisk, Winterfang, Nullglacier | Many-legged ice hunter |
 | Tempest | Voltkit, Stormlynx, Thundrake | Electric feline |
@@ -105,7 +106,7 @@ changes in anatomy when it evolves, not only in size. Forms in **bold** are in t
 | Nine elements everywhere (data, combat, interface, effects), with old saves migrated | Done, each with its own sounds |
 | Data-driven chart for seven elements, explained in the interface; Umbral and Astral outside it | Done |
 | Status effects, wards, passives, lingering ground | Done |
-| 27 species with own silhouette, habitat, behaviour, stats, growth, active and passive abilities, loot, capture difficulty, rarity | Part: 19 of 102 forms, in 9 of 27 families, two of them complete. `tools/creature_catalogue.py` still holds the earlier plan of 90 and must follow the table above |
+| 27 species with own silhouette, habitat, behaviour, stats, growth, active and passive abilities, loot, capture difficulty, rarity | Part: 44 of 102 forms, in 14 of 27 families, 11 of them complete. `tools/creature_catalogue.py` holds the plan for all 102 |
 | Evolution data: level, bond, items, surroundings, quests, exposure, stones; choice of branch | Part: level, bond, stones, place, hour and branches work; quests are open |
 | Nine stones: Emberstone, Verdantstone, Tidalstone, Galestone, Terrastone, Froststone, Tempeststone, Umbralstone, Astralstone. They skip the level, never the eligibility, and add no stats | Done; Astralstone and Tempeststone have no source until their creatures arrive |
 | Stones from rare sources at 0.5 to 1 %, configurable; also temples, treasure, legendaries, merchants, quests | Part: creature drops |

@@ -110,7 +110,7 @@ def main():
         write(id, title, model, tint, rarity, worth, text)
     for element, (title, identity, color, _) in ELEMENTS.items():
         stone = MATERIALS[element][2]
-        write(stone, stone.capitalize(), "evolution_stone", color, 3, 400, f"{identity}, set hard. It lets a {title} creature change before its time.", category=6, max_stack=9, element=ORDER.index(element))
+        write(stone, stone.capitalize(), "evolution_stone", color, 3, 400, f"{identity}, set hard. It lets {'an' if title[0] in 'AEIOU' else 'a'} {title} creature change before its time.", category=6, max_stack=9, element=ORDER.index(element))
     print(len(ITEMS) + len(ELEMENTS), "items written")
 
 

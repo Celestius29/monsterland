@@ -2,6 +2,42 @@
 
 Newest first. The state of every feature is in [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).
 
+## A guide to everything in the game (2026-12-31)
+
+Asked for: an up-to-date README, and a document with everything in the game and photographs of it.
+
+**`docs/Monsterland_Guide.docx`**, 47 pages: habitats, people, places and structures, 43 building pieces, 44 companion
+forms, 11 enemies (one waits for weather), 7 wild animals, the Hollow Warden, skills and traits, weapons, items, dishes, goals, controls, and
+what is not in the game yet. Names and numbers were read from the game's data, and the pictures are of the running
+game. It does not update itself: it shows the game of this day.
+
+**README.** New title picture and pictures of every climate, the camp, the hamlet, a waterfall and the new creatures.
+The creature table covers all 44 forms.
+
+**Fixed on the way**
+- Hesta's headband poked through her hair. She wears earrings.
+- `tools/build_folk.py` put two older lesson texts back each time it ran. The newer ones are now in the tool.
+- Three elemental stones said "a Ember", "a Umbral" and "a Astral".
+
+**Seen in the pictures, still open.** Boulders lie on the hamlet's green and paths. One sits on the wall beside a waterfall
+as if it floated. House interiors are dark.
+
+**Tests.** All 5,233 checks in eight suites passed, 0 failed.
+
+## Roster of 102 forms, first part: Ember, Verdant and Tide (2026-12-31)
+
+Asked for: 27 families and 102 forms with fixed names, each family with a body plan of its own.
+
+- **25 new forms**, 44 in all. Ember, Verdant and Tide have every form, and Glacielle completes the Frostuft line.
+- Every line is now straight, with three to five forms. The earlier plan had branches at the end. Evolution can still
+  branch in the data, but no family uses it.
+- `tools/creature_catalogue.py` holds the plan for all 102 forms. The sculpting is split into `tools/forms/`, one file
+  per element, over shared body plans that now include ropes of segments, crests and fans.
+- Loose parts such as arms, feelers and long tails swing by themselves (`scripts/creatures/loose_limbs.gd`).
+- The existing creatures kept their names, models and looks.
+- **Open:** 58 forms: the rest of Gale, Terra, Frost and Umbral, and all of Tempest and Astral. After them come the nine
+  reference sheets. Frame rate has not been measured with the new bodies.
+
 ## Movement and fighting, second pass (2026-12-31)
 
 Asked for: better human movement and fighting, and a different walk and run.

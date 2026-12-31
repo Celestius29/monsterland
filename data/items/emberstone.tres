@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"emberstone"
 display_name = "Emberstone"
-description = "Fire and heat, set hard. It lets a Ember creature change before its time."
+description = "Fire and heat, set hard. It lets an Ember creature change before its time."
 category = 6
 model = "res://assets/models/items/evolution_stone.glb"
 max_stack = 9

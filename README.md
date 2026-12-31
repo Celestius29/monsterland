@@ -1,4 +1,4 @@
-![The traveller, a Cindlet and a grown Pyremane above a misty lake, under the title Monsterland](docs/images/banner.jpg)
+![The traveller walks through a misty meadow between a Cindlet and a grown Pyremane, under the title Monsterland](docs/images/banner.jpg)
 
 # Monsterland
 
@@ -7,9 +7,11 @@ Win the trust of wild creatures, raise them, and face the Hollow Warden together
 
 Made with Godot 4.8 and GDScript. Every picture on this page is from the game itself.
 
-> **The game is growing.** The pictures show the version in development, and some are older than its newest
-> parts: the traveller, the hamlet, brooks and the furnace are not pictured yet. The Windows download is still
-> 0.6.0, from before all of this. To play the new version today, [run it from source](#run-from-source).
+> **The game is growing.** The pictures show the version in development; only the moving picture of the
+> fight below is older. The Windows download is still 0.6.0, which is much older. To play the new version today, [run it from source](#run-from-source).
+
+**[The full guide](docs/Monsterland_Guide.docx)** (Word, 47 pages) pictures every creature, person, place, building
+piece and dish in the game.
 
 **[Play it](#play) · [Controls](#controls) · [Creatures](#creatures) · [Wild neighbours](#wild-neighbours) · [Roadmap](#roadmap) · [How it is built](#how-it-is-built)**
 
@@ -19,16 +21,16 @@ Made with Godot 4.8 and GDScript. Every picture on this page is from the game it
 
 | | |
 | --- | --- |
-| | **Begin at a campfire.** Make your traveller, meet Maren the keeper, and choose Cindlet, Mossling or Rillet. Short lessons show you the rest. You can put them off, skip them, or read them again. |
+| ![Maren's camp at night, with a tent, a fire and a Cindlet](docs/images/camp.jpg) | **Begin at a campfire.** Make your traveller, meet Maren the keeper, and choose Cindlet, Mossling or Rillet. Short lessons show you the rest. You can put them off, skip them, or read them again. |
 | ![Young creatures in a clearing](docs/images/creatures.jpg) | **Befriend creatures.** Feed them until they trust you, or wear them down and throw a bond charm. They follow, fight, evolve and raise young that inherit their traits. |
-| ![A house and campfire at night](docs/images/night.jpg) | **Make a home.** Snap together floors, walls, roofs and stairs. A comfortable home heals you faster, and its lights keep wisps away. |
-| ![A see-through wall showing where it will be built](docs/images/building.jpg) | **Shape the land.** Dig into any hillside or raise the ground. The world remembers every change. |
+| ![The traveller at a lit hearth outside a timber house](docs/images/night.jpg) | **Make a home.** Snap together floors, walls, roofs and stairs. A comfortable home heals you faster, and its lights keep wisps away. |
+| ![The traveller holds up a wall beside a small house](docs/images/building.jpg) | **Shape the land.** Dig into any hillside or raise the ground. The world remembers every change. |
 | ![The bag and crafting screen](docs/images/crafting.jpg) | **Craft.** Start with a club and work up to iron tools and a staff that throws light. Dig coal or char wood, make torches, and feed a furnace that goes on working while you are away. |
 | | **Or just build.** Switch on **Creative world** when you make a new one: fly, take any item, and nothing can hurt you. |
 | | **Cook.** Pick what grows in each climate and watch the pan. A good dish lifts you, or a companion, for a while. You never go hungry. |
 | | **Fight with weight.** Blades, daggers, axes, hammers, staffs, bows and fists each move in their own way, and a blow lands where the weapon does. Roll, guard, or parry at the last moment. |
-| | **Visit Greenvale Hamlet.** Its people sleep, work, eat and talk by the hour. Trade with them and take on their tasks. |
-| ![The Hollow Warden throws bolts of violet light](docs/images/warden.jpg) | **Wake the Warden.** Carry five lumen shards to the shrine for a fight in three phases. |
+| ![Thatched houses around a green, with a path and a fenced field](docs/images/hamlet.jpg) | **Visit Greenvale Hamlet.** Its people sleep, work, eat and talk by the hour. Trade with them and take on their tasks. |
+| ![The Hollow Warden raises its fists as bolts of violet light fly past the traveller](docs/images/warden.jpg) | **Wake the Warden.** Carry five lumen shards to the shrine for a fight in three phases. |
 
 ## One world, six climates
 
@@ -36,36 +38,51 @@ Each world grows from a seed, so the same seed always gives the same land.
 
 | | | |
 | --- | --- | --- |
-| ![Birches in long grass by a lake](docs/images/biome_meadow.jpg)<br>Greenvale Meadow | ![Oaks at the edge of a sandy shore](docs/images/biome_elderwood.jpg)<br>Elderwood | ![Firs and tall pines](docs/images/biome_redpine_highlands.jpg)<br>Redpine Highlands |
-| ![Snow above a still lake with firs](docs/images/biome_frostfell.jpg)<br>Frostfell | ![Dunes around a blue lagoon](docs/images/biome_dunes.jpg)<br>Sunscorch Dunes | ![Evening light on a savanna lake](docs/images/biome_savanna.jpg)<br>Amber Savanna |
+| ![Long grass, berry bushes and an oak](docs/images/biome_meadow.jpg)<br>Greenvale Meadow | ![Dense oaks above ferns and fallen branches](docs/images/biome_elderwood.jpg)<br>Elderwood | ![Tall pines and a boulder](docs/images/biome_redpine_highlands.jpg)<br>Redpine Highlands |
+| ![Snow around a still lake with firs](docs/images/biome_frostfell.jpg)<br>Frostfell | ![A blue river between high dunes](docs/images/biome_dunes.jpg)<br>Sunscorch Dunes | ![A flat-topped tree above a river in dry grass](docs/images/biome_savanna.jpg)<br>Amber Savanna |
+
+Brooks run down from the hills in new worlds, and where the ground drops away they fall.
+
+![A brook falls into its pool between rock walls](docs/images/waterfall.jpg)
 
 ## Creatures
 
-![Mossback, Pyremane, Thornkin, Hoarfen and Drifthorn in a pine forest](docs/images/evolved.jpg)
+![Scorchfang, Emberlynx and Solflarion on the Amber Savanna](docs/images/evolved.jpg)
+
+| | | |
+| --- | --- | --- |
+| ![Elderbloom, Briarox and Verdantyr in a dark forest](docs/images/wild_verdant.jpg)<br>Elderbloom, Briarox and Verdantyr | ![Leviathide, Brookfin and Marivex in dry grass](docs/images/wild_tide.jpg)<br>Leviathide, Brookfin and Marivex | ![Glacielle, Frostuft and Rimehorn in snow](docs/images/wild_frost.jpg)<br>Glacielle, Frostuft and Rimehorn |
 
 There are nine elements. Seven of them stand on one chart: Ember, Verdant, Tide, Gale, Terra, Frost and
 Tempest. It works in both directions separately, so Ember burns Verdant badly, while Verdant's own power does nothing to Ember.
 At its best an attack's elemental damage doubles. At its worst it does nothing, and only the blow itself
 counts. Umbral and Astral stand outside the chart.
 
-Some creatures also need your trust before they take their last form. A rare elemental stone lets one evolve
+Evolving changes the body, not only its size. Many last forms also need something besides the level: your trust, a
+place, the night or a rare material. A rare elemental stone lets one evolve
 before its level.
 
 | Forms | Family | Element | Nature |
 | --- | --- | --- | --- |
-| <img src="assets/textures/icons/creatures/cindlet.png" width="84" alt="Cindlet"> <img src="assets/textures/icons/creatures/pyremane.png" width="84" alt="Pyremane"> | **Cindlet** becomes **Pyremane** at level 12 | Ember | A kit with a coal-bright mane. It naps in old campfires and wakes hungry. |
-| <img src="assets/textures/icons/creatures/mossling.png" width="84" alt="Mossling"> <img src="assets/textures/icons/creatures/mossback.png" width="84" alt="Mossback"> | **Mossling** becomes **Mossback** at level 11 | Verdant | Slow, round and half garden. Birds nest on the older ones. |
-| <img src="assets/textures/icons/creatures/sproutfawn.png" width="84" alt="Sproutfawn"> <img src="assets/textures/icons/creatures/thornkin.png" width="84" alt="Thornkin"> <img src="assets/textures/icons/creatures/bramblehart.png" width="84" alt="Bramblehart"> | **Sproutfawn** becomes **Thornkin** at 14, then **Bramblehart** at 28 | Verdant | Freezes when it hears you. It thinks it looks like a bush. It is nearly right. |
-| <img src="assets/textures/icons/creatures/rillet.png" width="84" alt="Rillet"> <img src="assets/textures/icons/creatures/torrusk.png" width="84" alt="Torrusk"> | **Rillet** becomes **Torrusk** at level 12 | Tide | Never far from water, and never quite dry. Collects smooth stones. |
+| <img src="assets/textures/icons/creatures/ashclaw.png" width="72" alt="Ashclaw"> <img src="assets/textures/icons/creatures/scorchfang.png" width="72" alt="Scorchfang"> <img src="assets/textures/icons/creatures/volcaro.png" width="72" alt="Volcaro"> <img src="assets/textures/icons/creatures/magmara.png" width="72" alt="Magmara"> | **Ashclaw** becomes **Scorchfang** at level 11, then **Volcaro** at 20, then **Magmara** at 31 | Ember | Its back is still soft enough to scratch. Give it a year. |
+| <img src="assets/textures/icons/creatures/cindlet.png" width="84" alt="Cindlet"> <img src="assets/textures/icons/creatures/pyremane.png" width="84" alt="Pyremane"> <img src="assets/textures/icons/creatures/solflarion.png" width="84" alt="Solflarion"> | **Cindlet** becomes **Pyremane** at level 12, then **Solflarion** at 27 | Ember | A kit with a coal-bright mane. It naps in old campfires and wakes hungry. |
+| <img src="assets/textures/icons/creatures/flarekit.png" width="72" alt="Flarekit"> <img src="assets/textures/icons/creatures/emberlynx.png" width="72" alt="Emberlynx"> <img src="assets/textures/icons/creatures/ignivara.png" width="72" alt="Ignivara"> <img src="assets/textures/icons/creatures/pyrosage.png" width="72" alt="Pyrosage"> <img src="assets/textures/icons/creatures/infernox.png" width="72" alt="Infernox"> | **Flarekit** becomes **Emberlynx** at level 9, then **Ignivara** at 16, then **Pyrosage** at 24, then **Infernox** at 34 | Ember | A grub with a lamp in it. The shell it hatched from is still warm a week later. |
+| <img src="assets/textures/icons/creatures/mossling.png" width="84" alt="Mossling"> <img src="assets/textures/icons/creatures/mossback.png" width="84" alt="Mossback"> <img src="assets/textures/icons/creatures/elderbloom.png" width="84" alt="Elderbloom"> | **Mossling** becomes **Mossback** at level 11, then **Elderbloom** at 26 | Verdant | Slow, round and half garden. Birds nest on the older ones. |
+| <img src="assets/textures/icons/creatures/sproutfawn.png" width="84" alt="Sproutfawn"> <img src="assets/textures/icons/creatures/thornkin.png" width="84" alt="Thornkin"> <img src="assets/textures/icons/creatures/bramblehart.png" width="84" alt="Bramblehart"> | **Sproutfawn** becomes **Thornkin** at level 14, then **Bramblehart** at 28 | Verdant | Freezes when it hears you. It thinks it looks like a bush. It is nearly right. |
+| <img src="assets/textures/icons/creatures/vinelet.png" width="72" alt="Vinelet"> <img src="assets/textures/icons/creatures/briarox.png" width="72" alt="Briarox"> <img src="assets/textures/icons/creatures/verdantyr.png" width="72" alt="Verdantyr"> <img src="assets/textures/icons/creatures/grovefather.png" width="72" alt="Grovefather"> | **Vinelet** becomes **Briarox** at level 11, then **Verdantyr** at 20, then **Grovefather** at 31 | Verdant | A runner bean that has decided to go and see for itself. |
+| <img src="assets/textures/icons/creatures/droplet.png" width="72" alt="Droplet"> <img src="assets/textures/icons/creatures/brookfin.png" width="72" alt="Brookfin"> <img src="assets/textures/icons/creatures/reefstrider.png" width="72" alt="Reefstrider"> <img src="assets/textures/icons/creatures/leviathide.png" width="72" alt="Leviathide"> | **Droplet** becomes **Brookfin** at level 12, then **Reefstrider** at 21, then **Leviathide** at 32 | Tide | Mostly water. The rest is curiosity. |
+| <img src="assets/textures/icons/creatures/marivex.png" width="72" alt="Marivex"> <img src="assets/textures/icons/creatures/pelagorn.png" width="72" alt="Pelagorn"> <img src="assets/textures/icons/creatures/thalassor.png" width="72" alt="Thalassor"> <img src="assets/textures/icons/creatures/deepmaw.png" width="72" alt="Deepmaw"> | **Marivex** becomes **Pelagorn** at level 11, then **Thalassor** at 21, then **Deepmaw** at 32 | Tide | Coils round anything that floats, including fishermen. |
+| <img src="assets/textures/icons/creatures/rillet.png" width="84" alt="Rillet"> <img src="assets/textures/icons/creatures/torrusk.png" width="84" alt="Torrusk"> <img src="assets/textures/icons/creatures/abyssail.png" width="84" alt="Abyssail"> | **Rillet** becomes **Torrusk** at level 12, then **Abyssail** at 28 | Tide | Never far from water, and never quite dry. Collects smooth stones. |
 | <img src="assets/textures/icons/creatures/zephkin.png" width="84" alt="Zephkin"> <img src="assets/textures/icons/creatures/galecrest.png" width="84" alt="Galecrest"> | **Zephkin** becomes **Galecrest** at level 11 | Gale | Runs before it flies, and argues with the wind. |
 | <img src="assets/textures/icons/creatures/pebblit.png" width="84" alt="Pebblit"> <img src="assets/textures/icons/creatures/cragback.png" width="84" alt="Cragback"> | **Pebblit** becomes **Cragback** at level 13 | Terra | Eats gravel for its plates. Rolls downhill for fun. |
-| <img src="assets/textures/icons/creatures/frostuft.png" width="84" alt="Frostuft"> <img src="assets/textures/icons/creatures/hoarfen.png" width="84" alt="Hoarfen"> | **Frostuft** becomes **Hoarfen** at level 12 | Frost | Its breath leaves flowers of ice on the ground. |
-| <img src="assets/textures/icons/creatures/snowcalf.png" width="84" alt="Snowcalf"> <img src="assets/textures/icons/creatures/drifthorn.png" width="84" alt="Drifthorn"> <img src="assets/textures/icons/creatures/rimehorn.png" width="84" alt="Rimehorn"> | **Snowcalf** becomes **Drifthorn** at 15, then **Rimehorn** at 28 | Frost | Follows its herd in the furrow they leave in the snow. |
+| <img src="assets/textures/icons/creatures/frostuft.png" width="84" alt="Frostuft"> <img src="assets/textures/icons/creatures/hoarfen.png" width="84" alt="Hoarfen"> <img src="assets/textures/icons/creatures/glacielle.png" width="84" alt="Glacielle"> | **Frostuft** becomes **Hoarfen** at level 12, then **Glacielle** at 26 | Frost | Its breath leaves flowers of ice on the ground. |
+| <img src="assets/textures/icons/creatures/snowcalf.png" width="84" alt="Snowcalf"> <img src="assets/textures/icons/creatures/drifthorn.png" width="84" alt="Drifthorn"> <img src="assets/textures/icons/creatures/rimehorn.png" width="84" alt="Rimehorn"> | **Snowcalf** becomes **Drifthorn** at level 15, then **Rimehorn** at 28 | Frost | Follows its herd in the furrow they leave in the snow. |
 | <img src="assets/textures/icons/creatures/gloamwisp.png" width="84" alt="Gloamwisp"> | **Gloamwisp** | Umbral | What the Warden's light left behind. It comes out after dark. |
 
 ![The companion screen, with stats, inherited traits and skills](docs/images/companions.jpg)
 
-These 19 forms are in the game now. The plan is 27 families and 102 forms, so more are on the way.
+These 44 forms in 14 families are in the game now. Ember, Verdant and Tide are complete. The plan is 27 families and
+102 forms, so more are on the way.
 
 ## Wild neighbours
 
@@ -133,8 +150,8 @@ The game saves every two minutes and when you leave. Worlds are kept in
 
 | | |
 | --- | --- |
-| **Done** | A traveller you design · weapons that each fight their own way · fair enemies with real senses · a mentor, a starter creature and lessons · Greenvale Hamlet, with trade and tasks · cooking on seven kinds of station · recorded sound for every climate, surface and animal · brooks, waterfalls, rivers and seas · a new shape for the land · the element chart · coal, charcoal, torches and the furnace · walking and running recorded from real people, ledges to climb, last-moment dodges and finishing blows · branching evolution, loot by rarity, enemies and wildlife with their own habits |
-| **Under way** | 83 more creature forms, each family with a body of its own |
+| **Done** | A traveller you design · weapons that each fight their own way · fair enemies with real senses · a mentor, a starter creature and lessons · Greenvale Hamlet, with trade and tasks · cooking on seven kinds of station · recorded sound for every climate, surface and animal · brooks, waterfalls, rivers and seas · a new shape for the land · the element chart · coal, charcoal, torches and the furnace · walking and running recorded from real people, ledges to climb, last-moment dodges and finishing blows · evolution that changes the body, loot by rarity, enemies and wildlife with their own habits |
+| **Under way** | 58 more creature forms, each family with a body of its own |
 | **Next** | Weather · more villages and travelling traders · bosses beyond the Warden · a creature journal |
 | **Later** | Alchemy, scents and paint · farming and free building · temples, dungeons, fishing and riding · the story of the Worldroot · co-op for two to four players |
 
