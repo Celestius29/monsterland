@@ -37,6 +37,9 @@ day_calls = Dictionary[StringName, float]({&"far_raven": 0.8, &"far_eagle": 0.4,
 night_calls = Dictionary[StringName, float]({&"far_wolf": 0.9, &"far_gust": 1.4, &"far_stones": 0.3})
 water_color = Color(0.1, 0.26, 0.32, 1)
 water_clarity = 5.5
+seams = Dictionary[StringName, float]({&"coal_seam": 0.0015})
+crops = Dictionary[StringName, float]({&"frostbloom_tuft": 0.03, &"wild_potato": 0.018, &"wild_cabbage": 0.02, &"ground_nest": 0.018})
+shore_crops = Dictionary[StringName, float]({&"mussel_rock": 0.16})
 danger = 5.0
 creatures = Dictionary[StringName, float]({
 &"frostuft": 2.6,
@@ -57,6 +60,3 @@ mobs = Dictionary[StringName, float]({
 shore_mobs = Dictionary[StringName, float]({
 
 })
-seams = Dictionary[StringName, float]({&"coal_seam": 0.0015})
-crops = Dictionary[StringName, float]({&"frostbloom_tuft": 0.03, &"wild_potato": 0.018, &"wild_cabbage": 0.02, &"ground_nest": 0.018})
-shore_crops = Dictionary[StringName, float]({&"mussel_rock": 0.16})

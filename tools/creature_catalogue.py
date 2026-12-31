@@ -32,7 +32,7 @@ CHART = {
 
 # How much of an elemental ability is plain force, which no element can shrug off.
 FORCE = dict(strike=.45, dash=.45, projectile=0, burst=0, cone=0, volley=0, zone=0, mend=0, ward=0,
-             stone_toss=.5, quake=.35, warden_slam=.4, faultline=.3, feather_fan=.4, thorn_volley=.4, hail=.35, rime_shard=.3, squall=.2, undertow=.25, sandblast=.3)
+             stone_toss=.5, crystal_spit=.4, quake=.35, warden_slam=.4, faultline=.3, feather_fan=.4, thorn_volley=.4, hail=.35, rime_shard=.3, squall=.2, undertow=.25, sandblast=.3)
 # Abilities that draw on what is around their user: where, and how much is added.
 FAVOURS = dict(brine_jet=("water", .2), tidal_rush=("water", .3), undertow=("water", .3), deep_song=("water", .3), coil_crush=("water", .2), charged_ground=("water", .3),
                chain_sparks=("water", .15), whiteout=("snow", .25), frost_breath=("snow", .2), black_ice=("snow", .3), hail=("snow", .15), ice_lunge=("snow", .15),
@@ -138,6 +138,9 @@ ABILITIES = {
     "aegis": ("Aegis", "astral", "ward", 42, 13, 3, 0, .45, 0, dict(seconds=8), "Light with an edge to stand behind."),
     "sunbeam": ("Sunbeam", "astral", "cone", 20, 6, 9, 0, .60, .5, {}, "Looks at you, and shines."),
     "lumen_bolt": ("Lumen Bolt", "astral", "projectile", 16, .7, 40, 0, .05, .06, dict(speed=34), "Crystal light, focused through the staff."),
+    "bramble_reach": ("Long Reach", "tide", "strike", 13, 2.0, 3.0, 0, 0.50, .2, {}, "One arm distracts you. There are others."),
+    "gust_puff": ("Gust Puff", "gale", "projectile", 11, 2.4, 17, 0, .40, .25, dict(speed=19), "Breathes out, all at once, in your direction."),
+    "crystal_spit": ("Crystal Spit", "terra", "projectile", 14, 3.0, 17, 0, .45, .2, dict(speed=23), "A splinter of itself. It grows more."),
     "gore": ("Gore", "none", "dash", 17, 4.6, 8, 0, 0.85, 0, dict(speed=10.5), "Head down, and straight at you."),
     "pounce": ("Pounce", "none", "dash", 13, 4.2, 6, 0, 0.68, 0, dict(speed=11.5), "All four feet leave the ground."),
     "sting": ("Ember Sting", "ember", "strike", 9, 1.6, 1.3, 0, 0.42, .30, {}, "A hot needle."),
@@ -152,7 +155,7 @@ ABILITIES = {
 # How a body carries each ability out. The rest follow from their kind.
 MOTIONS = dict(
     strike="bite", projectile="spit", volley="spit", burst="stamp", mend="call", ward="call", zone="call", cone="breathe", dash="pounce",
-    ram="ram", rake="claw", bramble_lash="lash", coil_crush="lash", shade_claw="claw", stone_fist="punch", mire_lash="lash", sting="peck",
+    ram="ram", rake="claw", bramble_lash="lash", coil_crush="lash", shade_claw="claw", stone_fist="punch", mire_lash="lash", bramble_reach="lash", sting="peck",
     gore="charge", boulder_charge="charge", tidal_rush="charge", cinder_dash="charge", dread_howl="call", spore_burst="call", squall="call",
     quake="stamp", stone_toss="ram", feather_fan="call")
 # Seconds of helplessness after it.
@@ -163,8 +166,10 @@ ROLES = {
     "even": (1, 1, 1, 1), "fast": (.86, 1.08, .82, 1.2), "heavy": (1.2, 1.1, 1.2, .82), "ranged": (.9, 1.16, .86, 1.0),
     "guard": (1.28, .84, 1.35, .84), "support": (1.12, .84, 1.08, 1.0), "control": (1.02, 1.0, 1.0, .94),
 }
-STAGES = {1: (40, 11, 9, 4.9), 2: (86, 20, 15, 5.7), 3: (128, 28, 22, 6.1)}
-REWARDS = {1: 16, 2: 52, 3: 120}
+# A family's youngest, middle and grown form: health, attack, defence, speed. Lines of four and
+# five forms take steps in between, so that every grown creature is worth the same.
+GROWTH = ((40, 11, 9, 4.9), (86, 20, 15, 5.7), (128, 28, 22, 6.1))
+REWARDS = (16, 52, 120)
 
 # element: common material, uncommon material, stone
 MATERIALS = {
@@ -189,141 +194,152 @@ def to(into, level, **more):
     return dict(into=into, level=level, **more)
 
 
-# Each family: element, lineage, moods by stage, voice, pitch of the youngest, bond difficulty of
-# the youngest, forms. Forms after the first list how they are reached in `via`.
+# The 27 families and 102 forms, with names that are fixed. Each family: element, lineage, the
+# body all its forms are built on, moods by form, bond difficulty of the youngest, forms. Forms
+# after the first list how they are reached in `via`. No two families share a body.
 FAMILIES = [
-    dict(element="ember", lineage="cinder", moods=(SKITTISH, TERRITORIAL, TERRITORIAL), bond=.20, night=False, forms=[
+    dict(element="ember", lineage="cinder", plan="compact fire mammal", moods=(SKITTISH, TERRITORIAL, TERRITORIAL), bond=.20, night=False, forms=[
         F("cindlet", "Cindlet", "even", (.24, .62), "nip spark_spit", "hot_blood", "A kit with a coal-bright mane. It naps in old campfires and wakes hungry."),
         F("pyremane", "Pyremane", "even", (.45, 1.4), "nip spark_spit wildfire", "hot_blood", "Its mane burns hotter the longer it runs. Grass grows back greener behind it.", via=to("", 12)),
-        F("solmane", "Solmane", "fast", (.55, 1.75), "rake cinder_dash wildfire", "glass_edge", "It ran at the horizon until some of the sun came off on it.", via=to("", 26, hour="day", bond=30, calling="Speed and fire. Hits hard, and is easily hurt.")),
-        F("emberward", "Emberward", "guard", (.62, 1.65), "ram coal_hide ash_breath", "thick_coat", "Sleeps across doorways. No house it has chosen has ever gone cold.", via=to("", 26, hour="night", bond=30, calling="A guardian. Slow, thick-coated, and hard to move."))]),
-    dict(element="ember", lineage="basalt", moods=(TERRITORIAL, TERRITORIAL, HOSTILE), bond=.34, night=False, forms=[
-        F("smoldkit", "Smoldkit", "heavy", (.27, .66), "rake spark_spit", "stone_plates", "Its back is still soft enough to scratch. Give it a year."),
-        F("ashclaw", "Ashclaw", "heavy", (.52, 1.35), "rake ash_breath cinder_dash", "stone_plates", "It walks the edges of old lava flows and leaves footprints that smoke.", via=to("", 14)),
-        F("calderox", "Calderox", "heavy", (.80, 1.95), "ram magma_pool wildfire", "stone_plates", "A small volcano with opinions.", via=to("", 28, items=dict(heat_gland=2)))]),
-    dict(element="ember", lineage="pyre", moods=(SKITTISH, TERRITORIAL, TERRITORIAL), bond=.36, night=False, forms=[
-        F("flickerling", "Flickerling", "ranged", (.20, .55), "nip spark_spit", "tailwind", "Hatches in ash. The shell is still warm a week later."),
-        F("pyrewing", "Pyrewing", "ranged", (.36, 1.2), "rake sunflare stoop", "tailwind", "Rides the hot air over burnt ground, and does not look down.", via=to("", 15)),
-        F("volcaro", "Volcaro", "ranged", (.58, 2.1), "rake stoop sunflare wildfire", "keen_strike", "Sailors take it for a second sunset.", via=to("", 30, bond=35))]),
+        F("solflarion", "Solflarion", "fast", (.60, 1.9), "rake cinder_dash wildfire sunflare", "daybright", "It ran at the horizon until some of the sun came off on it.", via=to("", 27, bond=30))]),
+    dict(element="ember", lineage="basalt", plan="armoured volcanic reptile", moods=(SKITTISH, TERRITORIAL, TERRITORIAL, HOSTILE), bond=.34, night=False, forms=[
+        F("ashclaw", "Ashclaw", "heavy", (.27, .55), "rake spark_spit", "stone_plates", "Its back is still soft enough to scratch. Give it a year."),
+        F("scorchfang", "Scorchfang", "heavy", (.42, .95), "rake ash_breath cinder_dash", "stone_plates", "It walks the edges of old lava flows and leaves footprints that smoke.", via=to("", 11)),
+        F("volcaro", "Volcaro", "heavy", (.68, 1.6), "ram ash_breath magma_pool", "stone_plates", "The vents along its back opened one winter, and have not closed since.", via=to("", 20)),
+        F("magmara", "Magmara", "heavy", (.95, 2.4), "ram magma_pool coal_hide wildfire", "unmoved", "A small volcano with opinions.", via=to("", 31, items=dict(heat_gland=2)))]),
+    dict(element="ember", lineage="pyre", plan="many-winged fire insect", moods=(SKITTISH, SKITTISH, TERRITORIAL, TERRITORIAL, TERRITORIAL), bond=.36, night=False, forms=[
+        F("flarekit", "Flarekit", "ranged", (.20, .45), "nip spark_spit", "tailwind", "A grub with a lamp in it. The shell it hatched from is still warm a week later."),
+        F("emberlynx", "Emberlynx", "fast", (.26, .85), "rake spark_spit", "tailwind", "It has just found out about its wings, and has not found out about windows.", via=to("", 9), hovers=True),
+        F("ignivara", "Ignivara", "ranged", (.36, 1.3), "rake sunflare stoop", "keen_strike", "Four wings, and none of them agree. It flies beautifully.", via=to("", 16), hovers=True),
+        F("pyrosage", "Pyrosage", "control", (.46, 1.8), "rake sunflare magma_pool", "still_mind", "Folds its forelegs and thinks. Candles burn lower while it does.", via=to("", 24), hovers=True),
+        F("infernox", "Infernox", "ranged", (.70, 2.5), "rake stoop sunflare wildfire", "glass_edge", "Sailors take it for a second sunset.", via=to("", 34, bond=35), hovers=True)]),
 
-    dict(element="verdant", lineage="grove", moods=(CALM, CALM, TERRITORIAL), bond=.12, night=False, forms=[
+    dict(element="verdant", lineage="grove", plan="moss-grown tortoise-like walker", moods=(CALM, CALM, TERRITORIAL), bond=.12, night=False, forms=[
         F("mossling", "Mossling", "support", (.28, .55), "nip bramble_lash greenmend", "deep_roots", "Slow, round and half garden. Birds nest on the older ones."),
         F("mossback", "Mossback", "guard", (.60, 1.2), "ram bark_ward greenmend", "deep_roots", "Stands still so long that people have picnicked on it.", via=to("", 11)),
-        F("eldermoss", "Eldermoss", "support", (.95, 2.1), "stomp root_snare greenmend", "deep_roots", "The tree on its back is older than the village. So is the village's name for it.", via=to("", 26, hour="day", bond=30, calling="A healer. Keeps its friends standing.")),
-        F("fangroot", "Fangroot", "heavy", (.80, 1.7), "bramble_lash thorn_volley root_snare", "thorned", "Something under the forest was tired of being stepped on.", via=to("", 26, hour="night", bond=30, calling="A fighter. Holds enemies down and hurts whoever hits it."))]),
-    dict(element="verdant", lineage="thorn", moods=(SKITTISH, SKITTISH, TERRITORIAL), bond=.26, night=False, forms=[
+        F("elderbloom", "Elderbloom", "support", (1.0, 2.5), "stomp root_snare petal_storm greenmend", "deep_roots", "The tree on its back is older than the village. So is the village's name for it.", via=to("", 26, bond=30))]),
+    dict(element="verdant", lineage="thorn", plan="antlered woodland runner", moods=(SKITTISH, SKITTISH, TERRITORIAL), bond=.26, night=False, forms=[
         F("sproutfawn", "Sproutfawn", "fast", (.22, .80), "nip thorn_volley", "tailwind", "Freezes when it hears you. It thinks it looks like a bush. It is nearly right."),
         F("thornkin", "Thornkin", "fast", (.36, 1.55), "ram thorn_volley bramble_lash", "thorned", "Walks through brambles as if they had parted for it. They have.", via=to("", 14)),
         F("bramblehart", "Bramblehart", "control", (.46, 2.0), "ram root_snare thorn_volley greenmend", "thorned", "Keeper of old woods. Saplings lean towards it as it passes.", via=to("", 28, biome="elderwood"))]),
-    dict(element="verdant", lineage="blossom", moods=(CALM, CALM, TERRITORIAL), bond=.30, night=False, forms=[
-        F("budkin", "Budkin", "support", (.26, .60), "nip bramble_lash", "big_heart", "The bud on its head opens when it is happy. Nobody has told it."),
-        F("petalbrow", "Petalbrow", "support", (.50, 1.3), "ram petal_storm greenmend", "big_heart", "Bees follow it about. It has given up arguing.", via=to("", 15)),
-        F("bloomhart", "Bloomhart", "heavy", (.82, 2.5), "stomp petal_storm bark_ward greenmend", "big_heart", "Spring comes first to wherever it slept in winter.", via=to("", 30, bond=35, items=dict(bloom_pollen=2)))]),
+    dict(element="verdant", lineage="vine", plan="legless serpent of plant segments", moods=(SKITTISH, CALM, TERRITORIAL, TERRITORIAL), bond=.32, night=False, forms=[
+        F("vinelet", "Vinelet", "control", (.18, .40), "nip bramble_lash", "deep_roots", "A runner bean that has decided to go and see for itself."),
+        F("briarox", "Briarox", "control", (.32, .95), "coil_crush thorn_volley root_snare", "thorned", "Hedges have been cut back by people who then heard the hedge object.", via=to("", 11)),
+        F("verdantyr", "Verdantyr", "control", (.48, 1.6), "coil_crush petal_storm root_snare", "thorned", "Flowers in the order of the months, from head to tail.", via=to("", 20)),
+        F("grovefather", "Grovefather", "guard", (.75, 2.6), "coil_crush root_snare bark_ward greenmend", "big_heart", "Lies in a ring round the oldest trees. Some of the oldest trees are part of it.", via=to("", 31, items=dict(bloom_pollen=2)))]),
 
-    dict(element="tide", lineage="current", moods=(SKITTISH, CALM, TERRITORIAL), bond=.20, night=False, shore=True, forms=[
+    dict(element="tide", lineage="current", plan="amphibious river mammal", moods=(SKITTISH, CALM, TERRITORIAL), bond=.20, night=False, shore=True, forms=[
         F("rillet", "Rillet", "even", (.22, .55), "nip brine_jet", "slick_hide", "Never far from water, and never quite dry. Collects smooth stones."),
         F("torrusk", "Torrusk", "heavy", (.60, 1.25), "ram brine_jet undertow", "slick_hide", "It ploughs river ice with its tusks so that others can drink.", via=to("", 12)),
-        F("maelstrusk", "Maelstrusk", "guard", (.95, 1.85), "ram brine_shell undertow", "unmoved", "Rivers have moved to go around it.", via=to("", 26, bond=30, hour="day", calling="A wall of muscle. Takes the blows meant for you.")),
-        F("riverlance", "Riverlance", "fast", (.48, 1.35), "rake tidal_rush brine_jet", "slick_hide", "By the time you have seen it, it was upstream.", via=to("", 26, bond=30, hour="night", calling="Quick and slippery. In, bite, and gone."))]),
-    dict(element="tide", lineage="serpent", moods=(SKITTISH, TERRITORIAL, HOSTILE), bond=.36, night=False, shore=True, forms=[
-        F("brinelet", "Brinelet", "control", (.18, .55), "nip brine_jet", "slick_hide", "Coils round anything that floats, including fishermen."),
-        F("marivex", "Marivex", "control", (.40, 1.5), "coil_crush brine_jet undertow", "slick_hide", "Reefs grow where it sheds its skin.", via=to("", 15)),
-        F("leviathorn", "Leviathorn", "control", (.62, 2.4), "coil_crush tidal_rush deep_song", "lifedrinker", "Old charts draw it in the margins. The margins were a guess.", via=to("", 30, items=dict(river_pearl=2)))]),
-    dict(element="tide", lineage="deep", moods=(CALM, CALM, TERRITORIAL), bond=.40, night=False, shore=True, forms=[
-        F("finnip", "Finnip", "support", (.24, .60), "nip brine_jet", "big_heart", "Forgets that it cannot swim through air, and so it can.", hovers=True),
-        F("surgefin", "Surgefin", "support", (.50, 1.3), "ram soft_rain brine_jet", "big_heart", "Follows rain clouds inland and sings to them.", via=to("", 16), hovers=True),
-        F("abyssail", "Abyssail", "support", (1.0, 2.6), "ram deep_song soft_rain undertow", "big_heart", "Its song has been going on since before there was a shore to hear it from.", via=to("", 32, bond=40), hovers=True)]),
+        F("abyssail", "Abyssail", "heavy", (1.0, 2.2), "ram tidal_rush deep_song undertow", "big_heart", "It raised a sail against the current one day, and the current stopped.", via=to("", 28, bond=30))]),
+    dict(element="tide", lineage="serpent", plan="long marine serpent", moods=(SKITTISH, SKITTISH, TERRITORIAL, HOSTILE), bond=.36, night=False, shore=True, forms=[
+        F("marivex", "Marivex", "control", (.18, .50), "nip brine_jet", "slick_hide", "Coils round anything that floats, including fishermen."),
+        F("pelagorn", "Pelagorn", "control", (.32, 1.1), "coil_crush brine_jet undertow", "slick_hide", "Reefs grow where it sheds its skin.", via=to("", 11)),
+        F("thalassor", "Thalassor", "control", (.48, 1.8), "coil_crush tidal_rush undertow", "lifedrinker", "Its fins stand up when the tide turns. The tide has learned to wait for them.", via=to("", 21)),
+        F("deepmaw", "Deepmaw", "heavy", (.75, 2.7), "coil_crush tidal_rush deep_song undertow", "lifedrinker", "Old charts draw it in the margins. The margins were a guess.", via=to("", 32, items=dict(river_pearl=2)))]),
+    dict(element="tide", lineage="reef", plan="many-armed reef dweller", moods=(CALM, SKITTISH, CALM, TERRITORIAL), bond=.40, night=False, shore=True, forms=[
+        F("droplet", "Droplet", "support", (.20, .45), "nip brine_jet", "slick_hide", "Mostly water. The rest is curiosity.", hovers=True),
+        F("brookfin", "Brookfin", "support", (.32, .85), "bramble_reach brine_jet", "slick_hide", "Eight arms, and it still drops things.", via=to("", 12)),
+        F("reefstrider", "Reefstrider", "guard", (.55, 1.5), "bramble_reach brine_shell soft_rain", "unmoved", "Walks the shallows with a reef on its back. Fish pay it no rent.", via=to("", 21)),
+        F("leviathide", "Leviathide", "guard", (.95, 2.4), "bramble_reach brine_shell deep_song undertow", "unmoved", "Its hide has harbours in it. Ships have been known to use them.", via=to("", 32, bond=35))]),
 
-    dict(element="gale", lineage="sky", moods=(SKITTISH, TERRITORIAL, TERRITORIAL), bond=.18, night=False, forms=[
+    dict(element="gale", lineage="sky", plan="small feathered flier", moods=(SKITTISH, TERRITORIAL, TERRITORIAL), bond=.18, night=False, forms=[
         F("zephkin", "Zephkin", "fast", (.18, .62), "nip gust_dart", "tailwind", "Runs before it flies, and argues with the wind."),
         F("galecrest", "Galecrest", "fast", (.42, 1.8), "nip gust_dart squall", "tailwind", "Too heavy to fly far, too fast to need to.", via=to("", 11)),
-        F("cirrustal", "Cirrustal", "fast", (.45, 2.0), "rake stoop feather_fan", "glass_edge", "It has never once landed where it meant to, and never once minded.", via=to("", 26, hour="day", bond=30, calling="The fastest thing alive. Strikes and is away.")),
-        F("hurricrest", "Hurricrest", "control", (.60, 2.3), "ram headwind squall", "unmoved", "Doors slam three valleys away when it is cross.", via=to("", 26, hour="night", bond=30, calling="Throws the wind about. Keeps enemies off balance."))]),
-    dict(element="gale", lineage="talon", moods=(SKITTISH, TERRITORIAL, TERRITORIAL), bond=.32, night=False, forms=[
-        F("downlet", "Downlet", "even", (.22, .60), "nip gust_dart", "keen_strike", "All eyes and fluff. The talons are already full size."),
-        F("skyrill", "Skyrill", "even", (.45, 1.6), "rake stoop gust_dart", "keen_strike", "Picks one crag and glares at everything visible from it.", via=to("", 15)),
-        F("stratowing", "Stratowing", "even", (.65, 2.2), "rake stoop headwind", "keen_strike", "Half beast, all sky. It walks only to be polite.", via=to("", 29, biome="redpine_highlands"))]),
-    dict(element="gale", lineage="tempestrix", moods=(SKITTISH, SKITTISH, TERRITORIAL), bond=.38, night=False, forms=[
-        F("breezel", "Breezel", "ranged", (.18, .60), "nip feather_fan", "tailwind", "Its tail is longer than it is. It keeps tripping on it."),
-        F("squallwing", "Squallwing", "ranged", (.38, 1.4), "rake feather_fan squall", "tailwind", "Dances before a storm, and some say to bring one.", via=to("", 16)),
-        F("tempestrix", "Tempestrix", "ranged", (.56, 2.2), "rake stoop feather_fan squall", "tailwind", "Where its tail feathers fall, the wind blows for a year.", via=to("", 31, bond=35))]),
+        F("tempestrix", "Tempestrix", "ranged", (.58, 2.4), "rake stoop feather_fan squall", "tailwind", "Where its tail feathers fall, the wind blows for a year.", via=to("", 28, bond=30))]),
+    dict(element="gale", lineage="glider", plan="long-winged glider", moods=(SKITTISH, SKITTISH, TERRITORIAL, TERRITORIAL), bond=.32, night=False, forms=[
+        F("skyrill", "Skyrill", "even", (.22, .55), "nip gust_dart", "tailwind", "All elbows on the ground. In the air it is an answer to a question."),
+        F("cloudrazor", "Cloudrazor", "even", (.36, 1.0), "rake stoop gust_dart", "keen_strike", "Turns so tightly that clouds come apart behind it.", via=to("", 12)),
+        F("aetherwing", "Aetherwing", "even", (.50, 1.6), "rake stoop headwind", "keen_strike", "Has not landed since spring. It eats, sleeps and quarrels up there.", via=to("", 21)),
+        F("skydrake", "Skydrake", "even", (.75, 2.3), "rake stoop headwind squall", "keen_strike", "Its shadow crosses a valley before it does.", via=to("", 32, biome="redpine_highlands"))]),
+    dict(element="gale", lineage="buoyant", plan="buoyant drifter without limbs", moods=(CALM, CALM, SKITTISH, CALM, TERRITORIAL), bond=.38, night=False, forms=[
+        F("whiflet", "Whiflet", "control", (.20, .60), "gust_puff", "tailwind", "Breathes in, goes up. Breathes out, goes elsewhere.", hovers=True),
+        F("cycloroc", "Cycloroc", "control", (.32, 1.0), "gust_puff headwind", "tailwind", "Spins to think. Do not ask it anything near a haystack.", via=to("", 9), hovers=True),
+        F("vayurath", "Vayurath", "control", (.44, 1.5), "gust_puff headwind squall", "still_mind", "Trails its veils through the treetops to hear what they are saying.", via=to("", 17), hovers=True),
+        F("stormsoar", "Stormsoar", "control", (.60, 2.1), "gust_puff headwind squall", "unmoved", "Weather gathers under it, the way ducklings do.", via=to("", 25), hovers=True),
+        F("aetherion", "Aetherion", "control", (.85, 2.9), "gust_puff feather_fan headwind squall", "unmoved", "A piece of sky that decided to stay in one place.", via=to("", 35, bond=40), hovers=True)]),
 
-    dict(element="terra", lineage="crag", moods=(CALM, TERRITORIAL, TERRITORIAL), bond=.22, night=False, forms=[
+    dict(element="terra", lineage="crag", plan="armoured four-legged boulder", moods=(CALM, TERRITORIAL, TERRITORIAL), bond=.22, night=False, forms=[
         F("pebblit", "Pebblit", "guard", (.26, .55), "nip stone_toss", "stone_plates", "Eats gravel for its plates. Rolls downhill for fun."),
         F("cragback", "Cragback", "guard", (.70, 1.5), "ram stone_toss quake", "stone_plates", "A walking outcrop. Iron veins show between its oldest plates.", via=to("", 13)),
-        F("bouldreign", "Bouldreign", "guard", (1.05, 2.2), "ram stone_ward quake", "unmoved", "Goats live on it. It is glad of the company.", via=to("", 27, hour="day", bond=30, calling="Nothing gets past it. The hardest hide there is.")),
-        F("quakejaw", "Quakejaw", "heavy", (.90, 1.9), "ram boulder_charge faultline", "keen_strike", "Bites hills. Has favourites.", via=to("", 27, hour="night", bond=30, calling="Charges first. Splits the ground and its enemies."))]),
-    dict(element="terra", lineage="quarry", moods=(TERRITORIAL, TERRITORIAL, HOSTILE), bond=.32, night=False, forms=[
-        F("gritpup", "Gritpup", "heavy", (.25, .55), "nip sandblast", "stone_plates", "Digs up your garden, then sits in the hole and looks proud."),
-        F("dustram", "Dustram", "heavy", (.60, 1.35), "ram sandblast boulder_charge", "stone_plates", "The dunes move because it walks under them.", via=to("", 14)),
-        F("quarrox", "Quarrox", "heavy", (.85, 1.95), "ram boulder_charge sandblast faultline", "stone_plates", "Miners follow its trail. It has better taste than their maps.", via=to("", 28, biome="dunes"))]),
-    dict(element="terra", lineage="colossus", moods=(CALM, CALM, TERRITORIAL), bond=.42, night=False, forms=[
-        F("claylet", "Claylet", "guard", (.26, .62), "nip stone_toss", "big_heart", "Soft when it rains. Do not let it sit on the rug."),
-        F("slatehide", "Slatehide", "guard", (.62, 1.5), "ram stone_ward quake", "unmoved", "Counts its steps. It is saving them.", via=to("", 17)),
-        F("terragorn", "Terragorn", "guard", (1.15, 2.7), "stomp faultline stone_ward quake", "unmoved", "The hill got up.", via=to("", 33, items=dict(geode_chip=3)))]),
+        F("terragorn", "Terragorn", "guard", (1.15, 2.7), "stomp faultline stone_ward quake", "unmoved", "The hill got up.", via=to("", 29, items=dict(geode_chip=3)))]),
+    dict(element="terra", lineage="quarry", plan="burrowing desert arthropod", moods=(SKITTISH, TERRITORIAL, HOSTILE, HOSTILE), bond=.32, night=False, forms=[
+        F("dustram", "Dustram", "heavy", (.25, .42), "nip sandblast", "stone_plates", "Digs up your garden, then sits in the hole and looks proud."),
+        F("sandmaw", "Sandmaw", "heavy", (.42, .75), "rake sandblast boulder_charge", "stone_plates", "The only thing it leaves above the sand is a question.", via=to("", 11)),
+        F("dunecrusher", "Dunecrusher", "heavy", (.66, 1.25), "rake sandblast boulder_charge", "stone_plates", "The dunes move because it walks under them.", via=to("", 20)),
+        F("bastionmaw", "Bastionmaw", "heavy", (.98, 2.0), "rake boulder_charge sandblast faultline", "unmoved", "Caravans have camped on it, and paid it for the shade.", via=to("", 31, biome="dunes"))]),
+    dict(element="terra", lineage="colossus", plan="crystal-bearing living stone", moods=(CALM, CALM, TERRITORIAL, TERRITORIAL), bond=.42, night=False, forms=[
+        F("shardlet", "Shardlet", "ranged", (.22, .50), "crystal_spit", "glass_edge", "Found inside a geode, asleep. Breakfast is more geode."),
+        F("quartzorn", "Quartzorn", "ranged", (.40, 1.1), "crystal_spit stone_ward", "stone_plates", "Hums when the light is right. It is always the same note.", via=to("", 12)),
+        F("geolithar", "Geolithar", "guard", (.70, 1.8), "stomp crystal_spit stone_ward", "unmoved", "Pieces of it move on their own errands, and come back for supper.", via=to("", 22)),
+        F("obsidrake", "Obsidrake", "ranged", (.95, 2.6), "rake crystal_spit faultline quake", "glass_edge", "Black glass, folded into a shape that remembers dragons.", via=to("", 33, bond=35))]),
 
-    dict(element="frost", lineage="hoar", moods=(SKITTISH, SKITTISH, TERRITORIAL), bond=.22, night=False, forms=[
+    dict(element="frost", lineage="hoar", plan="arctic furred mammal", moods=(SKITTISH, SKITTISH, TERRITORIAL), bond=.22, night=False, forms=[
         F("frostuft", "Frostuft", "even", (.24, .70), "nip rime_shard", "thick_coat", "Its breath leaves flowers of ice on the ground."),
         F("hoarfen", "Hoarfen", "even", (.40, 1.25), "nip rime_shard whiteout", "thick_coat", "You will see its breath, then its eyes, then nothing.", via=to("", 12)),
-        F("auroravane", "Auroravane", "support", (.48, 1.6), "nip snow_ward rime_shard whiteout", "still_mind", "On clear nights its tail is still glowing at breakfast.", via=to("", 26, hour="night", bond=30, calling="Calm and shielding. Slows everything around it.")),
-        F("winterfang", "Winterfang", "fast", (.55, 1.55), "rake ice_lunge frost_breath", "keen_strike", "The first cold morning of the year is it, passing.", via=to("", 26, hour="day", bond=30, calling="A hunter on the ice. Fast, and it bites."))]),
-    dict(element="frost", lineage="glacier", moods=(SKITTISH, TERRITORIAL, HOSTILE), bond=.34, night=False, forms=[
-        F("sleetling", "Sleetling", "fast", (.22, .62), "nip rime_shard", "slick_hide", "Made of elbows and icicles."),
-        F("glacielle", "Glacielle", "fast", (.42, 1.3), "rake ice_lunge rime_shard", "glass_edge", "You can see the river under its skin.", via=to("", 15)),
-        F("permafrax", "Permafrax", "control", (.62, 1.85), "rake ice_lunge hail black_ice", "keen_strike", "It does not melt. It has been asked to.", via=to("", 29, biome="frostfell"))]),
-    dict(element="frost", lineage="rime", moods=(CALM, CALM, TERRITORIAL), bond=.36, night=False, forms=[
+        F("glacielle", "Glacielle", "support", (.55, 1.7), "nip snow_ward rime_shard whiteout", "still_mind", "On clear nights its tail is still glowing at breakfast.", via=to("", 26, hour="night", bond=30))]),
+    dict(element="frost", lineage="rime", plan="heavy horned grazer", moods=(CALM, CALM, TERRITORIAL), bond=.36, night=False, forms=[
         F("snowcalf", "Snowcalf", "guard", (.30, .75), "nip rime_shard", "thick_coat", "Follows its herd in the furrow they leave in the snow."),
         F("drifthorn", "Drifthorn", "guard", (.60, 1.45), "ram snow_ward whiteout", "thick_coat", "Carries a snowdrift on its shoulders into June.", via=to("", 15)),
         F("rimehorn", "Rimehorn", "heavy", (.88, 2.1), "ram frost_breath snow_ward whiteout", "unmoved", "Leads the herd through storms by the hum of its horns.", via=to("", 28, bond=25))]),
+    dict(element="frost", lineage="glacier", plan="ice predator with six or more legs", moods=(SKITTISH, TERRITORIAL, TERRITORIAL, HOSTILE, HOSTILE), bond=.38, night=False, forms=[
+        F("chillbit", "Chillbit", "fast", (.20, .34), "nip rime_shard", "slick_hide", "Made of elbows and icicles."),
+        F("cryowolf", "Cryowolf", "fast", (.32, .70), "rake rime_shard", "slick_hide", "Six feet, and never the same one slipping.", via=to("", 9)),
+        F("borealisk", "Borealisk", "fast", (.45, 1.05), "rake ice_lunge rime_shard", "glass_edge", "You can see the river under its skin.", via=to("", 17)),
+        F("winterfang", "Winterfang", "fast", (.62, 1.5), "rake ice_lunge frost_breath", "keen_strike", "The first cold morning of the year is it, passing.", via=to("", 25)),
+        F("nullglacier", "Nullglacier", "control", (.95, 2.2), "rake ice_lunge hail black_ice", "unmoved", "It does not melt. It has been asked to.", via=to("", 35, biome="frostfell"))]),
 
-    dict(element="tempest", lineage="volt", moods=(SKITTISH, SKITTISH, TERRITORIAL), bond=.24, night=False, forms=[
-        F("voltkit", "Voltkit", "fast", (.22, .62), "static_snap arc_bolt", "overcharge", "Rub it one way and it purrs. The other way, your hat comes off."),
-        F("voltrace", "Voltrace", "fast", (.40, 1.25), "static_snap flash_step arc_bolt", "overcharge", "Races lightning to the ground. It is level on points.", via=to("", 13)),
-        F("fulgurmane", "Fulgurmane", "ranged", (.52, 1.6), "static_snap chain_sparks thunderclap", "overcharge", "Trees near its den have all been struck. It was only stretching.", via=to("", 27, hour="night", bond=30, calling="A walking storm. Strikes many at once.")),
-        F("boltstride", "Boltstride", "fast", (.45, 1.6), "static_snap flash_step arc_bolt thunderclap", "tailwind", "The thunder is how you know it has already left.", via=to("", 27, hour="day", bond=30, calling="Pure speed. Never where you aimed."))]),
-    dict(element="tempest", lineage="prowl", moods=(TERRITORIAL, TERRITORIAL, HOSTILE), bond=.36, night=False, forms=[
-        F("statikit", "Statikit", "even", (.24, .60), "rake static_snap", "keen_strike", "Its fur stands up before the weather changes, and stays up."),
-        F("stormlynx", "Stormlynx", "even", (.48, 1.25), "rake flash_step charged_ground", "keen_strike", "It hunts in the seconds between flash and thunder.", via=to("", 15)),
-        F("thunderpard", "Thunderpard", "heavy", (.68, 1.7), "rake flash_step charged_ground thunderclap", "overcharge", "Every storm has one at the middle of it, asleep.", via=to("", 29, items=dict(storm_crystal=2)))]),
-    dict(element="tempest", lineage="drake", moods=(SKITTISH, TERRITORIAL, HOSTILE), bond=.44, night=False, forms=[
-        F("sparkwyrm", "Sparkwyrm", "ranged", (.22, .60), "nip arc_bolt", "slick_hide", "Tastes metal to see if it is a friend."),
-        F("squalldrake", "Squalldrake", "ranged", (.48, 1.5), "rake arc_bolt storm_breath", "slick_hide", "Its wings came in crooked. Lightning is not straight either.", via=to("", 17)),
-        F("thundrake", "Thundrake", "ranged", (.80, 2.6), "rake storm_breath chain_sparks thunderclap", "overcharge", "It opens its wings and the sky remembers something.", via=to("", 33, bond=40))]),
+    dict(element="tempest", lineage="volt", plan="electric cat", moods=(SKITTISH, SKITTISH, TERRITORIAL), bond=.24, night=False, forms=[
+        F("voltkit", "Voltkit", "fast", (.22, .55), "static_snap arc_bolt", "overcharge", "Rub it one way and it purrs. The other way, your hat comes off."),
+        F("stormlynx", "Stormlynx", "fast", (.44, 1.2), "static_snap flash_step arc_bolt", "overcharge", "It hunts in the seconds between flash and thunder.", via=to("", 13)),
+        F("thundrake", "Thundrake", "ranged", (.70, 1.9), "static_snap flash_step chain_sparks thunderclap", "overcharge", "Trees near its den have all been struck. It was only stretching.", via=to("", 28, bond=30))]),
+    dict(element="tempest", lineage="eel", plan="fast electric ribbon", moods=(TERRITORIAL, TERRITORIAL, HOSTILE, HOSTILE), bond=.36, night=False, forms=[
+        F("sparkit", "Sparkit", "fast", (.18, .40), "static_snap", "slick_hide", "Tastes metal to see if it is a friend."),
+        F("arcjaw", "Arcjaw", "fast", (.30, .80), "static_snap flash_step", "slick_hide", "Lightning is not straight either.", via=to("", 11)),
+        F("voltigris", "Voltigris", "fast", (.44, 1.3), "static_snap flash_step charged_ground", "keen_strike", "Striped, so that you can count the volts.", via=to("", 20)),
+        F("stormrend", "Stormrend", "ranged", (.66, 2.1), "static_snap flash_step storm_breath charged_ground", "keen_strike", "Every storm has one at the middle of it, asleep.", via=to("", 31, items=dict(storm_crystal=2)))]),
+    dict(element="tempest", lineage="nimbus", plan="floating storm with conducting limbs", moods=(CALM, SKITTISH, TERRITORIAL, TERRITORIAL, HOSTILE), bond=.44, night=False, forms=[
+        F("nimbuspry", "Nimbuspry", "ranged", (.22, .60), "arc_bolt", "overcharge", "A cloud the size of a cat. It rains on your boots to say hello.", hovers=True),
+        F("tempestrel", "Tempestrel", "ranged", (.32, 1.0), "arc_bolt chain_sparks", "overcharge", "It has grown feelers, and feels everything, mostly at once.", via=to("", 10), hovers=True),
+        F("fulgarion", "Fulgarion", "ranged", (.46, 1.5), "arc_bolt chain_sparks charged_ground", "overcharge", "Rings of copper turn in it. Nobody has found out who made them.", via=to("", 17), hovers=True),
+        F("squallrend", "Squallrend", "ranged", (.62, 2.1), "arc_bolt chain_sparks storm_breath", "overcharge", "Rides ahead of the front to choose where it will break.", via=to("", 26), hovers=True),
+        F("stormborn", "Stormborn", "ranged", (.90, 3.0), "arc_bolt storm_breath chain_sparks thunderclap", "overcharge", "It opens its arms and the sky remembers something.", via=to("", 36, bond=40), hovers=True)]),
 
-    dict(element="umbral", lineage="gloam", moods=(SKITTISH, TERRITORIAL, TERRITORIAL), bond=.28, night=True, forms=[
-        F("gloamling", "Gloamling", "even", (.22, .58), "nip gloam_bolt", "night_hunter", "Two eyes at the end of the garden. Leave out a berry."),
-        F("duskprowl", "Duskprowl", "even", (.40, 1.15), "shade_claw night_rush gloam_bolt", "night_hunter", "It is never in the room. The room is just darker.", via=to("", 13)),
-        F("nightveil", "Nightveil", "support", (.46, 1.5), "shade_claw veil dread_howl", "still_mind", "Sleepers who feel watched and are not afraid are being watched by this.", via=to("", 27, bond=45, calling="A quiet protector. Hides its friends, and weakens the rest.")),
-        F("dreadgloam", "Dreadgloam", "heavy", (.60, 1.65), "shade_claw night_rush dusk_breath", "lifedrinker", "The reason for the saying about whistling after dark.", via=to("", 27, hour="night", calling="A hunter. Feeds on what it hurts."))]),
-    dict(element="umbral", lineage="shade", moods=(TERRITORIAL, HOSTILE, HOSTILE), bond=.40, night=True, forms=[
-        F("shadekit", "Shadekit", "fast", (.23, .55), "rake shade_claw", "lifedrinker", "Bites its own shadow. Sometimes the shadow starts it."),
-        F("umbraclaw", "Umbraclaw", "fast", (.50, 1.3), "shade_claw night_rush dread_howl", "lifedrinker", "Stands where the moonlight stops.", via=to("", 16)),
-        F("voidfang", "Voidfang", "fast", (.68, 1.8), "shade_claw night_rush void_pool", "lifedrinker", "Its footprints are deeper than they should be. Do not step in one.", via=to("", 30, items=dict(dusk_essence=2)))]),
-    dict(element="umbral", lineage="void", moods=(SKITTISH, TERRITORIAL, HOSTILE), bond=.48, night=True, forms=[
-        F("murklet", "Murklet", "control", (.20, .60), "nip gloam_bolt", "still_mind", "Hides in wells. Answers, if you shout down one politely."),
-        F("wraithcoil", "Wraithcoil", "control", (.42, 1.6), "shade_claw gloam_bolt dusk_breath", "still_mind", "Moves like smoke that has thought of something.", via=to("", 18)),
-        F("noctyrr", "Noctyrr", "control", (.72, 2.7), "shade_claw dusk_breath void_pool dread_howl", "night_hunter", "When the Worldroot dimmed, this is what sat up.", via=to("", 34, hour="night", bond=40))]),
+    dict(element="umbral", lineage="hollow", plan="drifting wisp", moods=(HOSTILE, TERRITORIAL, HOSTILE), bond=.50, night=True, forms=[
+        F("gloamwisp", "Gloamwisp", "even", (.26, 1.4), "gloam_bolt", "night_hunter", "What the Warden's light left behind. It comes out after dark.", hovers=True,
+          stats=(42, 14, 8, 4.2), reward=24, loot=[("lumen_shard", 1, 1, 1), ("shadow_shred", .4, 1, 2)]),
+        F("umbraclaw", "Umbraclaw", "fast", (.45, 1.7), "shade_claw night_rush gloam_bolt", "lifedrinker", "The light grew hands. It has been reaching for things ever since.", via=to("", 16, hour="night"), hovers=True),
+        F("noctyrr", "Noctyrr", "control", (.75, 2.7), "shade_claw dusk_breath void_pool dread_howl", "night_hunter", "When the Worldroot dimmed, this is what sat up.", via=to("", 31, hour="night", bond=40), hovers=True)]),
+    dict(element="umbral", lineage="shade", plan="stocky shadow predator", moods=(SKITTISH, TERRITORIAL, HOSTILE, HOSTILE), bond=.40, night=True, forms=[
+        F("murklet", "Murklet", "heavy", (.26, .48), "nip gloam_bolt", "night_hunter", "Two eyes at the end of the garden, and a great deal of mouth. Leave out a berry."),
+        F("dreadmaw", "Dreadmaw", "heavy", (.46, .95), "shade_claw night_rush", "lifedrinker", "Mostly jaw. The rest is there to carry it about.", via=to("", 13)),
+        F("vesperax", "Vesperax", "heavy", (.68, 1.5), "shade_claw night_rush dread_howl", "lifedrinker", "Evening comes a little sooner on the side of the hill where it lives.", via=to("", 22)),
+        F("eclipseon", "Eclipseon", "heavy", (.95, 2.2), "shade_claw night_rush void_pool dread_howl", "unmoved", "Once stood up in front of the moon. People still talk about it.", via=to("", 33, items=dict(dusk_essence=2)))]),
+    dict(element="umbral", lineage="void", plan="long abyssal swimmer", moods=(SKITTISH, SKITTISH, TERRITORIAL, HOSTILE), bond=.46, night=True, forms=[
+        F("shadefin", "Shadefin", "control", (.18, .55), "nip gloam_bolt", "still_mind", "Swims in the shade under things. Any shade will do.", hovers=True),
+        F("abyssveil", "Abyssveil", "control", (.32, 1.0), "nip gloam_bolt veil", "still_mind", "Its fins are the part you can see. There are more.", via=to("", 14), hovers=True),
+        F("nullmourn", "Nullmourn", "support", (.50, 1.6), "shade_claw veil dusk_breath", "still_mind", "Sings in wells, after everybody has gone home.", via=to("", 23), hovers=True),
+        F("voidreaver", "Voidreaver", "control", (.78, 2.5), "shade_claw dusk_breath void_pool dread_howl", "lifedrinker", "Where it has swum, the dark has a seam in it.", via=to("", 34, hour="night", bond=40), hovers=True)]),
 
-    dict(element="astral", lineage="lumi", moods=(SKITTISH, SKITTISH, CALM), bond=.26, night=False, forms=[
-        F("lumibud", "Lumibud", "support", (.22, .52), "nip star_shard", "still_mind", "Its ears light up at night, so that its mother can find it."),
-        F("glimmerhare", "Glimmerhare", "support", (.36, 1.1), "nip star_shard halo_mend", "still_mind", "Fields it has crossed glow a little until morning.", via=to("", 13)),
-        F("dawnhare", "Dawnhare", "support", (.50, 1.6), "nip halo_mend aegis dawn_burst", "daybright", "Wakes the sun. The cockerel only takes the credit.", via=to("", 27, hour="day", bond=40, calling="A healer. Shields and mends its friends.")),
-        F("starleaper", "Starleaper", "fast", (.42, 1.5), "rake comet_dash starfall", "tailwind", "Once jumped over a mountain. Will tell you about it.", via=to("", 27, hour="night", bond=30, calling="A skirmisher. Leaps in with a tail of stars."))]),
-    dict(element="astral", lineage="radiant", moods=(SKITTISH, CALM, TERRITORIAL), bond=.36, night=False, forms=[
-        F("dapplefawn", "Dapplefawn", "ranged", (.22, .80), "nip star_shard", "daybright", "The spots on its back are a map of the sky in the week it was born."),
-        F("solaryn", "Solaryn", "ranged", (.40, 1.8), "ram star_shard sunbeam", "daybright", "Its antlers cast light, and no shadow.", via=to("", 16)),
-        F("heliostag", "Heliostag", "ranged", (.56, 2.4), "ram sunbeam starfall dawn_burst", "daybright", "Sundials were invented by someone who watched it stand.", via=to("", 31, hour="day", items=dict(halo_fragment=2)))]),
-    dict(element="astral", lineage="halo", moods=(CALM, TERRITORIAL, TERRITORIAL), bond=.50, night=False, forms=[
-        F("halokit", "Halokit", "guard", (.26, .70), "nip star_shard", "unmoved", "The ring above its head is always slightly crooked."),
-        F("seraphel", "Seraphel", "guard", (.50, 1.6), "rake aegis star_shard", "unmoved", "Its wings are for sheltering things. Flying is a hobby.", via=to("", 18)),
-        F("aurorion", "Aurorion", "guard", (.85, 2.7), "rake aegis halo_mend dawn_burst", "unmoved", "It was set here to watch over the Worldroot. It is still watching.", via=to("", 35, bond=50))]),
+    dict(element="astral", lineage="lumi", plan="small celestial deer", moods=(SKITTISH, CALM, CALM), bond=.26, night=False, forms=[
+        F("lumibud", "Lumibud", "support", (.20, .60), "nip star_shard", "still_mind", "Its brow lights up at night, so that its mother can find it."),
+        F("solaryn", "Solaryn", "support", (.36, 1.5), "ram star_shard halo_mend", "daybright", "Its antlers cast light, and no shadow.", via=to("", 14)),
+        F("aurorion", "Aurorion", "support", (.52, 2.3), "ram halo_mend aegis dawn_burst", "daybright", "It was set here to watch over the Worldroot. It is still watching.", via=to("", 29, hour="day", bond=40))]),
+    dict(element="astral", lineage="radiant", plan="owl of light", moods=(SKITTISH, CALM, TERRITORIAL, TERRITORIAL), bond=.38, night=True, forms=[
+        F("starling", "Starling", "ranged", (.18, .42), "nip star_shard", "keen_strike", "The spots on its breast are a map of the sky in the week it hatched."),
+        F("astralisk", "Astralisk", "ranged", (.32, .95), "rake star_shard", "keen_strike", "Turns its head right round, to see tomorrow.", via=to("", 13)),
+        F("celesthorn", "Celesthorn", "ranged", (.48, 1.6), "rake star_shard sunbeam", "night_hunter", "The horns are for reading by.", via=to("", 22)),
+        F("radiarch", "Radiarch", "guard", (.72, 2.5), "rake aegis sunbeam starfall", "unmoved", "Its wings are for sheltering things. Flying is a hobby.", via=to("", 33, items=dict(halo_fragment=2)))]),
+    dict(element="astral", lineage="cosmic", plan="many-limbed body with things in orbit", moods=(CALM, SKITTISH, CALM, TERRITORIAL, TERRITORIAL), bond=.50, night=False, forms=[
+        F("cometlet", "Cometlet", "even", (.20, .55), "star_shard", "tailwind", "Fell. Did not mind. Would do it again.", hovers=True),
+        F("nebulyn", "Nebulyn", "control", (.30, .95), "star_shard comet_dash", "still_mind", "There are small lights inside it. They are quite far away.", via=to("", 10), hovers=True),
+        F("galaxion", "Galaxion", "control", (.44, 1.5), "star_shard comet_dash dawn_burst", "still_mind", "Everything near it begins, very slowly, to go round.", via=to("", 18), hovers=True),
+        F("starlance", "Starlance", "fast", (.56, 2.1), "star_shard comet_dash starfall", "glass_edge", "Points at a star until it is there.", via=to("", 27), hovers=True),
+        F("cosmiore", "Cosmiore", "control", (.88, 3.0), "star_shard starfall aegis dawn_burst", "unmoved", "Keeps a small sky about it, and is particular about where the planets go.", via=to("", 36, bond=50), hovers=True)]),
 ]
 
 # Spirits and guardians that are not among the 27 species.
 OTHERS = [
-    dict(element="umbral", lineage="hollow", stage=1, mood=HOSTILE, night=True, bond=.5, hovers=True, reward=24,
-         stats=(42, 14, 8, 4.2), loot=[("lumen_shard", 1, 1, 1), ("shadow_shred", .4, 1, 2)],
-         form=F("gloamwisp", "Gloamwisp", "even", (.26, 1.4), "gloam_bolt", "night_hunter", "What the Warden's light left behind. It comes out after dark.")),
     dict(element="terra", lineage="", stage=5, mood=HOSTILE, night=False, bond=1.0, hovers=False, reward=600,
          stats=(900, 30, 26, 3.4), loot=[("warden_core", 1, 1, 1), ("lumen_shard", 1, 8, 8)],
          form=F("hollow_warden", "The Hollow Warden", "even", (1.1, 5.0), "warden_slam warden_volley", "still_mind", "It was set here to guard something. It has forgotten what.")),
@@ -403,44 +419,44 @@ WILDS = {
 
 # Where each family lives, by its youngest form. `shore` is used beside water.
 HABITATS = {
-    "meadow": (dict(mossling=3, zephkin=2, cindlet=1.6, budkin=1.4, lumibud=1.4, voltkit=.9, dapplefawn=.5, gloamling=1.2, gloamwisp=1.2), dict(rillet=3, finnip=.5)),
-    "elderwood": (dict(mossling=2.4, sproutfawn=2.6, budkin=1.6, dapplefawn=.7, lumibud=.8, gloamling=2.4, shadekit=1.4, murklet=.6, gloamwisp=1.6), dict(rillet=2, brinelet=1)),
-    "redpine_highlands": (dict(downlet=2.4, statikit=1.6, frostuft=1.4, pebblit=1.6, claylet=1.1, breezel=.9, snowcalf=.6, sparkwyrm=.4, shadekit=1.0, gloamwisp=1.2), dict(rillet=1.4, brinelet=1, finnip=.6)),
-    "frostfell": (dict(frostuft=2.6, sleetling=2.2, snowcalf=2.2, downlet=.5, halokit=.35, murklet=.8, gloamwisp=1.4), dict(finnip=1, brinelet=.8)),
-    "dunes": (dict(gritpup=3, smoldkit=2, flickerling=1.2, cindlet=1.2, pebblit=1, sparkwyrm=.7, halokit=.3, shadekit=1.0, gloamwisp=1.2), dict(brinelet=1.5)),
-    "savanna": (dict(voltkit=2.2, cindlet=2, breezel=1.6, dapplefawn=1.4, claylet=1.2, statikit=1.2, zephkin=1.2, smoldkit=.7, flickerling=.5, gloamling=1.4, gloamwisp=1), dict(rillet=2, brinelet=.8, finnip=.4)),
+    "meadow": (dict(mossling=3, zephkin=2, cindlet=1.6, lumibud=1.4, vinelet=1.0, whiflet=.9, voltkit=.9, nimbuspry=.4, starling=.5, gloamwisp=1.2, murklet=.8), dict(rillet=3, droplet=.8, shadefin=.3)),
+    "elderwood": (dict(mossling=2.4, sproutfawn=2.6, vinelet=1.8, lumibud=.8, starling=1.2, flarekit=.4, murklet=2.0, gloamwisp=1.6, shadefin=.6), dict(rillet=2, marivex=1, shadefin=.8)),
+    "redpine_highlands": (dict(skyrill=2.4, frostuft=1.4, pebblit=1.6, shardlet=1.1, sparkit=1.2, whiflet=.9, nimbuspry=.7, snowcalf=.6, cometlet=.35, starling=.8, murklet=1.0, gloamwisp=1.2), dict(rillet=1.4, marivex=1, droplet=.6)),
+    "frostfell": (dict(frostuft=2.6, chillbit=2.2, snowcalf=2.2, skyrill=.5, cometlet=.45, shadefin=.8, gloamwisp=1.4), dict(droplet=.8, marivex=.8)),
+    "dunes": (dict(dustram=3, ashclaw=2, flarekit=1.2, cindlet=1.2, pebblit=1, shardlet=.9, sparkit=.7, cometlet=.4, murklet=1.0, gloamwisp=1.2), dict(marivex=1.5, droplet=.5)),
+    "savanna": (dict(voltkit=2.2, cindlet=2, sparkit=1.2, skyrill=1.2, zephkin=1.2, ashclaw=.7, flarekit=.8, nimbuspry=.7, lumibud=.8, murklet=1.4, gloamwisp=1), dict(rillet=2, marivex=.8, droplet=.6)),
 }
 
 # Whose voice each form has (a set in tools/build_sounds.py), and its pitch.
 VOICES = {
-    "cindlet": ("fox", 1.25), "pyremane": ("fox", .9), "solmane": ("fox", .8), "emberward": ("fox", .75),
-    "smoldkit": ("stone", 1.5), "ashclaw": ("stone", 1.1), "calderox": ("ox", .85),
-    "flickerling": ("songbird", 1.0), "pyrewing": ("raptor", 1.0), "volcaro": ("raptor", .8),
-    "mossling": ("moss", 1.25), "mossback": ("moss", .95), "eldermoss": ("moss", .75), "fangroot": ("moss", .7),
+    "cindlet": ("fox", 1.25), "pyremane": ("fox", .9), "solflarion": ("fox", .72),
+    "ashclaw": ("stone", 1.6), "scorchfang": ("stone", 1.25), "volcaro": ("ox", 1.0), "magmara": ("ox", .72),
+    "flarekit": ("wasp", 1.5), "emberlynx": ("wasp", 1.25), "ignivara": ("wasp", 1.0), "pyrosage": ("wasp", .82), "infernox": ("wasp", .64),
+    "mossling": ("moss", 1.25), "mossback": ("moss", .95), "elderbloom": ("moss", .70),
     "sproutfawn": ("fawn", 1.1), "thornkin": ("fawn", .9), "bramblehart": ("stag", 1.0),
-    "budkin": ("moss", 1.4), "petalbrow": ("moss", 1.1), "bloomhart": ("moss", .9),
-    "rillet": ("otter", 1.15), "torrusk": ("walrus", 1.15), "maelstrusk": ("walrus", .85), "riverlance": ("otter", .8),
-    "brinelet": ("otter", 1.3), "marivex": ("walrus", 1.2), "leviathorn": ("walrus", .75),
-    "finnip": ("otter", 1.4), "surgefin": ("walrus", 1.3), "abyssail": ("walrus", .7),
-    "zephkin": ("songbird", 1.1), "galecrest": ("raptor", 1.1), "cirrustal": ("raptor", .9), "hurricrest": ("raptor", .85),
-    "downlet": ("songbird", .95), "skyrill": ("raptor", 1.05), "stratowing": ("raptor", .8),
-    "breezel": ("songbird", 1.2), "squallwing": ("raptor", 1.15), "tempestrix": ("raptor", .78),
-    "pebblit": ("stone", 1.4), "cragback": ("stone", 1.0), "bouldreign": ("stone", .8), "quakejaw": ("stone", .75),
-    "gritpup": ("stone", 1.3), "dustram": ("ox", 1.0), "quarrox": ("ox", .8),
-    "claylet": ("stone", 1.2), "slatehide": ("stone", .85), "terragorn": ("stone", .65),
-    "frostuft": ("fox", 1.35), "hoarfen": ("fox", 1.0), "auroravane": ("fox", .85), "winterfang": ("wolf", 1.0),
-    "sleetling": ("fox", 1.15), "glacielle": ("fox", .95), "permafrax": ("wolf", .8),
+    "vinelet": ("spore", 1.4), "briarox": ("spore", 1.1), "verdantyr": ("spore", .85), "grovefather": ("spore", .62),
+    "rillet": ("otter", 1.15), "torrusk": ("walrus", 1.15), "abyssail": ("walrus", .78),
+    "marivex": ("otter", 1.4), "pelagorn": ("walrus", 1.45), "thalassor": ("walrus", .95), "deepmaw": ("walrus", .62),
+    "droplet": ("ooze", 1.7), "brookfin": ("ooze", 1.4), "reefstrider": ("ooze", 1.05), "leviathide": ("ooze", .70),
+    "zephkin": ("songbird", 1.1), "galecrest": ("raptor", 1.1), "tempestrix": ("raptor", .78),
+    "skyrill": ("raptor", 1.45), "cloudrazor": ("raptor", 1.25), "aetherwing": ("raptor", .95), "skydrake": ("raptor", .62),
+    "whiflet": ("wisp", 1.7), "cycloroc": ("wisp", 1.45), "vayurath": ("wisp", 1.25), "stormsoar": ("storm", 1.35), "aetherion": ("storm", 1.1),
+    "pebblit": ("stone", 1.4), "cragback": ("stone", 1.0), "terragorn": ("stone", .65),
+    "dustram": ("boar", 1.5), "sandmaw": ("boar", 1.2), "dunecrusher": ("boar", .85), "bastionmaw": ("boar", .6),
+    "shardlet": ("turtle", 1.5), "quartzorn": ("turtle", 1.15), "geolithar": ("turtle", .85), "obsidrake": ("turtle", .6),
+    "frostuft": ("fox", 1.35), "hoarfen": ("fox", 1.0), "glacielle": ("fox", .82),
     "snowcalf": ("fawn", .85), "drifthorn": ("stag", .95), "rimehorn": ("stag", .8),
-    "voltkit": ("fox", 1.45), "voltrace": ("fox", 1.1), "fulgurmane": ("wolf", 1.1), "boltstride": ("fox", .8),
-    "statikit": ("wolf", 1.4), "stormlynx": ("wolf", 1.15), "thunderpard": ("wolf", .9),
-    "sparkwyrm": ("raptor", 1.3), "squalldrake": ("raptor", .85), "thundrake": ("raptor", .65),
-    "gloamling": ("fox", 1.2), "duskprowl": ("wolf", 1.2), "nightveil": ("wolf", 1.0), "dreadgloam": ("wolf", .85),
-    "shadekit": ("wolf", 1.35), "umbraclaw": ("wolf", 1.05), "voidfang": ("wolf", .85),
-    "murklet": ("wraith", 1.4), "wraithcoil": ("wraith", 1.0), "noctyrr": ("wraith", .75),
-    "lumibud": ("moss", 1.6), "glimmerhare": ("moss", 1.4), "dawnhare": ("moss", 1.2), "starleaper": ("moss", 1.1),
-    "dapplefawn": ("fawn", 1.15), "solaryn": ("stag", 1.1), "heliostag": ("stag", .9),
-    "halokit": ("fox", 1.3), "seraphel": ("raptor", 1.0), "aurorion": ("raptor", .8),
-    "gloamwisp": ("wisp", 1.0), "hollow_warden": ("warden", 1.0),
+    "chillbit": ("hare", 1.3), "cryowolf": ("hare", 1.0), "borealisk": ("wolf", 1.3), "winterfang": ("wolf", 1.02), "nullglacier": ("wolf", .7),
+    "voltkit": ("fox", 1.5), "stormlynx": ("wolf", 1.18), "thundrake": ("wolf", .78),
+    "sparkit": ("grouse", 1.5), "arcjaw": ("grouse", 1.2), "voltigris": ("grouse", .85), "stormrend": ("grouse", .6),
+    "nimbuspry": ("storm", 1.8), "tempestrel": ("storm", 1.55), "fulgarion": ("storm", 1.25), "squallrend": ("storm", .9), "stormborn": ("storm", .7),
+    "gloamwisp": ("wisp", 1.0), "umbraclaw": ("wraith", 1.2), "noctyrr": ("wraith", .75),
+    "murklet": ("boar", 1.35), "dreadmaw": ("wolf", 1.1), "vesperax": ("wolf", .88), "eclipseon": ("wolf", .66),
+    "shadefin": ("wraith", 1.5), "abyssveil": ("wraith", 1.3), "nullmourn": ("wraith", .95), "voidreaver": ("wraith", .62),
+    "lumibud": ("fawn", 1.35), "solaryn": ("stag", 1.15), "aurorion": ("stag", .88),
+    "starling": ("songbird", 1.35), "astralisk": ("songbird", .95), "celesthorn": ("crow", .85), "radiarch": ("crow", .62),
+    "cometlet": ("wisp", 1.55), "nebulyn": ("wisp", 1.3), "galaxion": ("wisp", 1.1), "starlance": ("wisp", .85), "cosmiore": ("wisp", .65),
+    "hollow_warden": ("warden", 1.0),
     "feral_boar": ("boar", 1.0), "razor_wolf": ("wolf", 1.0), "alpha_wolf": ("wolf", .8), "frost_wolf": ("wolf", .92), "umbral_wolf": ("wolf", .85),
     "sporeling": ("spore", 1.0), "rock_golemlet": ("stone", .8), "void_wraith": ("wraith", 1.0), "storm_elemental": ("storm", 1.0),
     "ember_wasp": ("wasp", 1.0), "mire_ooze": ("ooze", 1.0), "red_deer": ("stag", 1.0), "fallow_doe": ("fawn", .85),

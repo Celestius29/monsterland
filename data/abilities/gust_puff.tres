@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"gust_puff"
+display_name = "Gust Puff"
+description = "Breathes out, all at once, in your direction."
+element = 4
+kind = 1
+motion = 9
+recovery = 0.35
+power = 11.0
+cooldown = 2.4
+reach = 17.0
+radius = 3.5
+wind_up = 0.4
+status_chance = 0.25
+physical_share = 0.0
+projectile_speed = 19.0

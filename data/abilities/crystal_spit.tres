@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="AbilityDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crystal_spit"
+display_name = "Crystal Spit"
+description = "A splinter of itself. It grows more."
+element = 5
+kind = 1
+motion = 9
+recovery = 0.35
+power = 14.0
+cooldown = 3.0
+reach = 17.0
+radius = 3.5
+wind_up = 0.45
+status_chance = 0.2
+physical_share = 0.4
+projectile_speed = 23.0

@@ -16,6 +16,48 @@ func _before_all() -> void:
 
 # --- Data ---
 
+## Every family of the roster, from its youngest form to its last. The names are fixed.
+const ROSTER: Dictionary[Elements.Id, Array] = {
+	Elements.Id.EMBER: ["Cindlet Pyremane Solflarion", "Ashclaw Scorchfang Volcaro Magmara", "Flarekit Emberlynx Ignivara Pyrosage Infernox"],
+	Elements.Id.VERDANT: ["Mossling Mossback Elderbloom", "Sproutfawn Thornkin Bramblehart", "Vinelet Briarox Verdantyr Grovefather"],
+	Elements.Id.TIDE: ["Rillet Torrusk Abyssail", "Marivex Pelagorn Thalassor Deepmaw", "Droplet Brookfin Reefstrider Leviathide"],
+	Elements.Id.GALE: ["Zephkin Galecrest Tempestrix", "Skyrill Cloudrazor Aetherwing Skydrake", "Whiflet Cycloroc Vayurath Stormsoar Aetherion"],
+	Elements.Id.TERRA: ["Pebblit Cragback Terragorn", "Dustram Sandmaw Dunecrusher Bastionmaw", "Shardlet Quartzorn Geolithar Obsidrake"],
+	Elements.Id.FROST: ["Frostuft Hoarfen Glacielle", "Snowcalf Drifthorn Rimehorn", "Chillbit Cryowolf Borealisk Winterfang Nullglacier"],
+	Elements.Id.TEMPEST: ["Voltkit Stormlynx Thundrake", "Sparkit Arcjaw Voltigris Stormrend", "Nimbuspry Tempestrel Fulgarion Squallrend Stormborn"],
+	Elements.Id.UMBRAL: ["Gloamwisp Umbraclaw Noctyrr", "Murklet Dreadmaw Vesperax Eclipseon", "Shadefin Abyssveil Nullmourn Voidreaver"],
+	Elements.Id.ASTRAL: ["Lumibud Solaryn Aurorion", "Starling Astralisk Celesthorn Radiarch", "Cometlet Nebulyn Galaxion Starlance Cosmiore"],
+}
+
+
+## Forms join the game as their models are finished. Those that have must fit the roster.
+func test_the_roster() -> void:
+	var known: Dictionary[StringName, bool] = {}
+	var count := 0
+	for element: Elements.Id in ROSTER:
+		_check_equal(ROSTER[element].size(), 3, "three families of %s" % Elements.get_name_of(element))
+		for line: String in ROSTER[element]:
+			var names := line.split(" ")
+			count += names.size()
+			var lineages: Array[StringName] = []
+			for i in names.size():
+				var id := StringName(names[i].to_lower())
+				known[id] = true
+				if not Definitions.creatures.has(id):
+					continue
+				var form := Definitions.creatures[id]
+				_check_equal(form.display_name, names[i], "its name")
+				_check_equal(form.element, element, "%s has its element" % id)
+				_check_equal(form.stage, i + 1, "%s has its place in the family" % id)
+				_check(form.is_regular and not form.lineage.is_empty(), "%s can be befriended" % id)
+				if form.lineage not in lineages:
+					lineages.append(form.lineage)
+			_check(lineages.size() <= 1, "%s are one family" % line)
+	_check_equal(count, 102, "forms in the roster")
+	for form: CreatureDefinition in Definitions.creatures.values():
+		_check(known.has(form.id) == form.is_regular, "%s is in the roster only if it is a companion" % form.id)
+
+
 func test_data_is_consistent() -> void:
 	for item: ItemDefinition in Definitions.items.values():
 		_check(ResourceLoader.exists(item.model), "%s has a model" % item.id)
@@ -38,7 +80,7 @@ func test_data_is_consistent() -> void:
 		_check(ResourceLoader.exists("res://assets/textures/icons/creatures/%s.png" % creature.id), "%s has an icon" % creature.id)
 		for path: EvolutionPath in creature.evolutions:
 			var next: CreatureDefinition = Definitions.creatures.get(path.into)
-			_check(next != null and next.lineage == creature.lineage and next.stage == creature.stage + 1, "%s evolves within its family" % creature.id)
+			_check(next != null and next.lineage == creature.lineage and next.stage > creature.stage, "%s evolves within its family" % creature.id)
 			_check(path.biome.is_empty() or Definitions.get_biome(path.biome) != null, "%s evolves in a known biome" % creature.id)
 			for item: StringName in path.items:
 				_check(Definitions.items.has(item), "%s evolves with known %s" % [creature.id, item])

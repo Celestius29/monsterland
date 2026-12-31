@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from creature_catalogue import (ABILITIES, CHART, CHARTED, DANGER, ELEMENTS, FAMILIES, FAVOURS, FORCE, HABITATS, MATERIALS, MOBS, MOTIONS, ORDER, OTHERS, PASSIVES, RECOVERIES, REWARDS, ROLES, STAGES, STATUSES, VOICES, WILDS)
+from creature_catalogue import (ABILITIES, CHART, CHARTED, DANGER, ELEMENTS, FAMILIES, FAVOURS, FORCE, GROWTH, HABITATS, MATERIALS, MOBS, MOTIONS, ORDER, OTHERS, PASSIVES, RECOVERIES, REWARDS, ROLES, STATUSES, VOICES, WILDS)
 
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = "strike projectile burst mend dash cone volley ward zone".split()
@@ -32,6 +32,15 @@ class Raw(str):
 
 
 name = lambda text: Raw(f'&"{text}"')
+
+
+def grown(steps, age):
+    """What lies `age` of the way, from 0 to 1, through three steps."""
+    at = age * 2
+    i = min(int(at), 1)
+    if isinstance(steps[0], tuple):
+        return tuple(a + (b - a) * (at - i) for a, b in zip(steps[i], steps[i + 1]))
+    return steps[i] + (steps[i + 1] - steps[i]) * (at - i)
 
 
 def by_element(type, values):
@@ -110,29 +119,28 @@ def main():
         for i, form in enumerate(forms):
             if form["id"] not in built:
                 continue
-            stage = min(i, 2) + 1
-            later = [f for f in forms if f.get("via") and min(forms.index(f), 2) == stage and f["id"] in built] if stage < 3 else []
+            stage, age = i + 1, i / (len(forms) - 1)
+            # The next form that has a body. Those without one yet are passed over.
+            after = next((f for f in forms[i + 1:] if f["id"] in built), None)
             paths = []
-            for f in later:
-                via = f["via"]
-                path = dict(into=name(f["id"]), level=via["level"], bond=via.get("bond", 0), hour=HOURS.index(via.get("hour", "any")))
+            if after:
+                via = after["via"]
+                path = dict(into=name(after["id"]), level=via["level"], bond=via.get("bond", 0), hour=HOURS.index(via.get("hour", "any")))
                 if "biome" in via:
                     path["biome"] = name(via["biome"])
                 if "items" in via:
                     path["items"] = Raw("Dictionary[StringName, int]({%s})" % ", ".join(f'&"{k}": {v}' for k, v in via["items"].items()))
-                if "calling" in via:
-                    path["calling"] = via["calling"]
                 paths.append(path)
             common, uncommon, stone = MATERIALS[family["element"]]
-            loot = [(common, (.5, .7, .85)[stage - 1], 1, stage), (uncommon, (.04, .14, .28)[stage - 1], 1, 1), ("lumen_shard", (.10, .25, .5)[stage - 1], 1, 1)]
+            loot = [(common, round(grown((.5, .7, .85), age), 3), 1, 1 + round(age * 2)), (uncommon, round(grown((.04, .14, .28), age), 3), 1, 1), ("lumen_shard", round(grown((.10, .25, .5), age), 3), 1, 1)]
             if family["element"] == "tide":
                 loot.append(("river_fish", .35, 1, 1))
             if stage > 1:
-                loot.append((stone, (.005, .01)[stage - 2], 1, 1))
-            stats = [a * b for a, b in zip(STAGES[stage], ROLES[form["role"]])]
-            rarity = min(int(family["bond"] / .19) - 1 + (stage == 3), 2) if family["bond"] >= .19 else 0
-            creature(form, family["element"], family["lineage"], stage, family["moods"][stage - 1] if form["mood"] is None else form["mood"], family["night"],
-                     min(family["bond"] + (0, .26, .42)[stage - 1], .92), stats, REWARDS[stage], loot, paths, max(rarity, 0), True)
+                loot.append((stone, round(.01 * age, 4), 1, 1))
+            stats = form.get("stats") or [a * b for a, b in zip(grown(GROWTH, age), ROLES[form["role"]])]
+            rarity = min(int(family["bond"] / .19) - 1 + (age == 1), 2) if family["bond"] >= .19 else 0
+            creature(form, family["element"], family["lineage"], stage, family["moods"][i] if form["mood"] is None else form["mood"], family["night"],
+                     min(family["bond"] + grown((0, .26, .42), age), .92), stats, form.get("reward") or round(grown(REWARDS, age)), form.get("loot") or loot, paths, max(rarity, 0), True)
     for o in OTHERS:
         o["form"]["hovers"] = o["hovers"]
         creature(o["form"], o["element"], o["lineage"], o["stage"], o["mood"], o["night"], o["bond"], o["stats"], o["reward"], o["loot"], [], 2, False)
