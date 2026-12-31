@@ -17,6 +17,9 @@ var shift: Vector3
 var jaw: float = 0.0
 ## Spreads folded wings, from 0 to 1.
 var wings: float = 0.0
+## How far it has drawn back, and then how far it is thrown out, from 0 to 1.
+var drawn: float = 0.0
+var thrown: float = 0.0
 
 var _motion: AbilityDefinition.Motion = AbilityDefinition.Motion.BITE
 var _wind_up: float = 0.3
@@ -66,11 +69,15 @@ func update(delta: float) -> void:
 	shift = Vector3.ZERO
 	jaw = 0.0
 	wings = 0.0
+	drawn = 0.0
+	thrown = 0.0
 	if is_over():
 		return
 	_time += delta
 	var back := _draw_back()
 	var out := _reach_out()
+	drawn = back
+	thrown = out
 	match _motion:
 		AbilityDefinition.Motion.BITE:
 			_bite(back, out)

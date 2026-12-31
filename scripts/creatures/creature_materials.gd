@@ -70,6 +70,8 @@ static func _make_others() -> void:
 				&"stretch": 0.0, &"light_through": 0.6, &"looseness": 0.5})
 	_make(&"stone", "creature_solid", {&"albedo": load("res://assets/textures/terrain/rock_albedo.jpg"),
 			&"surface": load("res://assets/textures/terrain/rock_surface.jpg"), &"texture_scale": 2.2, &"moss": 0.8})
+	_make(&"basalt", "creature_solid", {&"albedo": load("res://assets/textures/terrain/rock_albedo.jpg"),
+			&"surface": load("res://assets/textures/terrain/rock_surface.jpg"), &"texture_scale": 2.2})
 	_make(&"bark", "creature_solid", {&"albedo": load("res://assets/textures/bark/broadleaf_albedo.jpg"),
 			&"surface": load("res://assets/textures/bark/broadleaf_surface.jpg"), &"texture_scale": 3.4})
 	_make(&"cloth", "cloth", {&"weave": load("res://assets/textures/building/linen_surface.jpg"),

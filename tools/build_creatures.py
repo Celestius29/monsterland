@@ -29,28 +29,10 @@ def ticked(color, pos, rng, scale, strength=.10):
 
 # --- Body plans ---
 
-def beast(name, seed, H, L, chest, waist, hips, neck, neck_up, neck_r, head, snout, snout_r, leg, foot, coat, face=None, legs=None,
-          tail=.4, tail_r=(.04, .06, .02), tail_up=(.4, .1, -.1, -.2), tail_color=None, eye=.22, iris="c98a2a", pupil=1.0, eye_at=(.52, .12, -.66), look=(.78, .06, -.66),
-          fur=.5, face_fur=.22, leg_fur=.25, tail_fur=1.0, nose="14100f", nose_size=1.0, jaw=.62, cheek=.48, toes=4, claw="2a2320", claw_size=1.0, wide=1.0, brow=1.0,
-          ear=None, detail=110, material="skin", slant=.12, open_=.62, lid="1a120d", hoof=False, upright=1.0, mouth=1.0, fangs=1.0):
-    """A four-legged body. Lengths are in metres, except on the head, where they are in
-    head radii."""
-    s = Sculpt(name, seed)
-    s.material = material
-    face, legs, tail_color = face or coat, legs or coat, tail_color or coat
-    R = head
-    front, rear = V(0, H, -L / 2), V(0, H, L / 2)
-    s.bone("root", V(0, H, L * .32)); s.bone("spine", V(0, H, -L * .02), "root")
-    neck_base = front + V(0, chest * .42, chest * .10)
-    d = unit(V(0, neck_up, -1.0))
-    skull = neck_base + d * (neck + chest * .5)
-    s.bone("neck", neck_base, "spine"); s.bone("head", skull - V(0, R * .25, -R * .25), "neck")
-    # Ribcage, tucked waist, pelvis and the muscle over them.
-    s.limb("spine", front + V(0, 0, chest * .25), V(0, H + chest * .02, -L * .05), chest * .92, chest * .96, coat, fur, chest * .5, (.80 * wide, 1.08, 1))
-    s.limb("spine", V(0, H + chest * .02, -L * .06), V(0, H + (chest - waist) * .62, L * .22), chest * .90, waist, coat, fur, chest * .5, (.84 * wide, 1.02, 1))
-    s.limb("root", V(0, H + (chest - waist) * .62, L * .18), rear + V(0, (chest - hips) * .5, -hips * .35), waist, hips * .92, coat, fur, chest * .5, (.88 * wide, 1.0, 1))
-    s.limb("spine", front + V(0, -chest * .35, -chest * .02), front + V(0, -chest * .5, chest * .8), chest * .52, chest * .50, coat, fur, chest * .4, (.9, 1, 1))  # Breastbone.
-    s.limb("neck", neck_base + V(0, -chest * .18, 0), skull + V(0, -R * .10, R * .30), chest * .70, neck_r, coat, fur, chest * .45, (.86, 1, 1), comb=-d * .7 + V(0, -.4, .5))
+def head_on(s, skull, R, face, snout, snout_r, nose="14100f", nose_size=1.0, jaw=.62, cheek=.48, wide=1.0, brow=1.0, face_fur=.22, mouth=1.0, fangs=1.0,
+            eye=.22, iris="c98a2a", pupil=1.0, eye_at=(.52, .12, -.66), look=(.78, .06, -.66), lid="1a120d", open_=.62, slant=.12, ear=None):
+    """Puts a head on the bone "head": skull, brows, cheeks, a muzzle, a mouth that opens and
+    eyes that move. Places are in head radii. Returns where the muzzle ends."""
     # Skull, brows, cheekbones, muzzle and jaw.
     c = lambda x, y, z: skull + V(x, y, z) * R
     back = (0, -.12, 1)
@@ -74,7 +56,7 @@ def beast(name, seed, H, L, chest, waist, hips, neck, neck_up, neck_r, head, sno
     low, k = m1[1] - snout_r * .52, np.linspace(0, 1, 10)
     corner = c(.52 * wide, -.36, -.52)
     path = np.stack([snout_r * .03 + corner[0] * k ** .62, low + (corner[1] - low) * k ** 1.5 - np.sin(np.clip(k * 2.2, 0, 1) * np.pi) * snout_r * .16, (m1[2] - snout_r) + (corner[2] - m1[2] + snout_r) * k ** 1.3], 1)
-    s.mouth(s.groove(path, max(R * .017, .0016) * mouth, "1d0f0d"), snout_r, fangs * (.4 if hoof else 1))
+    s.mouth(s.groove(path, max(R * .017, .0016) * mouth, "1d0f0d"), snout_r, fangs)
     s.eye(c(eye_at[0] * wide, eye_at[1], eye_at[2]), R * eye, iris, look, pupil, lid, open_, slant)
     s.refine(c(0, -.1, -.6), R * 1.15 + snout, 2)
     if ear:
@@ -82,10 +64,39 @@ def beast(name, seed, H, L, chest, waist, hips, neck, neck_up, neck_r, head, sno
         base = c(.50 * wide, .58, .10)
         s.bone("ear_l", base, "head"); s.bone("ear_r", base * V(-1, 1, 1), "head")
         s.ear("ear_l", base - unit(V(*lean)) * R * .22, base + unit(V(*lean)) * ear_len, ear_w, cup, e_color, e_in, face_fur * 1.2, facing=(.45, 0, -1), **(ear[6] if len(ear) > 6 else {}))
+    return m1
+
+
+def beast(name, seed, H, L, chest, waist, hips, neck, neck_up, neck_r, head, snout, snout_r, leg, foot, coat, face=None, legs=None,
+          tail=.4, tail_r=(.04, .06, .02), tail_up=(.4, .1, -.1, -.2), tail_color=None, eye=.22, iris="c98a2a", pupil=1.0, eye_at=(.52, .12, -.66), look=(.78, .06, -.66),
+          fur=.5, face_fur=.22, leg_fur=.25, tail_fur=1.0, nose="14100f", nose_size=1.0, jaw=.62, cheek=.48, toes=4, claw="2a2320", claw_size=1.0, wide=1.0, brow=1.0,
+          ear=None, detail=110, material="skin", slant=.12, open_=.62, lid="1a120d", hoof=False, upright=1.0, mouth=1.0, fangs=1.0, sprawl=0.0):
+    """A four-legged body. Lengths are in metres, except on the head, where they are in
+    head radii. `sprawl` sets the feet further apart than the shoulders, as a lizard's are."""
+    s = Sculpt(name, seed)
+    s.material = material
+    face, legs, tail_color = face or coat, legs or coat, tail_color or coat
+    R = head
+    front, rear = V(0, H, -L / 2), V(0, H, L / 2)
+    s.bone("root", V(0, H, L * .32)); s.bone("spine", V(0, H, -L * .02), "root")
+    neck_base = front + V(0, chest * .42, chest * .10)
+    d = unit(V(0, neck_up, -1.0))
+    skull = neck_base + d * (neck + chest * .5)
+    s.bone("neck", neck_base, "spine"); s.bone("head", skull - V(0, R * .25, -R * .25), "neck")
+    # Ribcage, tucked waist, pelvis and the muscle over them.
+    s.limb("spine", front + V(0, 0, chest * .25), V(0, H + chest * .02, -L * .05), chest * .92, chest * .96, coat, fur, chest * .5, (.80 * wide, 1.08, 1))
+    s.limb("spine", V(0, H + chest * .02, -L * .06), V(0, H + (chest - waist) * .62, L * .22), chest * .90, waist, coat, fur, chest * .5, (.84 * wide, 1.02, 1))
+    s.limb("root", V(0, H + (chest - waist) * .62, L * .18), rear + V(0, (chest - hips) * .5, -hips * .35), waist, hips * .92, coat, fur, chest * .5, (.88 * wide, 1.0, 1))
+    s.limb("spine", front + V(0, -chest * .35, -chest * .02), front + V(0, -chest * .5, chest * .8), chest * .52, chest * .50, coat, fur, chest * .4, (.9, 1, 1))  # Breastbone.
+    s.limb("neck", neck_base + V(0, -chest * .18, 0), skull + V(0, -R * .10, R * .30), chest * .70, neck_r, coat, fur, chest * .45, (.86, 1, 1), comb=-d * .7 + V(0, -.4, .5))
+    m1 = head_on(s, skull, R, face, snout, snout_r, nose, nose_size, jaw, cheek, wide, brow, face_fur, mouth, fangs * (.4 if hoof else 1),
+                 eye, iris, pupil, eye_at, look, lid, open_, slant, ear)
+    c = lambda x, y, z: skull + V(x, y, z) * R
     # Legs: shoulder, elbow and wrist in front; hip, knee and hock behind.
     out = chest * .60 * wide
-    for bone, joints, girth in (("front", (V(out * .92, H + chest * .12, -L * .40), V(out * 1.06, H * .60, -L * .33), V(out * 1.02, H * .235, -L * .37), V(out * 1.02, 0, -L * .385)), (1.75, 1.10, .74, .70)),
-                                ("back", (V(out * .84, H * 1.02, L * .40), V(out * 1.12, H * .60, L * .30), V(out * 1.02, H * .29 * upright, L * .30 + H * .27), V(out * 1.02, 0, L * .30 + H * .19)), (2.3, 1.30, .72, .72))):
+    elbow, sole = out * (1.06 + .95 * sprawl), out * (1.02 + sprawl)
+    for bone, joints, girth in (("front", (V(out * .92, H + chest * .12, -L * .40), V(elbow, H * .60, -L * .33), V(sole, H * .235, -L * .37), V(sole, 0, -L * .385)), (1.75, 1.10, .74, .70)),
+                                ("back", (V(out * .84, H * 1.02, L * .40), V(out * (1.12 + .95 * sprawl), H * .60, L * .30), V(sole, H * .29 * upright, L * .30 + H * .27), V(sole, 0, L * .30 + H * .19)), (2.3, 1.30, .72, .72))):
         rearward = bone == "back"
         a, b, e, f = joints
         for side in ("l", "r"):

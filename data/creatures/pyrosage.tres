@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/rake.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/sunflare.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/magma_pool.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/still_mind.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"infernox"
+level = 34
+bond = 35
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"cinder_ash"
+chance = 0.775
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"heat_gland"
+chance = 0.21
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.375
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"emberstone"
+chance = 0.0075
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"pyrosage"
+display_name = "Pyrosage"
+description = "Folds its forelegs and thinks. Candles burn lower while it does."
+element = 1
+temperament = 2
+stage = 4
+rarity = 0
+is_regular = true
+lineage = &"pyre"
+is_nocturnal = false
+model = "res://assets/models/creatures/pyrosage.glb"
+collision_radius = 0.46
+collision_height = 1.8
+hovers = true
+voice = &"wasp"
+voice_pitch = 0.82
+health = 109.0
+attack = 24.0
+defence = 18.5
+move_speed = 5.5
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.7
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 86
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

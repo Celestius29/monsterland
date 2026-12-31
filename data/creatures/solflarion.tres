@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/rake.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/cinder_dash.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/wildfire.tres" id="4"]
+[ext_resource type="Resource" path="res://data/abilities/sunflare.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/daybright.tres" id="9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("6")
+item = &"cinder_ash"
+chance = 0.85
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"heat_gland"
+chance = 0.28
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"emberstone"
+chance = 0.01
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"solflarion"
+display_name = "Solflarion"
+description = "It ran at the horizon until some of the sun came off on it."
+element = 1
+temperament = 2
+stage = 3
+rarity = 1
+is_regular = true
+lineage = &"cinder"
+is_nocturnal = false
+model = "res://assets/models/creatures/solflarion.glb"
+collision_radius = 0.6
+collision_height = 1.9
+hovers = false
+voice = &"fox"
+voice_pitch = 0.72
+health = 110.0
+attack = 30.2
+defence = 18.0
+move_speed = 7.3
+evolutions = Array[ExtResource("7")]([])
+bond_difficulty = 0.62
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+passive = ExtResource("9")
+experience_reward = 120
+loot = Array[ExtResource("6")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

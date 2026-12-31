@@ -2,7 +2,8 @@ class_name BodyAnimator
 extends RefCounted
 ## Moves a skeleton procedurally: walking, breathing, looking, striking, resting and
 ## showing feeling. Works for any body that uses the shared bone names, whatever its
-## proportions, because it only turns bones that exist.
+## proportions, because it only turns bones that exist. Coils, extra legs, arms and other
+## parts that most bodies lack are left to LooseLimbs.
 
 ## A front foot comes down.
 signal stepped
@@ -30,7 +31,8 @@ var pose: Pose = Pose.NONE
 ## From 0 to 1: narrowed, pleased eyes and wide, wary ones.
 var joy: float = 0.0
 var alarm: float = 0.0
-## How far each foot must rise (or drop) to meet uneven ground, in LEGS order.
+## How far each foot must rise (or drop) to meet uneven ground, in the order of
+## get_rest_feet().
 var foot_offsets: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0]
 ## Sideways lean into a turn, in radians.
 var lean: float = 0.0
@@ -44,6 +46,9 @@ var _gait: float = 0.0
 var _run: float = 0.0
 var _air: float = 0.0
 var _strike: StrikePose
+var _loose: LooseLimbs
+## What a strike's shifts are measured in: the length of a leg, or half the body's height.
+var _reach: float
 var _look: Vector2 = Vector2.ZERO
 var _hurt: float = 0.0
 var _reel: float = 0.0
@@ -64,14 +69,21 @@ func _init(new_skeleton: Skeleton3D, leg_length: float) -> void:
 	is_biped = not _bones.has("front_l_upper")
 	_strike = StrikePose.new(skeleton)
 	stride = maxf(leg_length * 2.4, 0.4)
+	_reach = _root_rest.y
 	_weights.resize(Pose.size())
+	_loose = LooseLimbs.new(skeleton)
+	if _loose.is_empty():
+		_loose = null
+	else:
+		_reach = maxf(_reach, leg_length * 0.7)
+		foot_offsets.resize(maxi(_loose.get_rest_feet().size(), 4))
 
 
-## Where the feet stand when the body is at rest, in LEGS order. Empty for bodies
-## without legs.
+## Where the feet stand when the body is at rest: in LEGS order, or as LooseLimbs has them.
+## Empty for bodies that do not touch the ground.
 func get_rest_feet() -> PackedVector3Array:
-	var feet: PackedVector3Array = []
-	if _bones.has("back_l_foot"):
+	var feet: PackedVector3Array = _loose.get_rest_feet() if _loose else PackedVector3Array()
+	if feet.is_empty() and _bones.has("back_l_foot"):
 		for leg: String in LEGS:
 			var bone := leg + "_foot"
 			feet.append(skeleton.get_bone_global_rest(_bones[bone if _bones.has(bone) else "back" + leg.right(2) + "_foot"]).origin)
@@ -132,11 +144,13 @@ func update(delta: float, speed: float, is_airborne: bool, look: Vector2) -> voi
 	_pose_buzzing()
 	_pose_tail_and_ears()
 	_pose_face()
+	if _loose:
+		_loose.update(delta, _time, _phase, minf(_gait, 1.0), _lying(), joy, _strike, foot_offsets)
 
 
 ## A foot meets the ground a quarter of the way through its turn.
 func _report_steps(before: float) -> void:
-	if _bones.has("back_l_foot"):
+	if _bones.has("back_l_foot") or _bones.has("leg_1_l_foot"):
 		for offset: float in [0.0, PI if is_biped else lerp_angle(WALK_PHASES[1], RUN_PHASES[1], _run)]:
 			if wrapf(before + offset - PI * 0.5, 0.0, TAU) > wrapf(_phase + offset - PI * 0.5, 0.0, TAU):
 				stepped.emit()
@@ -204,10 +218,11 @@ func _pose_torso() -> void:
 	var height := _root_rest.y
 	var reeling := smoothstep(0.0, 0.25, _reel)
 	var drop := lying * height * 0.62 + sitting * height * 0.47 + reeling * height * 0.16
-	var lowest := minf(minf(foot_offsets[0], foot_offsets[1]), minf(foot_offsets[2], foot_offsets[3]))
-	drop -= clampf(lowest, -0.12 * height, 0.0) * (1.0 - lying)
+	if not _loose:
+		var lowest := minf(minf(foot_offsets[0], foot_offsets[1]), minf(foot_offsets[2], foot_offsets[3]))
+		drop -= clampf(lowest, -0.12 * height, 0.0) * (1.0 - lying)
 	skeleton.set_bone_pose_position(_bones["root"], _root_rest + Vector3(0, bob + breath * 0.004 * height - drop,
-			(0.0 if is_biped else flinching * height * 0.45)) + _strike.shift * height)
+			(0.0 if is_biped else flinching * height * 0.45)) + _strike.shift * _reach)
 	_turn("root", Vector3(gallop * 0.10 + sitting * 0.50 - playing * 0.30, shaking * 0.05,
 			sin(_phase) * 0.03 * _gait - lean * 0.5 + shaking * 0.10 + reeling * (0.13 + 0.10 * sin(_time * 9.0))))
 	_turn("spine", Vector3(breath * 0.014 - (0.10 * _gait if is_biped else gallop * 0.16) - playing * 0.10,
@@ -215,7 +230,7 @@ func _pose_torso() -> void:
 	# A curled sleeper tucks its head against its flank.
 	var nod := sin(_time * 5.2) * 0.10 * eating
 	_turn("neck", Vector3(_look.y * 0.4 + sin(_phase * 2.0) * 0.03 * _gait - gallop * 0.08
-			- sitting * 0.42 - reeling * 0.45 - eating * (0.35 if is_biped else 0.95) - sleeping * 0.55 + calling * 0.55 + playing * 0.25 + flinching * 0.3,
+			- sitting * 0.42 - reeling * 0.45 - eating * (0.35 if is_biped and not (_loose and _loose.has_coils()) else 0.95) - sleeping * 0.55 + calling * 0.55 + playing * 0.25 + flinching * 0.3,
 			_look.x * 0.45 * (1.0 - sleeping) + sleeping * 0.75 - lean * 0.3, 0))
 	_turn("head", Vector3(_look.y * 0.5 + breath * 0.02 - sitting * 0.12 - eating * 0.15 + nod
 			- sleeping * 0.25 + calling * 0.35 + playing * 0.15,

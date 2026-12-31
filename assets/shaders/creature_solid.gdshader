@@ -35,4 +35,5 @@ void fragment() {
 	SPECULAR = 0.4;
 	AO = shade;
 	AO_LIGHT_AFFECT = 0.4;
+	EMISSION = glow_light(color, UV2.y, rest);
 }
