@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/gust_puff.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/headwind.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/squall.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/still_mind.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"stormsoar"
+level = 25
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"flight_feather"
+chance = 0.7
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"wind_sac"
+chance = 0.14
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.25
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"galestone"
+chance = 0.005
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"vayurath"
+display_name = "Vayurath"
+description = "Trails its veils through the treetops to hear what they are saying."
+element = 4
+temperament = 1
+stage = 3
+rarity = 1
+is_regular = true
+lineage = &"buoyant"
+is_nocturnal = false
+model = "res://assets/models/creatures/vayurath.glb"
+collision_radius = 0.44
+collision_height = 1.5
+hovers = true
+voice = &"wisp"
+voice_pitch = 1.25
+health = 88.0
+attack = 20.0
+defence = 15.0
+move_speed = 5.4
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.64
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 52
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

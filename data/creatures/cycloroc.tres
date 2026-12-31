@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/gust_puff.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/headwind.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="6"]
+[ext_resource type="Resource" path="res://data/passives/tailwind.tres" id="7"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("4")
+into = &"vayurath"
+level = 17
+bond = 0
+hour = 0
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("5")
+item = &"flight_feather"
+chance = 0.6
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("5")
+item = &"wind_sac"
+chance = 0.09
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("5")
+item = &"lumen_shard"
+chance = 0.175
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("5")
+item = &"galestone"
+chance = 0.0025
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"cycloroc"
+display_name = "Cycloroc"
+description = "Spins to think. Do not ask it anything near a haystack."
+element = 4
+temperament = 0
+stage = 2
+rarity = 1
+is_regular = true
+lineage = &"buoyant"
+is_nocturnal = false
+model = "res://assets/models/creatures/cycloroc.glb"
+collision_radius = 0.32
+collision_height = 1.0
+hovers = true
+voice = &"wisp"
+voice_pitch = 1.45
+health = 64.0
+attack = 15.5
+defence = 12.0
+move_speed = 5.0
+evolutions = Array[ExtResource("4")]([SubResource("s1")])
+bond_difficulty = 0.51
+abilities = Array[ExtResource("6")]([ExtResource("2"), ExtResource("3")])
+passive = ExtResource("7")
+experience_reward = 34
+loot = Array[ExtResource("5")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

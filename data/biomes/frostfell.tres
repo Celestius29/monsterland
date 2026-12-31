@@ -44,6 +44,7 @@ danger = 5.0
 creatures = Dictionary[StringName, float]({
 &"frostuft": 2.6,
 &"snowcalf": 2.2,
+&"skyrill": 0.5,
 &"gloamwisp": 1.4
 })
 shore_creatures = Dictionary[StringName, float]({

@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/gust_puff.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/feather_fan.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/headwind.tres" id="4"]
+[ext_resource type="Resource" path="res://data/abilities/squall.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="8"]
+[ext_resource type="Resource" path="res://data/passives/unmoved.tres" id="9"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("6")
+item = &"flight_feather"
+chance = 0.85
+least = 1
+most = 3
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"wind_sac"
+chance = 0.28
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.5
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"galestone"
+chance = 0.01
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"aetherion"
+display_name = "Aetherion"
+description = "A piece of sky that decided to stay in one place."
+element = 4
+temperament = 2
+stage = 5
+rarity = 2
+is_regular = true
+lineage = &"buoyant"
+is_nocturnal = false
+model = "res://assets/models/creatures/aetherion.glb"
+collision_radius = 0.85
+collision_height = 2.9
+hovers = true
+voice = &"storm"
+voice_pitch = 1.1
+health = 131.0
+attack = 28.0
+defence = 22.0
+move_speed = 5.7
+evolutions = Array[ExtResource("7")]([])
+bond_difficulty = 0.8
+abilities = Array[ExtResource("8")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+passive = ExtResource("9")
+experience_reward = 120
+loot = Array[ExtResource("6")]([SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4")])

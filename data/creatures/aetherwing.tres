@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="CreatureDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/creatures/creature_definition.gd" id="1"]
+[ext_resource type="Resource" path="res://data/abilities/rake.tres" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/stoop.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/headwind.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/creatures/evolution_path.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/creatures/loot_entry.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/combat/ability_definition.gd" id="7"]
+[ext_resource type="Resource" path="res://data/passives/keen_strike.tres" id="8"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("5")
+into = &"skydrake"
+level = 32
+bond = 0
+hour = 0
+biome = &"redpine_highlands"
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("6")
+item = &"flight_feather"
+chance = 0.75
+least = 1
+most = 2
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("6")
+item = &"wind_sac"
+chance = 0.187
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("6")
+item = &"lumen_shard"
+chance = 0.333
+least = 1
+most = 1
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("6")
+item = &"galestone"
+chance = 0.0067
+least = 1
+most = 1
+
+[resource]
+script = ExtResource("1")
+id = &"aetherwing"
+display_name = "Aetherwing"
+description = "Has not landed since spring. It eats, sleeps and quarrels up there."
+element = 4
+temperament = 2
+stage = 3
+rarity = 0
+is_regular = true
+lineage = &"glider"
+is_nocturnal = false
+model = "res://assets/models/creatures/aetherwing.glb"
+collision_radius = 0.5
+collision_height = 1.6
+hovers = true
+voice = &"raptor"
+voice_pitch = 0.95
+health = 100.0
+attack = 22.7
+defence = 17.3
+move_speed = 5.8
+evolutions = Array[ExtResource("5")]([SubResource("s1")])
+bond_difficulty = 0.63
+abilities = Array[ExtResource("7")]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+passive = ExtResource("8")
+experience_reward = 75
+loot = Array[ExtResource("6")]([SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])

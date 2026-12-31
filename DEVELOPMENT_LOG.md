@@ -2,6 +2,21 @@
 
 Newest first. The state of every feature is in [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).
 
+## Roster of 102 forms, second part: Gale (2026-12-31)
+
+Ten new forms, 54 in all. Every form of Ember, Verdant, Tide and Gale is in the game.
+
+- **Tempestrix** ends the Zephkin line, with a train of 17 plumes longer than the bird.
+- **Skyrill, Cloudrazor, Aetherwing, Skydrake:** a chick that is nearly all wing, a scythe-winged racer, a long-necked
+  glider with ribbons, and a toothed hunter with wings on its arms and its legs. The last three stay in the air.
+- **Whiflet, Cycloroc, Vayurath, Stormsoar, Aetherion:** a dandelion seed, a maple seed with two rotors, a breathing
+  balloon with veils, a ray made of cloud, and a round piece of sky with a ring of plumes and small clouds about it.
+- They are in `tools/forms/gale.py`. `bird()` takes an `extra` step for what one species has of its own.
+- `docs/Monsterland_Guide.docx` was made before these ten and does not show them.
+
+**Tests.** 5,483 checks in eight suites, 0 failed. Every form was looked at in photographs, from the front and most from
+behind. They have not been watched in the open world yet, and frame rate has not been measured with them.
+
 ## A guide to everything in the game (2026-12-31)
 
 Asked for: an up-to-date README, and a document with everything in the game and photographs of it.

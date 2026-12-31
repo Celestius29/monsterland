@@ -36,7 +36,7 @@ cooks, visits a village and sets out.
 | Coal and charcoal, torches, a furnace with fuel | Done |
 | Seven-element chart with exact tiers, physical and elemental damage apart, status rules, resistances, surroundings, words on screen | Done; storm and volcanic bonuses wait for weather and such ground |
 | Better human movement and fighting | Done: recorded walk and run, two-handed work, ledges, late dodges, finishing blows |
-| 27 families and 102 forms with exact names, each family with its own kind of body | Part: 44 of 102 forms. Ember, Verdant and Tide are complete |
+| 27 families and 102 forms with exact names, each family with its own kind of body | Part: 54 of 102 forms. Ember, Verdant, Tide and Gale are complete |
 | Nine reference sheets, one per element | Open; they will be rendered from the models |
 | A guide with everything in the game and photographs of it, `docs/Monsterland_Guide.docx` | Done; make it again when content is added |
 | Creative mode for new worlds: flying, no damage, unlimited materials | Done; chosen when the world is made |
@@ -82,9 +82,9 @@ changes in anatomy when it evolves, not only in size. Forms in **bold** are in t
 | Tide | **Rillet**, **Torrusk**, **Abyssail** | River mammal |
 | Tide | **Marivex**, **Pelagorn**, **Thalassor**, **Deepmaw** | Long sea serpent |
 | Tide | **Droplet**, **Brookfin**, **Reefstrider**, **Leviathide** | Cephalopod of the reef |
-| Gale | **Zephkin**, **Galecrest**, Tempestrix | Small feathered flier |
-| Gale | Skyrill, Cloudrazor, Aetherwing, Skydrake | Long-winged glider |
-| Gale | Whiflet, Cycloroc, Vayurath, Stormsoar, Aetherion | Floating, buoyant |
+| Gale | **Zephkin**, **Galecrest**, **Tempestrix** | Small feathered flier |
+| Gale | **Skyrill**, **Cloudrazor**, **Aetherwing**, **Skydrake** | Long-winged glider |
+| Gale | **Whiflet**, **Cycloroc**, **Vayurath**, **Stormsoar**, **Aetherion** | Floating, buoyant |
 | Terra | **Pebblit**, **Cragback**, Terragorn | Armoured four-legged animal |
 | Terra | Dustram, Sandmaw, Dunecrusher, Bastionmaw | Burrowing desert arthropod |
 | Terra | Shardlet, Quartzorn, Geolithar, Obsidrake | Living crystal |
@@ -106,7 +106,7 @@ changes in anatomy when it evolves, not only in size. Forms in **bold** are in t
 | Nine elements everywhere (data, combat, interface, effects), with old saves migrated | Done, each with its own sounds |
 | Data-driven chart for seven elements, explained in the interface; Umbral and Astral outside it | Done |
 | Status effects, wards, passives, lingering ground | Done |
-| 27 species with own silhouette, habitat, behaviour, stats, growth, active and passive abilities, loot, capture difficulty, rarity | Part: 44 of 102 forms, in 14 of 27 families, 11 of them complete. `tools/creature_catalogue.py` holds the plan for all 102 |
+| 27 species with own silhouette, habitat, behaviour, stats, growth, active and passive abilities, loot, capture difficulty, rarity | Part: 54 of 102 forms, in 16 of 27 families, 14 of them complete. `tools/creature_catalogue.py` holds the plan for all 102 |
 | Evolution data: level, bond, items, surroundings, quests, exposure, stones; choice of branch | Part: level, bond, stones, place, hour and branches work; quests are open |
 | Nine stones: Emberstone, Verdantstone, Tidalstone, Galestone, Terrastone, Froststone, Tempeststone, Umbralstone, Astralstone. They skip the level, never the eligibility, and add no stats | Done; Astralstone and Tempeststone have no source until their creatures arrive |
 | Stones from rare sources at 0.5 to 1 %, configurable; also temples, treasure, legendaries, merchants, quests | Part: creature drops |

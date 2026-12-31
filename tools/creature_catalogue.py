@@ -249,9 +249,9 @@ FAMILIES = [
         F("tempestrix", "Tempestrix", "ranged", (.58, 2.4), "rake stoop feather_fan squall", "tailwind", "Where its tail feathers fall, the wind blows for a year.", via=to("", 28, bond=30))]),
     dict(element="gale", lineage="glider", plan="long-winged glider", moods=(SKITTISH, SKITTISH, TERRITORIAL, TERRITORIAL), bond=.32, night=False, forms=[
         F("skyrill", "Skyrill", "even", (.22, .55), "nip gust_dart", "tailwind", "All elbows on the ground. In the air it is an answer to a question."),
-        F("cloudrazor", "Cloudrazor", "even", (.36, 1.0), "rake stoop gust_dart", "keen_strike", "Turns so tightly that clouds come apart behind it.", via=to("", 12)),
-        F("aetherwing", "Aetherwing", "even", (.50, 1.6), "rake stoop headwind", "keen_strike", "Has not landed since spring. It eats, sleeps and quarrels up there.", via=to("", 21)),
-        F("skydrake", "Skydrake", "even", (.75, 2.3), "rake stoop headwind squall", "keen_strike", "Its shadow crosses a valley before it does.", via=to("", 32, biome="redpine_highlands"))]),
+        F("cloudrazor", "Cloudrazor", "even", (.36, 1.0), "rake stoop gust_dart", "keen_strike", "Turns so tightly that clouds come apart behind it.", via=to("", 12), hovers=True),
+        F("aetherwing", "Aetherwing", "even", (.50, 1.6), "rake stoop headwind", "keen_strike", "Has not landed since spring. It eats, sleeps and quarrels up there.", via=to("", 21), hovers=True),
+        F("skydrake", "Skydrake", "even", (.75, 2.3), "rake stoop headwind squall", "keen_strike", "Its shadow crosses a valley before it does.", via=to("", 32, biome="redpine_highlands"), hovers=True)]),
     dict(element="gale", lineage="buoyant", plan="buoyant drifter without limbs", moods=(CALM, CALM, SKITTISH, CALM, TERRITORIAL), bond=.38, night=False, forms=[
         F("whiflet", "Whiflet", "control", (.20, .60), "gust_puff", "tailwind", "Breathes in, goes up. Breathes out, goes elsewhere.", hovers=True),
         F("cycloroc", "Cycloroc", "control", (.32, 1.0), "gust_puff headwind", "tailwind", "Spins to think. Do not ask it anything near a haystack.", via=to("", 9), hovers=True),

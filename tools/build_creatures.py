@@ -529,8 +529,9 @@ def rimehorn(_):
     return s.name, s.build(coat, s.detail)
 
 
-def bird(name, seed, H, body, neck, head, beak, span, leg, tail, main, belly, dark, accent, tip, iris, crest, eye, feather, hook=.35):
-    """A bird, sculpted with its wings held out. BodyAnimator folds them."""
+def bird(name, seed, H, body, neck, head, beak, span, leg, tail, main, belly, dark, accent, tip, iris, crest, eye, feather, hook=.35, extra=None, detail=118):
+    """A bird, sculpted with its wings held out. BodyAnimator folds them. `extra(s, core, skull)`
+    adds what one species has of its own."""
     s = Sculpt(name, seed)
     core = V(0, H, 0)
     chest = core + V(0, body * .30, -body * .62)
@@ -609,6 +610,9 @@ def bird(name, seed, H, body, neck, head, beak, span, leg, tail, main, belly, da
         p = skull + V(k * head * .5, head * .74, -head * .20 + abs(k) * head * .3)
         s.card("head", p, p + V(k * head * .8, head * (1.25 - .3 * abs(k)), head * (1.5 + .3 * abs(k))), head * .34, head * .25, V(0, 1, -.6), mixed(main, accent, .5), tip, "feather", 3, fold=head * .04)
 
+    if extra:
+        extra(s, core, skull)
+
     def plumage(p, n, color, fur, rng):
         noise = fbm(p, rng, 3 / body)
         color = ticked(color, p, rng, 3 / body, .08)
@@ -627,7 +631,7 @@ def bird(name, seed, H, body, neck, head, beak, span, leg, tail, main, belly, da
     s.dress(1250, torso, size(1.0), size(.72), lift=.16, droop=.05, kind="feather", cells=(0, 0, 1), roll=.10, segments=3, even=True, sway=.25)
     s.dress(620, lambda p, n: face(p, n) * eyes(p, n), size(.42), size(.34), lift=.10, droop=.0, kind="feather", cells=(0,), roll=.10, segments=2, even=True, sway=.1)
     s.dress(460, arms, size(.95), size(.60), lift=.08, droop=0, kind="feather", cells=(1,), roll=.06, segments=2, even=True, sway=.1)
-    return name, s.build(plumage, 118)
+    return name, s.build(plumage, detail)
 
 
 def mixed(a, b, t):

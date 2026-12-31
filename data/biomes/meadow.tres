@@ -54,6 +54,7 @@ creatures = Dictionary[StringName, float]({
 &"zephkin": 2.0,
 &"cindlet": 1.6,
 &"vinelet": 1.0,
+&"whiflet": 0.9,
 &"gloamwisp": 1.2
 })
 shore_creatures = Dictionary[StringName, float]({
