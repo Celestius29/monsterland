@@ -46,8 +46,7 @@ func show_starter(index: int) -> void:
 
 func refresh() -> void:
 	_is_asking = false
-	for child: Node in _tabs.get_children():
-		child.queue_free()
+	UiTheme.clear(_tabs)
 	for i in Starters.SPECIES.size():
 		var species := Definitions.creatures[Starters.SPECIES[i]]
 		var tab := UiTheme.make_button("  %s   %s" % [species.display_name, Elements.get_name_of(species.element)], show_starter.bind(i))
@@ -65,8 +64,7 @@ func refresh() -> void:
 
 
 func _show_detail(state: CreatureState) -> void:
-	for child: Node in _detail.get_children():
-		child.queue_free()
+	UiTheme.clear(_detail)
 	var definition := state.get_definition()
 	_detail.add_child(UiTheme.make_title(definition.display_name, 30))
 	_detail.add_child(UiTheme.make_label("%s   Level %d   %s" % [Elements.get_name_of(definition.element), state.level,
@@ -85,10 +83,7 @@ func _show_detail(state: CreatureState) -> void:
 
 
 func _add_text(text: String, color: Color) -> void:
-	var label := UiTheme.make_label(text, 19, color)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = 480
-	_detail.add_child(label)
+	_detail.add_child(UiTheme.make_text(text, 480, 19, color))
 
 
 func _on_confirm() -> void:

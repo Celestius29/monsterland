@@ -36,6 +36,7 @@ func _ready() -> void:
 	distant.world = world
 	add_child(distant)
 	add_child(cycle)
+	context.is_creative = save.is_creative()
 	context.world = world
 	context.cycle = cycle
 	context.random.randomize()
@@ -154,6 +155,8 @@ func _restore() -> void:
 		context.player.respawn_position = spawn + Vector3.UP * 0.6
 		for item: StringName in PlayerCharacter.STARTING_ITEMS:
 			context.player.inventory.add(item, PlayerCharacter.STARTING_ITEMS[item])
+		if context.is_creative:
+			context.objectives.skip_lessons()
 		return
 	context.ids.next_id = save.data["next_id"]
 	cycle.time_of_day = save.data["time"]
@@ -196,6 +199,8 @@ func _begin() -> void:
 	controller.set_physics_process(true)
 	context.spawner.is_enabled = true
 	started.emit()
+	if context.is_creative:
+		context.post(KeyBindings.fill_in("Creative world. Press {jump} twice to fly. Everything there is lies in your bag, on {inventory}."))
 
 
 func _apply_settings() -> void:

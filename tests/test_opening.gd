@@ -409,3 +409,11 @@ func _nearest_chest(at: Vector3) -> Structure:
 		if structure.contents and structure.global_position.distance_to(at) < 3.0:
 			return structure
 	return null
+
+
+func test_ordinary_worlds_have_no_flying() -> void:
+	_check(not _context.is_creative and not _player.inventory.is_endless and not _player.combatant.vitals.is_endless, "an ordinary world")
+	await _tap(KEY_SPACE)
+	await _tap(KEY_SPACE)
+	_check(not _body.is_flying, "two jumps are only jumps")
+	await _until(_body.is_on_floor, 2.0)

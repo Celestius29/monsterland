@@ -24,7 +24,7 @@ func _before_all() -> void:
 	_main.settings = Settings.new(_root + "_settings.cfg")
 	_main.settings.view_distance = 6
 	add_child(_main)
-	await _start(WorldSave.create("Test", WORLD_SEED, _root))
+	await _start(_make_save())
 	_home = _body.global_position
 
 
@@ -47,6 +47,11 @@ func _after_all() -> void:
 
 # --- Helpers ---
 
+## The world this suite plays in.
+func _make_save() -> WorldSave:
+	return WorldSave.create("Test", WORLD_SEED, _root)
+
+
 func _start(save: WorldSave) -> void:
 	_main.start(save)
 	var deadline := Time.get_ticks_msec() + int(LOAD_TIMEOUT * 1000.0)
@@ -67,6 +72,15 @@ func _go_to(place: Vector3, should_settle: bool = true) -> void:
 	await _until(func() -> bool: return _context.world.is_ready_at(place) and _context.world.get_load_progress(2) >= 1.0, 20.0)
 	_body.teleport(place)
 	await _ticks(12 if should_settle else 1)
+
+
+## What the player is up to, for a check that failed.
+func _describe_player() -> String:
+	var target := _player.actions.target
+	return "at %s, ready %s, mouse %s, held %s, target %s in reach %s, working %s, busy %s, slot %d, window %s, stamina %.0f" % [
+			_body.global_position.round(), _context.world.is_ready_at(_body.global_position), _body.input.is_mouse_captured,
+			_body.input.is_primary_held, target.collider if target else null, target.is_in_reach if target else false,
+			_player.actions.is_working(), _player.fighting.is_busy(), _player.selected, _main.ui.current, _player.combatant.vitals.stamina]
 
 
 func _until(condition: Callable, seconds: float) -> void:

@@ -30,8 +30,7 @@ func setup(new_context: GameContext) -> void:
 
 func refresh() -> void:
 	for box: Node in [_tabs, _body]:
-		for child: Node in box.get_children():
-			child.queue_free()
+		UiTheme.clear(box)
 	for entry: Array in [["Tasks", Page.TASKS], ["Lessons", Page.LESSONS]]:
 		var tab := UiTheme.make_button(entry[0], func() -> void:
 			_page = entry[1]
@@ -101,8 +100,5 @@ func _add_entry(title: String, text: String, source: String, color: Color) -> vo
 	head.add_child(label)
 	head.add_child(UiTheme.make_label(source, 18, UiTheme.MUTED))
 	column.add_child(head)
-	var body := UiTheme.make_label(text, 19, UiTheme.MUTED)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.x = 780
-	column.add_child(body)
+	column.add_child(UiTheme.make_text(text, 780, 19, UiTheme.MUTED))
 	_body.add_child(panel)

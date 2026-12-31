@@ -41,8 +41,9 @@ func test_digging_with_the_mouse() -> void:
 	await _ticks(5)
 	_press(MOUSE_BUTTON_LEFT, true)
 	await _ticks(70)
+	var doing := _describe_player()
 	_press(MOUSE_BUTTON_LEFT, false)
-	_check(_player.inventory.count(&"earth") + _player.inventory.count(&"stone") > earth, "holding the button digs up earth")
+	_check(_player.inventory.count(&"earth") + _player.inventory.count(&"stone") > earth, "holding the button digs up earth: %s" % doing)
 
 
 func test_felling_a_tree() -> void:
@@ -55,8 +56,9 @@ func test_felling_a_tree() -> void:
 	var wood := _player.inventory.count(&"wood")
 	_press(MOUSE_BUTTON_LEFT, true)
 	await _ticks(75)
+	var doing := _describe_player()
 	_press(MOUSE_BUTTON_LEFT, false)
-	_check(_player.inventory.count(&"wood") > wood, "the tree gives wood")
+	_check(_player.inventory.count(&"wood") > wood, "the tree gives wood: %s" % doing)
 	_check(not _context.world.get_props_near(tree.transform.origin, 0.5).has(tree), "the tree is gone")
 
 
@@ -229,7 +231,7 @@ func test_sword_hurts_a_creature() -> void:
 	var before := creature.combatant.vitals.health
 	await _click(MOUSE_BUTTON_LEFT)
 	await _ticks(20)
-	_check(creature.combatant.vitals.health < before, "a click strikes")
+	_check(creature.combatant.vitals.health < before, "a click strikes: %s" % _describe_player())
 	await _ticks(30)
 	_check(creature.brain.target == _player.combatant, "and it fights back")
 
@@ -359,6 +361,8 @@ func test_winning_gives_experience_and_items() -> void:
 	_check(not is_instance_valid(creature), "the body disappears")
 	for i in 12:
 		if _player.inventory.count(&"green_sap") == 0:
+			# The same place yields less each time, which is not what this is about.
+			_context.spawner.load_data({})
 			creature = await _spawn(&"mossling", 4, 2.0)
 			creature.combatant.take_hit(Hit.create(9999.0, Elements.Id.NONE, _player.combatant))
 			await _ticks(2)

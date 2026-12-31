@@ -79,7 +79,7 @@ func test_every_weapon_works() -> void:
 		await _ticks(5)
 		await _click_attack()
 		await _until(func() -> bool: return foe.combatant.vitals.get_health_share() < 1.0, 2.0)
-		_check(foe.combatant.vitals.get_health_share() < 1.0, "%s hurts" % id)
+		_check(foe.combatant.vitals.get_health_share() < 1.0, "%s hurts: %s" % [id, _describe_player()])
 		await _until(func() -> bool: return not _player.fighting.is_busy(), 2.0)
 		foe.queue_free()
 

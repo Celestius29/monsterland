@@ -58,6 +58,11 @@ var is_secondary_held: bool:
 	get:
 		return is_mouse_captured and Input.is_action_pressed(&"secondary_action")
 
+## Either of the keys that take a flying player down.
+var is_descend_held: bool:
+	get:
+		return is_mouse_captured and (Input.is_action_pressed(&"crouch") or Input.is_action_pressed(&"dodge"))
+
 var is_walk_held: bool:
 	get:
 		return is_mouse_captured and Input.is_action_pressed(&"walk")

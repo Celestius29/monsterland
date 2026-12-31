@@ -65,6 +65,7 @@ func connect_game() -> void:
 	for screen: Control in _get_screens():
 		_shade.add_child(screen)
 		screen.hide()
+		screen.minimum_size_changed.connect(_fit.bind(screen))
 	inventory_screen.setup(context)
 	for screen: Control in [companion_screen, journal_screen, map_screen, trade_screen, starter_screen, cooking_screen, chest_screen, furnace_screen]:
 		screen.call(&"setup", context)
@@ -191,6 +192,12 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+## Windows grow by themselves when their contents do, but never shrink again.
+func _fit(screen: Control) -> void:
+	if screen == current:
+		_center.call_deferred(screen)
+
+
 func _center(screen: Control) -> void:
 	screen.reset_size()
 	if screen == dialogue_panel:
@@ -280,8 +287,7 @@ func _show_settings(page: SettingsPanel.Page) -> void:
 
 
 func _open_pause_column() -> VBoxContainer:
-	for child: Node in pause_menu.get_children():
-		child.queue_free()
+	UiTheme.clear(pause_menu)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
 	pause_menu.add_child(column)

@@ -61,6 +61,10 @@ func get_terrain_version() -> int:
 	return data.get("terrain_version", 1)
 
 
+func is_creative() -> bool:
+	return data.get("is_creative", false)
+
+
 func has_progress() -> bool:
 	return data.has("player")
 

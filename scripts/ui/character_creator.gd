@@ -55,9 +55,7 @@ func show_page(new_page: Page) -> void:
 	page = new_page
 	for entry in _tabs.size():
 		_tabs[entry].set_pressed_no_signal(entry == page)
-	for child: Node in _content.get_children():
-		_content.remove_child(child)
-		child.queue_free()
+	UiTheme.clear(_content)
 	match page:
 		Page.BODY:
 			_build_body()

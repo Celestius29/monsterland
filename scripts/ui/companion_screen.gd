@@ -3,6 +3,9 @@ extends PanelContainer
 ## Lists companions and shows the chosen one: stats, genes, skills, evolution
 ## and, beside a nest, raising young.
 
+const LIST_WIDTH: float = 340.0
+const DETAIL_WIDTH: float = 560.0
+
 var context: GameContext
 
 var _list := VBoxContainer.new()
@@ -27,7 +30,7 @@ func setup(new_context: GameContext) -> void:
 	scroll.add_child(_list)
 	left.add_child(scroll)
 	row.add_child(left)
-	_detail.custom_minimum_size = Vector2(560, 0)
+	_detail.custom_minimum_size = Vector2(DETAIL_WIDTH, 0)
 	_detail.add_theme_constant_override("separation", 10)
 	row.add_child(_detail)
 	context.party.changed.connect(func() -> void:
@@ -39,8 +42,7 @@ func refresh() -> void:
 	var party := context.party
 	if _shown not in party.members and _shown not in party.resting:
 		_shown = party.get_selected()
-	for child: Node in _list.get_children():
-		child.queue_free()
+	UiTheme.clear(_list)
 	if party.members.is_empty() and party.resting.is_empty():
 		_add_note(_list, "No companions yet. Feed a wild creature sunberries until it trusts you, or throw a bond charm at one that is worn down.")
 	for state: CreatureState in party.members:
@@ -71,8 +73,7 @@ func _make_entry(state: CreatureState) -> Button:
 
 
 func _show_detail() -> void:
-	for child: Node in _detail.get_children():
-		child.queue_free()
+	UiTheme.clear(_detail)
 	if not _shown:
 		return
 	var state := _shown
@@ -126,14 +127,10 @@ func _add_stats(state: CreatureState) -> void:
 
 func _add_skills(definition: CreatureDefinition) -> void:
 	for ability: AbilityDefinition in definition.abilities:
-		var label := UiTheme.make_label("%s: %s" % [ability.display_name, ability.description], 19)
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.add_theme_color_override("font_color", Elements.get_color(ability.element).lightened(0.3))
-		_detail.add_child(label)
+		_detail.add_child(UiTheme.make_text("%s: %s" % [ability.display_name, ability.description], DETAIL_WIDTH, 19,
+				Elements.get_color(ability.element).lightened(0.3)))
 	if definition.passive:
-		var passive := UiTheme.make_label("%s: %s" % [definition.passive.display_name, definition.passive.description], 19)
-		passive.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_detail.add_child(passive)
+		_detail.add_child(UiTheme.make_text("%s: %s" % [definition.passive.display_name, definition.passive.description], DETAIL_WIDTH))
 
 
 ## Each way it can change, what that still asks for, and a stone if there is one to use.
@@ -212,7 +209,4 @@ func _add_nest_button(row: Container, state: CreatureState) -> void:
 
 
 func _add_note(parent: Container, text: String) -> void:
-	var label := UiTheme.make_label(text, 19, UiTheme.MUTED)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = 340
-	parent.add_child(label)
+	parent.add_child(UiTheme.make_text(text, DETAIL_WIDTH if parent == _detail else LIST_WIDTH, 19, UiTheme.MUTED))

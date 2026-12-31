@@ -16,7 +16,7 @@ func setup(new_context: GameContext) -> void:
 	row.add_theme_constant_override("separation", 36)
 	add_child(row)
 	row.add_child(_build_bag())
-	row.add_child(_build_crafting())
+	row.add_child(_build_pages() if context.is_creative else _build_crafting())
 	context.player.inventory.changed.connect(func() -> void:
 		if is_visible_in_tree():
 			refresh.call_deferred())
@@ -57,6 +57,19 @@ func _build_bag() -> Control:
 	var tip := UiTheme.make_label("Drag items, or click one and then its new place.", 18, UiTheme.MUTED)
 	column.add_child(tip)
 	return column
+
+
+## In creative worlds, everything there is stands beside what can be made.
+func _build_pages() -> Control:
+	var pages := TabContainer.new()
+	var catalogue := ItemCatalogue.new()
+	catalogue.name = "Everything"
+	catalogue.setup(context)
+	pages.add_child(catalogue)
+	var crafting := _build_crafting()
+	crafting.name = "Craft"
+	pages.add_child(crafting)
+	return pages
 
 
 func _build_crafting() -> Control:

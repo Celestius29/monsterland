@@ -302,7 +302,7 @@ func _sweep(now: float) -> void:
 			_slam(edge[1])
 		return
 	# Two looks far apart say little about the way between them, so then the reach decides.
-	var is_blurred := now - since > move.strike * 0.8
+	var is_blurred := now - since > move.strike * 0.4
 	for enemy: Combatant in player.combatant.get_enemies_within(4.5):
 		if _struck.has(enemy):
 			continue

@@ -38,6 +38,13 @@ signal landed(impact_speed: float)
 @export_range(0.0, 20.0, 0.1, "suffix:m/s") var swim_speed: float = 3.4
 @export_range(0.0, 20.0, 0.1, "suffix:m/s") var swim_rise_speed: float = 2.6
 
+@export_group("Flying")
+@export_range(0.0, 60.0, 0.5, "suffix:m/s") var fly_speed: float = 10.0
+@export_range(0.0, 60.0, 0.5, "suffix:m/s") var fast_fly_speed: float = 22.0
+@export_range(0.0, 60.0, 0.5, "suffix:m/s") var fly_climb_speed: float = 8.0
+## Time in which jump must be pressed twice to take off, or to drop.
+@export_range(0.1, 1.0, 0.01, "suffix:s") var double_press_time: float = 0.32
+
 @export_group("Model")
 ## Higher turns the model faster.
 @export_range(1.0, 60.0, 0.5) var turn_response: float = 14.0
@@ -45,6 +52,9 @@ signal landed(impact_speed: float)
 var is_sprinting: bool = false
 var is_swimming: bool = false
 var is_crouching: bool = false
+## Only in creative worlds.
+var can_fly: bool = false
+var is_flying: bool = false
 ## Cleared while the player is out of breath.
 var is_sprint_allowed: bool = true
 ## Slows the player down while something holds or chills them.
@@ -59,6 +69,7 @@ var water_test: Callable
 
 var _coyote_time_left: float = 0.0
 var _jump_buffer_left: float = 0.0
+var _double_press_left: float = 0.0
 var _face_camera_time_left: float = 0.0
 var _facing: float = NAN
 var _lunge: Vector3
@@ -76,9 +87,12 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var direction := _get_move_direction()
-	is_swimming = water_test.is_valid() and water_test.call(global_position + Vector3.UP * 1.05)
+	_double_press_left -= delta
+	is_swimming = not is_flying and water_test.is_valid() and water_test.call(global_position + Vector3.UP * 1.05)
 	_update_sprint(direction)
-	if is_swimming:
+	if is_flying:
+		_fly(delta)
+	elif is_swimming:
 		_swim(delta)
 	else:
 		_apply_gravity(delta)
@@ -133,8 +147,10 @@ func _get_move_direction() -> Vector3:
 
 
 func _update_sprint(direction: Vector3) -> void:
-	# Only changes on the ground, so a jump keeps the speed it started with.
-	if is_on_floor():
+	# Only changes on the ground or in flight, so a jump keeps the speed it started with.
+	if is_flying:
+		is_sprinting = input.is_sprint_held and not direction.is_zero_approx()
+	elif is_on_floor():
 		is_sprinting = (input.is_sprint_held and is_sprint_allowed and action_factor >= 1.0
 				and not direction.is_zero_approx())
 		if is_sprinting:
@@ -146,6 +162,14 @@ func _update_sprint(direction: Vector3) -> void:
 func _apply_gravity(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y = maxf(velocity.y - gravity * delta, -max_fall_speed)
+
+
+## Jump climbs, the crouch and dodge keys sink, and touching the ground ends it.
+func _fly(delta: float) -> void:
+	var climb := float(input.is_jump_held) - float(input.is_descend_held)
+	velocity.y = move_toward(velocity.y, climb * fly_climb_speed, 45.0 * delta)
+	is_crouching = false
+	_jump_buffer_left = 0.0
 
 
 ## Floats with the head above water. Holding jump rises, and pushes the player up
@@ -182,7 +206,9 @@ func _apply_horizontal_movement(direction: Vector3, delta: float) -> void:
 		velocity.z = _lunge.z / _lunge_length * pace
 		return
 	var speed := sprint_speed if is_sprinting else walk_speed
-	if is_swimming:
+	if is_flying:
+		speed = fast_fly_speed if is_sprinting else fly_speed
+	elif is_swimming:
 		speed = swim_speed
 	elif is_crouching:
 		speed = crouch_speed
@@ -190,7 +216,7 @@ func _apply_horizontal_movement(direction: Vector3, delta: float) -> void:
 		speed = stroll_speed
 	var target_velocity := direction * speed * speed_factor * action_factor
 	var rate: float
-	if is_on_floor() or is_swimming:
+	if is_on_floor() or is_swimming or is_flying:
 		rate = ground_deceleration if direction.is_zero_approx() else ground_acceleration
 	else:
 		rate = air_deceleration if direction.is_zero_approx() else air_acceleration
@@ -204,6 +230,7 @@ func _move_and_report_landing() -> void:
 	var fall_speed := -velocity.y
 	move_and_slide()
 	if is_on_floor() and not was_on_floor:
+		is_flying = false
 		landed.emit(fall_speed)
 
 
@@ -237,4 +264,10 @@ func _turn_model(direction: Vector3, delta: float) -> void:
 
 
 func _on_jump_requested() -> void:
+	if can_fly and _double_press_left > 0.0:
+		is_flying = not is_flying
+		_double_press_left = 0.0
+		velocity.y = 0.0
+		return
+	_double_press_left = double_press_time
 	_jump_buffer_left = jump_buffer_time

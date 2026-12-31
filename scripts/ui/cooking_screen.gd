@@ -85,8 +85,7 @@ func refresh() -> void:
 			_is_trying = true
 		else:
 			_shown = known[0]
-	for child: Node in _list.get_children():
-		child.queue_free()
+	UiTheme.clear(_list)
 	var try := UiTheme.make_button("  Try something new", func() -> void: _choose(null))
 	try.custom_minimum_size.y = 46
 	try.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -307,8 +306,7 @@ func _start(recipe: RecipeDefinition) -> void:
 	for child: Node in _list.get_children():
 		if child is Button:
 			(child as Button).disabled = true
-	for child: Node in _detail.get_children():
-		child.queue_free()
+	UiTheme.clear(_detail)
 	_detail.add_child(UiTheme.make_title(recipe.get_dish().display_name, 26))
 	_add_note(_detail, KeyBindings.fill_in("Stir when the mark is in the blue, and take it off in the gold. Press {interact}, or the button."))
 	_detail.add_child(_gauge)
@@ -383,7 +381,4 @@ func _make_icon(item: StringName, side: float) -> TextureRect:
 
 
 func _add_note(parent: Container, text: String, color: Color = UiTheme.MUTED) -> void:
-	var label := UiTheme.make_label(text, 18, color)
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = 300
-	parent.add_child(label)
+	parent.add_child(UiTheme.make_text(text, 300, 18, color))

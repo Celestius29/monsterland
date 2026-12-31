@@ -41,6 +41,10 @@ func _init(for_creature: Creature) -> void:
 
 ## Takes in what there is to notice about `other` during `delta` seconds.
 func observe(other: Combatant, delta: float, is_hunting: bool = false) -> void:
+	if creature.context.is_creative and _get_player(other):
+		# Animals go about their day as if nobody were there.
+		forget()
+		return
 	var distance := creature.combatant.get_distance_to(other)
 	var reach := get_sight_of(other) * (HUNT_SHARE if is_hunting else 1.0)
 	var gain := 0.0

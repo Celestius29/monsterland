@@ -12,6 +12,9 @@ var stamina: float = 100.0
 var health_regeneration: float = 0.0
 var stamina_regeneration: float = 22.0
 
+## Set in creative worlds: never hurt and never out of breath.
+var is_endless: bool = false
+
 var _stamina_delay: float = 0.0
 
 
@@ -36,7 +39,7 @@ func update(delta: float) -> void:
 
 
 func damage(amount: float) -> void:
-	if not is_alive() or amount <= 0.0:
+	if is_endless or not is_alive() or amount <= 0.0:
 		return
 	health = maxf(health - amount, 0.0)
 	changed.emit()
@@ -51,6 +54,8 @@ func heal(amount: float) -> void:
 
 
 func use_stamina(amount: float) -> bool:
+	if is_endless:
+		return true
 	if stamina < amount:
 		return false
 	stamina -= amount

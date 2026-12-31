@@ -4,6 +4,8 @@ extends RefCounted
 ## the place of global singletons, so tests can supply only what they use.
 
 var world: TerrainWorld
+## A world for building and looking around: nothing runs out and nothing hurts the player.
+var is_creative: bool = false
 var cycle: DayNightCycle
 var ids := EntityIds.new()
 var random := RandomNumberGenerator.new()

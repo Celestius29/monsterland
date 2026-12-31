@@ -15,6 +15,8 @@ class Slot:
 		return amount <= 0
 
 var slots: Array[Slot] = []
+## Set in creative worlds: using something does not use it up.
+var is_endless: bool = false
 
 
 func _init(size: int = 32) -> void:
@@ -65,6 +67,8 @@ func has_all(items: Dictionary[StringName, int]) -> bool:
 
 ## Removes exactly `amount`, or nothing if there is not enough.
 func remove(item: StringName, amount: int) -> bool:
+	if is_endless:
+		return amount > 0 and count(item) > 0
 	if amount <= 0 or count(item) < amount:
 		return false
 	for i in range(slots.size() - 1, -1, -1):
@@ -81,12 +85,21 @@ func remove(item: StringName, amount: int) -> bool:
 ## Removes from one slot, so using a held item uses up that stack.
 func take_from_slot(index: int, amount: int = 1) -> bool:
 	var slot := slots[index]
+	if is_endless:
+		return amount > 0 and not slot.is_empty()
 	if amount <= 0 or slot.amount < amount:
 		return false
 	slot.amount -= amount
 	_clear_if_empty(slot)
 	changed.emit()
 	return true
+
+
+## Gets rid of a whole stack, also of one that never runs out.
+func discard(index: int) -> void:
+	slots[index].amount = 0
+	_clear_if_empty(slots[index])
+	changed.emit()
 
 
 ## Merges the stacks if they match, and swaps them otherwise.

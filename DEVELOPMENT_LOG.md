@@ -2,6 +2,35 @@
 
 Newest first. The state of every feature is in [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).
 
+## Windows that fit the screen (2026-12-31)
+
+Reported from play: while choosing a starter, the window ran off the screen.
+- **Cause.** Screens emptied themselves with `queue_free`, which leaves the old parts in place until the end of the
+  frame. Filled twice in one frame, the starter screen made room for six tabs, 2104 units wide on a screen of 1920, and
+  windows never shrink by themselves. The New world page had the other form of it: a wrapping label without a width
+  asks for one letter per line, so the page became 1812 high.
+- **Fix.** `UiTheme.clear()` empties a container at once and `UiTheme.make_text()` always has a width. Every screen
+  uses both. `GameUi` fits a window again whenever its contents change size.
+- **Slow weapons at low frame rates.** Below about 12 frames a second, clubs and hammers could pass through a foe
+  between two looks. They now land at 7.
+- **Tests.** New `tests/test_screens.gd`, 79 checks: every screen, all three starters back and forth, every companion,
+  every trader and all menu pages stay inside a 1920 by 1080 view. It fails with either old fault put back.
+- `tools/run_tests.sh` takes how many parts run at once. On battery this laptop runs at half speed, and 21 at once then
+  fail tests that are fine; 7 at once pass.
+
+## Creative worlds (2026-12-31)
+
+A switch on the New world page, saved with the world as `is_creative`. Older saves read it as off.
+- Jump twice to fly. Jump climbs, crouch or dodge sinks, sprint is faster, and touching the ground ends it.
+- The player is never hurt or out of breath. Animals do not notice them (`Senses`), so nothing hunts or flees.
+- Using an item does not use it up (`Inventory.is_endless`). The bag has a page with every item and a search. A stack
+  dropped there is gone.
+- Gathering is eight times faster, and the lessons are skipped. The goals, people and creatures are the same.
+
+**Tests.** New `tests/test_creative.gd`, 30 checks, and one that ordinary worlds have no flying.
+
+**Open.** The Hollow Warden still fights, but cannot do harm. Flying uses the falling pose.
+
 ## Fuel, torches, element chart and new land (2026-12-31)
 
 **Coal, charcoal, torches and the furnace**

@@ -44,6 +44,23 @@ static func make_label(text: String, size: int = 20, color: Color = TEXT) -> Lab
 	return label
 
 
+## A label of several lines. Without a width of its own, a wrapping label first asks for one
+## letter per line, and the window around it grows taller than the screen.
+static func make_text(text: String, width: float, size: int = 19, color: Color = TEXT) -> Label:
+	var label := make_label(text, size, color)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size.x = width
+	return label
+
+
+## Empties a container at once. Children that are only queued to be freed still take up room
+## until the end of the frame, next to the ones that replace them.
+static func clear(container: Node) -> void:
+	for child: Node in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+
+
 ## A label that stays readable on top of the world.
 static func make_overlay_label(size: int, color: Color = TEXT) -> Label:
 	var label := make_label("", size, color)
@@ -105,4 +122,11 @@ static func _build() -> Theme:
 	theme.set_stylebox("slider", "HSlider", make_box(Color(0.28, 0.27, 0.24), 3, 3))
 	theme.set_stylebox("grabber_area", "HSlider", make_box(ACCENT, 3, 3))
 	theme.set_stylebox("grabber_area_highlight", "HSlider", make_box(ACCENT.lightened(0.15), 3, 3))
+	theme.set_stylebox("panel", "TabContainer", make_box(Color.TRANSPARENT, 0, 0))
+	theme.set_stylebox("tab_selected", "TabContainer", make_box(Color(0.29, 0.275, 0.235, 1.0), 6, 12, ACCENT))
+	theme.set_stylebox("tab_unselected", "TabContainer", make_box(Color(0.15, 0.145, 0.13, 1.0), 6, 12))
+	theme.set_stylebox("tab_hovered", "TabContainer", make_box(Color(0.24, 0.23, 0.20, 1.0), 6, 12))
+	theme.set_color("font_selected_color", "TabContainer", TEXT)
+	theme.set_color("font_unselected_color", "TabContainer", MUTED)
+	theme.set_color("font_hovered_color", "TabContainer", Color.WHITE)
 	return theme

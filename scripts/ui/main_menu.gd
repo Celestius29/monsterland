@@ -14,6 +14,7 @@ var save_root: String = WorldSave.ROOT
 var _panel := PanelContainer.new()
 var _creator: CharacterCreator
 var _traveller: Appearance
+var _is_creative: bool = false
 
 
 func _ready() -> void:
@@ -76,6 +77,12 @@ func show_new_world() -> void:
 	seed_edit.placeholder_text = "Random"
 	seed_edit.max_length = 28
 	column.add_child(seed_edit)
+	var creative := CheckButton.new()
+	creative.text = "Creative world"
+	creative.button_pressed = _is_creative
+	creative.toggled.connect(func(is_on: bool) -> void: _is_creative = is_on)
+	column.add_child(creative)
+	column.add_child(UiTheme.make_text("Fly, take any item, and nothing can hurt you. This cannot be changed later.", 420, 18, UiTheme.MUTED))
 	_focus(_add_button(column, "Next: your traveller", func() -> void:
 		var world_seed := randi_range(1, 999999)
 		var text := seed_edit.text.strip_edges()
@@ -95,7 +102,7 @@ func show_creator(world_name: String, world_seed: int) -> void:
 	_creator.setup(_traveller if _traveller else FacePresets.make_default(), "Begin")
 	_creator.confirmed.connect(func(look: Appearance) -> void:
 		var save := WorldSave.create(world_name, world_seed, save_root)
-		save.write({"appearance": look.to_data()})
+		save.write({"appearance": look.to_data(), "is_creative": _is_creative})
 		world_chosen.emit(save))
 	_creator.cancelled.connect(func() -> void:
 		# Kept, in case they only wanted to change the name of the world.
@@ -111,7 +118,7 @@ func show_worlds() -> void:
 	column.add_child(UiTheme.make_title("Worlds"))
 	for save: WorldSave in WorldSave.list(save_root):
 		var row := HBoxContainer.new()
-		var open := UiTheme.make_button("%s   Day %d" % [save.data["name"], save.data.get("day", 1)],
+		var open := UiTheme.make_button("%s   Day %d%s" % [save.data["name"], save.data.get("day", 1), "   Creative" if save.is_creative() else ""],
 				func() -> void: world_chosen.emit(save))
 		open.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		open.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -133,8 +140,7 @@ func show_worlds() -> void:
 
 
 func _open_column() -> VBoxContainer:
-	for child: Node in _panel.get_children():
-		child.queue_free()
+	UiTheme.clear(_panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
 	_panel.add_child(column)
@@ -150,4 +156,7 @@ func _add_button(column: VBoxContainer, text: String, action: Callable) -> Butto
 
 
 func _focus(button: Button) -> void:
-	button.grab_focus.call_deferred()
+	(func() -> void:
+		# It may have been replaced by another page in the meantime.
+		if button.is_inside_tree():
+			button.grab_focus()).call_deferred()

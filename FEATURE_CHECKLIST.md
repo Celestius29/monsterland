@@ -38,7 +38,7 @@ cooks, visits a village and sets out.
 | Better human movement and fighting | Open, next |
 | 27 families and 102 forms with exact names, each family with its own kind of body | Part: 19 of 102 forms |
 | Nine reference sheets, one per element | Open; they will be rendered from the models |
-| Creative mode for new worlds: flying, no damage, unlimited materials | Open |
+| Creative mode for new worlds: flying, no damage, unlimited materials | Done; chosen when the world is made |
 
 ## 1. Audit and foundation
 

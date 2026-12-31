@@ -122,6 +122,4 @@ func _finish_line() -> void:
 
 
 func _clear_choices() -> void:
-	for child: Node in _choices.get_children():
-		_choices.remove_child(child)
-		child.queue_free()
+	UiTheme.clear(_choices)

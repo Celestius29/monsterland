@@ -40,8 +40,7 @@ func refresh() -> void:
 	_title.text = npc.display_name
 	_coins.text = "%d coins" % context.player.coins
 	for list: VBoxContainer in [_goods, _bag]:
-		for child: Node in list.get_children():
-			child.queue_free()
+		UiTheme.clear(list)
 	for item: StringName in context.trading.get_goods(npc):
 		var stock := context.trading.get_stock(npc, item)
 		var price := context.trading.get_price(npc, item)

@@ -10,6 +10,8 @@ const RAISE_COST: int = 2
 ## Seconds from one blow to the next, and into each until the tool bites.
 const BEAT: float = 0.62
 const CONTACT: float = 0.29
+## How much faster work goes in creative worlds.
+const CREATIVE_SPEED: float = 8.0
 
 var context: GameContext
 
@@ -90,6 +92,8 @@ func work(target: TargetFinder.Target, item: ItemDefinition, delta: float) -> bo
 		return is_strike
 	_has_struck = true
 	_work_done += speed * BEAT * (1.0 + context.player.nourishment.get_strength(Nourishment.Boost.GATHERING))
+	if context.is_creative:
+		_work_done += speed * BEAT * (CREATIVE_SPEED - 1.0)
 	progress_changed.emit(clampf(_work_done / needed, 0.0, 1.0))
 	_show_strike(target, prop, material)
 	if _work_done >= needed:

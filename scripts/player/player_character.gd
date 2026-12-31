@@ -54,6 +54,9 @@ func setup(new_context: GameContext, new_controller: PlayerController) -> void:
 	combatant.hit_taken.connect(_on_hit_taken)
 	combatant.afflicted.connect(func(status: StatusDefinition) -> void:
 		context.post("%s. %s" % [status.display_name, status.description]))
+	combatant.vitals.is_endless = context.is_creative
+	inventory.is_endless = context.is_creative
+	controller.can_fly = context.is_creative
 	apply_level(true)
 	progress.leveled_up.connect(_on_leveled_up)
 	controller.landed.connect(_on_landed)

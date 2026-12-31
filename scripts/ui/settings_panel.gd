@@ -44,9 +44,7 @@ func setup(new_settings: Settings, first_page: Page = Page.SOUND) -> void:
 
 func show_page(page: Page) -> void:
 	_tabs[page].set_pressed_no_signal(true)
-	for child: Node in _page.get_children():
-		_page.remove_child(child)
-		child.queue_free()
+	UiTheme.clear(_page)
 	match page:
 		Page.SOUND:
 			_build_sound()

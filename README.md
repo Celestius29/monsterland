@@ -24,6 +24,7 @@ Made with Godot 4.8 and GDScript. Every picture on this page is from the game it
 | ![A house and campfire at night](docs/images/night.jpg) | **Make a home.** Snap together floors, walls, roofs and stairs. A comfortable home heals you faster, and its lights keep wisps away. |
 | ![A see-through wall showing where it will be built](docs/images/building.jpg) | **Shape the land.** Dig into any hillside or raise the ground. The world remembers every change. |
 | ![The bag and crafting screen](docs/images/crafting.jpg) | **Craft.** Start with a club and work up to iron tools and a staff that throws light. Dig coal or char wood, make torches, and feed a furnace that goes on working while you are away. |
+| | **Or just build.** Switch on **Creative world** when you make a new one: fly, take any item, and nothing can hurt you. |
 | | **Cook.** Pick what grows in each climate and watch the pan. A good dish lifts you, or a companion, for a while. You never go hungry. |
 | | **Fight with weight.** Blades, daggers, axes, hammers, staffs, bows and fists each move in their own way, and a blow lands where the weapon does. Roll, guard, or parry at the last moment. |
 | | **Visit Greenvale Hamlet.** Its people sleep, work, eat and talk by the hour. Trade with them and take on their tasks. |
@@ -120,6 +121,7 @@ sensitivity. **Settings > Sound** has separate volumes for music, nature and eff
 | F, Q, C, G | Call a companion, send it to attack, use its strongest skill, stay or follow |
 | R, X | Turn or take down a building piece |
 | V, mouse wheel | First or third person, zoom |
+| Space twice | Fly, in creative worlds. Space climbs, Z or Ctrl sinks, Shift is faster |
 | Esc | Pause, settings, save and leave |
 
 Stuck somewhere? **Esc > Return to safety** takes you back to where you last rested, with everything you carry.
@@ -180,9 +182,10 @@ sh tools/build_windows.sh <Godot console executable>
 sh tools/run_tests.sh <Godot console executable> <folder for logs>
 ```
 
-This runs five suites without a window, in eighteen parallel processes: rules and data, movement and
-camera, fighting, the opening, and the full game played through simulated input. Add `-- --only=<text>` to a
-test scene to run single tests.
+This runs seven suites without a window, in 21 parallel processes: rules and data, movement and camera,
+fighting, the opening, creative worlds, whether every screen fits, and the full game played through simulated
+input. Add a number at the end to run fewer at once, such as 7 on a laptop that runs on its battery. Add
+`-- --only=<text>` to a test scene to run single tests.
 
 </details>
 
