@@ -192,7 +192,7 @@ func take_hit(hit: Hit) -> float:
 	if _grace_left > 0.0:
 		return 0.0
 	var source_attack := source.get_effective_attack() if source else 10.0
-	hit.is_critical = is_open and hit.is_close
+	hit.is_critical = (is_open or hit.is_sure) and hit.is_close
 	var amount := CombatRules.damage(hit.physical, hit.elemental, source_attack, get_effective_defence(),
 			Elements.get_damage_factor(hit.element, element), get_resistance(hit.element), CombatRules.CRITICAL if hit.is_critical else 1.0)
 	if amount <= 0.0:

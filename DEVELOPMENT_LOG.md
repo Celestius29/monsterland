@@ -2,6 +2,45 @@
 
 Newest first. The state of every feature is in [FEATURE_CHECKLIST.md](FEATURE_CHECKLIST.md).
 
+## Movement and fighting, second pass (2026-12-31)
+
+Asked for: better human movement and fighting, and a different walk and run.
+
+**Walking and running.** All five paces, from a stroll to a sprint, are now recorded from real people (Carnegie Mellon
+University motion capture database, see CREDITS.md). `tools/build_gaits.py` cuts one stride from each recording, carries it over
+to our skeleton and writes `gaits.glb`. The sprint is a run at 55 percent and the older drawn sprint at 45, because no
+recording is that fast. Run the tool after `build_people.py`.
+- Legs go the way the body goes: the hips turn for a sidestep, and past 110 degrees the legs walk backwards.
+- Jumps have a take-off. A blade is carried low, axes and hammers over the shoulder, and a staff upright. Before, a
+  sword pointed up past the face.
+
+**Work.** Digging, mining, chopping, picking and forging are strokes with both hands on the tool (`WorkStroke`). They
+say where the tool goes, and arms, back and knees follow. Things break when the tool lands. A bare hand reaches for
+the plant itself.
+
+**First person.** The player sees their own arms, sleeves and gloves, on the handle, in place of a floating tool.
+
+**Ledges.** Jump at a ledge and keep pushing forward to climb it, up to about 2.8 m. That is also a way out of a pit.
+Walls that are too high, too thin, too steep on top or under a low roof are refused.
+
+**Fighting**
+- Heavy weapons take both hands. The body rocks when it is hit, and a fast edge leaves a faint blur.
+- A dodge within the first quarter of a second under a blow gives its breath back, and makes the next blow critical.
+- A foe that is off balance with a third of its health or less can be finished with one heavy blow.
+
+**Fixed.** Menus asked for the keyboard after they had closed, which wrote an error to the log.
+
+**Tests.** New `tests/test_movement.gd`, 100 checks: feet that do not slide at ten speeds, hips and chest, step rhythm,
+how each kind of item is carried, both hands on the tool, first-person hands, and which ledges can be climbed. Three
+new fighting tests. In all 4,434 checks in eight suites and 23 parallel processes, 0 failed. Swings, climbing, work and
+all paces were looked at in photographs of the running game.
+
+**Frame rate.** In the camp at 1920 by 1200, with people, fires and up to 18 creatures: 69 to 77 on Balanced and 64 to
+72 on Sharp. The slowest single frame took 26 ms. On Balanced the processor sets the limit, not the graphics card.
+
+**Open.** At a full sprint a foot still slides by a quarter of its short contact, about 7 cm. Once, in a run of all
+suites, wolves at night did not bite someone within ten seconds; 24 repeats passed. Objects are not carried in the arms.
+
 ## Windows that fit the screen (2026-12-31)
 
 Reported from play: while choosing a starter, the window ran off the screen.

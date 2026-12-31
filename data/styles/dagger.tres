@@ -124,5 +124,6 @@ retreat = SubResource("7")
 block_share = 0.4
 parry_window = 0.26
 block_cost = 1.1
+hands_apart = 0.0
 bare_length = 0.12
 swing_sound = &"swing_light"

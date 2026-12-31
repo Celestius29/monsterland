@@ -5,6 +5,8 @@ extends CharacterBody3D
 
 signal jumped
 signal landed(impact_speed: float)
+## Takes hold of a ledge to climb it.
+signal climbed
 
 @export var input: PlayerInput
 @export var camera_controller: CameraController
@@ -67,6 +69,8 @@ var is_facing_camera: bool = false
 ## water leave it unset.
 var water_test: Callable
 
+var climb: LedgeClimb
+
 var _coyote_time_left: float = 0.0
 var _jump_buffer_left: float = 0.0
 var _double_press_left: float = 0.0
@@ -81,6 +85,8 @@ var _is_lunge_eased: bool = false
 func _ready() -> void:
 	assert(input and camera_controller and model,
 			"PlayerController needs input, camera_controller and model.")
+	climb = LedgeClimb.new(self, $CollisionShape3D)
+	model.climb = climb
 	input.jump_requested.connect(_on_jump_requested)
 	camera_controller.target_visibility_changed.connect(model.set_model_visible)
 
@@ -89,6 +95,9 @@ func _physics_process(delta: float) -> void:
 	var direction := _get_move_direction()
 	_double_press_left -= delta
 	is_swimming = not is_flying and water_test.is_valid() and water_test.call(global_position + Vector3.UP * 1.05)
+	if climb.is_climbing():
+		_follow_climb(delta)
+		return
 	_update_sprint(direction)
 	if is_flying:
 		_fly(delta)
@@ -99,8 +108,29 @@ func _physics_process(delta: float) -> void:
 		_update_jump(delta)
 	_apply_horizontal_movement(direction, delta)
 	_move_and_report_landing()
+	_look_for_ledge(direction)
 	_turn_model(direction, delta)
 	model.set_motion(velocity, not is_on_floor() and not is_swimming, is_swimming, is_crouching, camera_controller.yaw, camera_controller.pitch)
+
+
+## In the air, whoever pushes on towards a ledge pulls themselves up onto it.
+func _look_for_ledge(direction: Vector3) -> void:
+	if (is_on_floor() or is_swimming or is_flying or _lunge_left > 0.0 or action_factor < 1.0
+			or velocity.y > 3.5 or direction.length_squared() < 0.2):
+		return
+	if climb.try_start(direction):
+		velocity = Vector3.ZERO
+		is_crouching = false
+		_facing = atan2(-climb.way.x, -climb.way.z)
+		climbed.emit()
+
+
+func _follow_climb(delta: float) -> void:
+	climb.advance(delta)
+	velocity = Vector3.ZERO
+	var is_first_person := camera_controller.mode == CameraController.Mode.FIRST_PERSON
+	model.rotation.y = camera_controller.yaw if is_first_person else lerp_angle(model.rotation.y, _facing, 1.0 - exp(-turn_response * delta))
+	model.set_motion(Vector3.ZERO, false, false, false, camera_controller.yaw, camera_controller.pitch)
 
 
 ## Carries the body along `path` in the given time: a step into a blow, or a roll. An
@@ -135,6 +165,7 @@ func get_horizontal_velocity() -> Vector3:
 
 ## Moves the player instantly, without the renderer interpolating across the gap.
 func teleport(new_position: Vector3) -> void:
+	climb.cancel()
 	global_position = new_position
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()

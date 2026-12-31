@@ -118,7 +118,7 @@ func _finish_line() -> void:
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_choices.add_child(button)
 		if i == 0:
-			button.grab_focus.call_deferred()
+			UiTheme.focus_soon(button)
 
 
 func _clear_choices() -> void:

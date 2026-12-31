@@ -241,7 +241,7 @@ func _show_pause_home() -> void:
 	column.add_child(UiTheme.make_title("Paused"))
 	var resume := UiTheme.make_button("Resume", close)
 	column.add_child(resume)
-	resume.grab_focus.call_deferred()
+	UiTheme.focus_soon(resume)
 	column.add_child(UiTheme.make_button("Appearance", _show_appearance))
 	column.add_child(UiTheme.make_button("Settings", _show_settings.bind(SettingsPanel.Page.SOUND)))
 	column.add_child(UiTheme.make_button("Controls", _show_settings.bind(SettingsPanel.Page.CONTROLS)))

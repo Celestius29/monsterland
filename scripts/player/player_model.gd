@@ -16,6 +16,11 @@ var animator: PersonAnimator
 var held_item := HeldItem.new()
 ## The way the chest bends to reach what is aimed at, in radians. Upwards is positive.
 var aim_pitch: float = 0.0
+## What a bare hand is picking, in the world, or INF.
+var reach_for := Vector3.INF
+
+## A ledge that is being climbed. Set by the controller.
+var climb: LedgeClimb
 
 var _hand := BoneAttachment3D.new()
 var _off_hand := BoneAttachment3D.new()
@@ -30,7 +35,6 @@ var _push: float = 0.0
 func _ready() -> void:
 	Definitions.load_all()
 	add_child(body)
-	held_item.is_in_hand = true
 	_hand.add_child(held_item)
 	body.rebuilt.connect(_mount_hands)
 	show_person(FacePresets.make_default())
@@ -57,6 +61,7 @@ func show_item(item: ItemDefinition) -> void:
 		held_item.reparent(wanted, false)
 	held_item.is_left = is_bow
 	held_item.show_item(item)
+	animator.pose.carry = HeldItem.get_carry(item)
 
 
 ## Holds what is in the hand to the mouth for this long.
@@ -84,7 +89,7 @@ func set_motion(velocity: Vector3, is_airborne: bool, is_swimming: bool, is_crou
 	animator.is_airborne = is_airborne
 	animator.is_swimming = is_swimming
 	animator.is_crouching = is_crouching
-	animator.is_backing = flat.length() > 0.5 and flat.normalized().dot(-global_basis.z) < -0.35
+	animator.heading = (-global_basis.z).signed_angle_to(flat, Vector3.UP) if flat.length() > 0.5 else 0.0
 	_look = Vector2(clampf(angle_difference(rotation.y, look_yaw), -1.0, 1.0), clampf(look_pitch, -0.7, 0.7))
 
 
@@ -100,6 +105,10 @@ func _process(delta: float) -> void:
 	var pose := animator.pose
 	pose.look_goal = _look
 	pose.aim_goal = aim_pitch
+	pose.rim_goal = 1.0 if climb and climb.is_climbing() and climb.get_progress() < 0.62 else 0.0
+	if pose.rim_goal > 0.0:
+		pose.rim = body.skeleton.global_transform.affine_inverse() * climb.rim
+	pose.reach_for = body.skeleton.global_transform.affine_inverse() * reach_for if reach_for.is_finite() else Vector3.INF
 	# Leans into speed, against stopping, and into turns.
 	_push = lerpf(_push, clampf((animator.speed - _last_speed) / maxf(delta, 0.001) * 0.012, -0.20, 0.16), 1.0 - exp(-9.0 * delta))
 	_last_speed = animator.speed

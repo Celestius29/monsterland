@@ -109,11 +109,11 @@ sensitivity. **Settings > Sound** has separate volumes for music, nature and eff
 
 | Key | Action |
 | --- | --- |
-| W A S D, Shift, Space | Move, sprint, jump or swim up |
+| W A S D, Shift, Space | Move, sprint, jump or swim up. Jump at a ledge and keep pushing forward to climb it |
 | Alt, Z | Walk slowly, crouch. Animals notice you later |
 | Left click | Strike, gather, dig, build. Hold for a heavy blow, or to draw a bow |
 | Right click | Guard with a weapon or tool, or eat, feed a creature, throw a bond charm, raise ground, set down a torch |
-| Ctrl | Roll out of the way |
+| Ctrl | Roll out of the way. At the last moment it gives your breath back, and your next blow hits harder |
 | 1 to 8 | Choose from the bar |
 | E | Talk, or use a hearth, furnace, workbench, chest, nest or the altar |
 | Tab, B | Bag and crafting, companions |
@@ -133,8 +133,8 @@ The game saves every two minutes and when you leave. Worlds are kept in
 
 | | |
 | --- | --- |
-| **Done** | A traveller you design · weapons that each fight their own way · fair enemies with real senses · a mentor, a starter creature and lessons · Greenvale Hamlet, with trade and tasks · cooking on seven kinds of station · recorded sound for every climate, surface and animal · brooks, waterfalls, rivers and seas · a new shape for the land · the element chart · coal, charcoal, torches and the furnace · branching evolution, loot by rarity, enemies and wildlife with their own habits |
-| **Under way** | Better movement and finishing blows · 83 more creature forms, each family with a body of its own |
+| **Done** | A traveller you design · weapons that each fight their own way · fair enemies with real senses · a mentor, a starter creature and lessons · Greenvale Hamlet, with trade and tasks · cooking on seven kinds of station · recorded sound for every climate, surface and animal · brooks, waterfalls, rivers and seas · a new shape for the land · the element chart · coal, charcoal, torches and the furnace · walking and running recorded from real people, ledges to climb, last-moment dodges and finishing blows · branching evolution, loot by rarity, enemies and wildlife with their own habits |
+| **Under way** | 83 more creature forms, each family with a body of its own |
 | **Next** | Weather · more villages and travelling traders · bosses beyond the Warden · a creature journal |
 | **Later** | Alchemy, scents and paint · farming and free building · temples, dungeons, fishing and riding · the story of the Worldroot · co-op for two to four players |
 
@@ -182,7 +182,7 @@ sh tools/build_windows.sh <Godot console executable>
 sh tools/run_tests.sh <Godot console executable> <folder for logs>
 ```
 
-This runs seven suites without a window, in 21 parallel processes: rules and data, movement and camera,
+This runs eight suites without a window, in 23 parallel processes: rules and data, the camera, how the body moves,
 fighting, the opening, creative worlds, whether every screen fits, and the full game played through simulated
 input. Add a number at the end to run fewer at once, such as 7 on a laptop that runs on its battery. Add
 `-- --only=<text>` to a test scene to run single tests.
@@ -190,5 +190,6 @@ input. Add a number at the end to run fewer at once, such as 7 on a laptop that 
 </details>
 
 The creatures, tools and building models were made for this game. Nature scans are from
-[Poly Haven](https://polyhaven.com), people start from [MakeHuman](http://www.makehumancommunity.org), and the
+[Poly Haven](https://polyhaven.com), people start from [MakeHuman](http://www.makehumancommunity.org) and walk like the people in the
+[CMU motion capture database](http://mocap.cs.cmu.edu), and the
 sounds and music are free recordings by many people. See [CREDITS.md](CREDITS.md) for the full list.

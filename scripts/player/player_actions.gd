@@ -62,6 +62,7 @@ func _physics_process(delta: float) -> void:
 		var chest := player.combatant.get_aim_point()
 		var offset := target.point - chest
 		player.controller.model.aim_pitch = clampf(atan2(offset.y, Vector2(offset.x, offset.z).length() + 0.4), -0.6, 0.5)
+		player.controller.model.reach_for = target.point
 	else:
 		harvesting.stop()
 

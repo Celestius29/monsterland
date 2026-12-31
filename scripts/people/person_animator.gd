@@ -14,10 +14,12 @@ signal stepped(is_left: bool)
 signal stroked
 signal action_finished
 
-## Metres covered by one full stride of each gait, and the speed it suits.
+## Metres covered by one full stride of each gait, and the speed it suits. The strides are
+## what tools/build_gaits.py measures, so that a standing foot stays where it stands.
 const GAITS: Array[Dictionary] = [
-	{"clip": &"Walk", "speed": 1.4, "stride": 1.55}, {"clip": &"Jog_Fwd", "speed": 4.3, "stride": 4.7},
-	{"clip": &"Sprint", "speed": 7.4, "stride": 5.7}]
+	{"clip": &"Stride_Walk", "speed": 1.3, "stride": 1.35}, {"clip": &"Stride_Brisk", "speed": 2.0, "stride": 1.71},
+	{"clip": &"Stride_Jog", "speed": 3.1, "stride": 2.21}, {"clip": &"Stride_Run", "speed": 4.5, "stride": 2.68},
+	{"clip": &"Stride_Sprint", "speed": 7.4, "stride": 3.89}]
 const CROUCH_STRIDE: float = 1.55
 const SWIM_STRIDE: float = 2.6
 ## When in its clip the raised weapon is up.
@@ -25,6 +27,12 @@ const GUARD_MOMENT: float = 0.3
 ## Where in the stride each foot lands.
 const LEFT_STEP: float = 0.10
 const RIGHT_STEP: float = 0.60
+## Past the first angle the legs walk backwards, rather than twist further, until the second.
+const BACK_ANGLES := Vector2(1.95, 1.30)
+const HIPS_LIMIT: float = 1.15
+## Where the feet leave the ground in the clip of a jump, and how fast it plays.
+const JUMP_FROM: float = 0.06
+const JUMP_PACE: float = 1.5
 const LEG_BONES: Array[String] = ["pelvis", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
 const SLOTS: Array[String] = ["a", "b"]
 
@@ -36,8 +44,8 @@ var speed: float = 0.0
 var is_airborne: bool = false
 var is_swimming: bool = false
 var is_crouching: bool = false
-## Walks backwards, or sideways: the direction of travel against the way the body faces.
-var is_backing: bool = false
+## The way of travel against the way the body faces, in radians. Left is positive.
+var heading: float = 0.0
 ## From 0 to 1: ready for a fight, and behind a raised weapon.
 var stance_goal: float = 0.0
 var guard_goal: float = 0.0
@@ -63,6 +71,7 @@ var _move: float = 0.0
 var _crouch: float = 0.0
 var _air: float = 0.0
 var _air_time: float = 0.0
+var _is_backing: bool = false
 var _swim: float = 0.0
 var _swim_phase: float = 0.0
 var _stance: float = 0.0
@@ -113,16 +122,28 @@ func update(delta: float) -> void:
 func _update_ground(delta: float) -> void:
 	_smooth_speed = lerpf(_smooth_speed, speed, 1.0 - exp(-14.0 * delta))
 	_move = move_toward(_move, clampf(speed / 0.9, 0.0, 1.0), delta * 7.0)
+	_turn_hips()
 	var stride := CROUCH_STRIDE if is_crouching else _get_stride(_smooth_speed)
 	if _move <= 0.0:
 		_phase = 0.0
 		return
 	var before := _phase
-	_phase = fposmod(_phase + _smooth_speed / stride * delta * (-1.0 if is_backing else 1.0), 1.0)
+	_phase = fposmod(_phase + _smooth_speed / stride * delta * (-1.0 if _is_backing else 1.0), 1.0)
 	if not is_airborne and not is_swimming and speed > 0.4:
 		for step: Array in [[LEFT_STEP, true], [RIGHT_STEP, false]]:
 			if _passed(before, _phase, step[0]):
 				stepped.emit(step[1])
+
+
+## Legs walk the way they go, whichever way the chest looks.
+func _turn_hips() -> void:
+	if speed < 0.5 or is_airborne or is_swimming:
+		pose.hips_goal = 0.0
+		_is_backing = false
+		return
+	_is_backing = absf(heading) > (BACK_ANGLES.y if _is_backing else BACK_ANGLES.x)
+	var turn := heading - signf(heading) * PI if _is_backing else heading
+	pose.hips_goal = clampf(turn, -HIPS_LIMIT, HIPS_LIMIT)
 
 
 func _get_stride(at_speed: float) -> float:
@@ -158,7 +179,10 @@ func _update_states(delta: float) -> void:
 	_put("crouch/blend_amount", smoothstep(0.0, 1.0, _crouch))
 	_put("stance/blend_amount", smoothstep(0.0, 1.0, _stance) * (1.0 - _move) * (1.0 - _crouch))
 	pose.ease_stance = (1.0 - _move) * (1.0 - _stance) * (1.0 - _crouch) * (1.0 - _air) * (1.0 - _swim) * (0.0 if is_acting() else 1.0)
+	pose.carry_goal = _move * (1.0 - _guard) if not is_acting() and not is_airborne and not is_swimming else 0.0
 	_put("air/blend_amount", smoothstep(0.0, 1.0, _air))
+	_put("rise_time/seek_request", JUMP_FROM + _air_time * JUMP_PACE)
+	_put("fall/blend_amount", smoothstep(0.55, 0.85, _air_time))
 	_put("swim_time/seek_request", _swim_phase)
 	_put("swim_move/blend_amount", clampf(_smooth_speed / 1.4, 0.0, 1.0))
 	_put("swim/blend_amount", smoothstep(0.0, 1.0, _swim))
@@ -175,6 +199,11 @@ func _update_actions(delta: float) -> void:
 	# Walking takes the legs back, unless the whole body is busy.
 	var wants_legs := 0.0 if speed > 1.8 or is_airborne or is_swimming else 1.0
 	_legs = move_toward(_legs, wants_legs, delta * 7.0)
+	var is_working := is_acting() and action.stroke != null
+	pose.work_goal = 1.0 if is_working else 0.0
+	if is_working:
+		pose.work = action.stroke
+		pose.work_time = fposmod(action_time, action.stroke.length) if action.is_looped else action_time
 	# Empty once an action has ended and faded away.
 	var top := _slot_actions[_slot]
 	for i in SLOTS.size():
@@ -222,7 +251,10 @@ func _build() -> void:
 	_add("crouch_move", AnimationNodeBlend2.new(), ["crouch_idle", "crouch_time"])
 	_add("crouch", AnimationNodeBlend2.new(), ["stance", "crouch_move"])
 	_add("air_clip", _make_clip(&"Jump"))
-	_add("air", AnimationNodeBlend2.new(), ["crouch", "air_clip"])
+	_add("rise_clip", _make_clip(&"Jump_Start"))
+	_add("rise_time", AnimationNodeTimeSeek.new(), ["rise_clip"])
+	_add("fall", AnimationNodeBlend2.new(), ["rise_time", "air_clip"])
+	_add("air", AnimationNodeBlend2.new(), ["crouch", "fall"])
 	_add("swim_idle", _make_clip(&"Swim_Idle"))
 	_add("swim_clip", _make_cycle(&"Swim_Fwd"))
 	_add("swim_time", AnimationNodeTimeSeek.new(), ["swim_clip"])

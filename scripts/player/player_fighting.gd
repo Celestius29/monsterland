@@ -8,6 +8,9 @@ extends Node
 
 signal landed(move: AttackMove, struck: Combatant, damage: float)
 signal parried(source: Combatant)
+## A blow was dodged at the last moment.
+signal slipped(source: Combatant)
+signal finished(struck: Combatant)
 
 enum Phase { NONE, ATTACK, DODGE, HURT, DRAW }
 
@@ -30,6 +33,14 @@ const DRAW_SECONDS: float = 0.85
 const HAND_POWER: float = 6.0
 const HAND_STAMINA: float = 5.0
 const PARRY_STAGGER: float = 1.6
+## A blow that passes this early in a dodge was dodged at the last moment. The next one
+## struck within OPENING_SECONDS finds a gap.
+const SLIP_SECONDS: float = 0.26
+const OPENING_SECONDS: float = 2.2
+## Someone off balance with no more than this share of their health left can be finished.
+const FINISH_SHARE: float = 0.34
+const FINISH_POWER: float = 1.7
+const FINISH_REACH: float = 2.4
 
 var context: GameContext
 var player: PlayerCharacter
@@ -58,6 +69,9 @@ var _swept_to: float = 0.0
 var _guard_time: float = 0.0
 var _until_look: float = 0.0
 var _is_threatened: bool = false
+var _opening_left: float = 0.0
+var _is_finishing: bool = false
+var _trail := WeaponTrail.new()
 
 
 func setup(new_context: GameContext, new_player: PlayerCharacter) -> void:
@@ -70,11 +84,18 @@ func setup(new_context: GameContext, new_player: PlayerCharacter) -> void:
 			player.controller.is_crouching = not player.controller.is_crouching)
 	player.combatant.guarded.connect(_on_guarded)
 	player.combatant.hit_taken.connect(_on_hit_taken)
+	player.combatant.evaded.connect(_on_evaded)
+	player.controller.climbed.connect(_on_climbed)
+	add_child(_trail)
 
 
 ## Whether the hands are busy with a blow, a dodge or a stagger.
 func is_busy() -> bool:
 	return phase != Phase.NONE
+
+
+func is_threatened() -> bool:
+	return _is_threatened
 
 
 static func get_style(item: ItemDefinition) -> WeaponStyle:
@@ -136,6 +157,7 @@ func _physics_process(delta: float) -> void:
 	if not player.combatant.is_alive():
 		return
 	_since_attack += delta
+	_opening_left -= delta
 	_time += delta
 	_guard(delta)
 	_watch_for_threats(delta)
@@ -155,12 +177,34 @@ func _physics_process(delta: float) -> void:
 	if phase in [Phase.NONE, Phase.DODGE, Phase.HURT] and not player.actions.is_working():
 		model.aim_pitch = _get_camera_pitch() if is_guarding else 0.0
 	model.animator.stance_goal = 1.0 if is_guarding or _is_threatened and _is_armed() else 0.0
+	var is_both := phase == Phase.ATTACK or phase == Phase.NONE and (is_guarding or _is_threatened)
+	model.animator.pose.hands_apart = get_style(player.get_selected_item()).hands_apart if is_both and _is_armed() else 0.0
+
+
+func _process(delta: float) -> void:
+	var is_fast := false
+	if phase == Phase.ATTACK and _is_armed() and _style.kind == WeaponStyle.Kind.MELEE:
+		var now := _get_time()
+		is_fast = now > move.wind_up * 0.92 and now < move.wind_up + move.strike + 0.03
+		_trail.strength = 0.16 + 0.07 * move.power
+	var is_first_person := player.controller.camera_controller.mode == CameraController.Mode.FIRST_PERSON
+	var held := player.hand_view.held_item if is_first_person else player.controller.model.held_item
+	_trail.follow(held.get_edge(0.1), is_fast, delta)
 
 
 # --- Blows ---
 
 func _choose_move() -> AttackMove:
+	_is_finishing = false
 	var controller := player.controller
+	var prey := _find_target()
+	if prey and _can_finish(prey):
+		_combo = 0
+		_is_finishing = true
+		var last: AttackMove = _style.heavy.duplicate()
+		last.power *= FINISH_POWER
+		last.step = maxf(last.step, FINISH_REACH)
+		return last
 	var wish := controller.get_wish()
 	if controller.is_sprinting and _style.dash:
 		return _style.dash
@@ -173,6 +217,12 @@ func _choose_move() -> AttackMove:
 	return next
 
 
+func _can_finish(prey: Combatant) -> bool:
+	return (_style.heavy != null and _style.kind == WeaponStyle.Kind.MELEE and prey.is_open
+			and prey.vitals.health <= prey.vitals.max_health * FINISH_SHARE
+			and player.combatant.get_distance_to(prey) <= FINISH_REACH)
+
+
 func _strike(new_move: AttackMove) -> bool:
 	var cost := (_item.stamina_cost if _item and _item.stamina_cost > 0.0 else HAND_STAMINA) * new_move.stamina
 	if not player.combatant.vitals.use_stamina(cost):
@@ -182,7 +232,7 @@ func _strike(new_move: AttackMove) -> bool:
 	phase = Phase.ATTACK
 	is_guarding = false
 	move = new_move
-	_is_heavy = move == _style.heavy
+	_is_heavy = move == _style.heavy or _is_finishing
 	_is_next_wanted = false
 	_has_stepped = false
 	_has_released = false
@@ -243,6 +293,7 @@ func _follow_attack() -> void:
 			and _swept_to < move.wind_up and not _has_released and player.controller.input.is_primary_held):
 		if player.combatant.vitals.stamina >= _get_cost() * _style.heavy.stamina:
 			_combo = 0
+			_is_finishing = false
 			_strike(_style.heavy)
 			return
 	if not _has_stepped and now >= move.wind_up * 0.55:
@@ -343,13 +394,18 @@ func _hit(enemy: Combatant, at: Vector3, share: float) -> void:
 	var way := (enemy.body.global_position - player.controller.global_position) * Vector3(1, 0, 1)
 	var blow := Hit.create(power * move.power * share, Elements.Id.NONE, player.combatant, way.normalized() * move.push)
 	blow.is_close = true
+	blow.is_sure = _opening_left > 0.0
 	blow.stagger = move.stagger * share
 	blow.point = at
 	var dealt := enemy.take_hit(blow)
+	_opening_left = 0.0
+	var is_last := not enemy.is_alive()
+	if _is_finishing and is_last:
+		finished.emit(enemy)
 	var is_first := _struck.size() <= 1
 	if is_first:
 		var model := player.controller.model
-		model.animator.hit_stop = clampf(0.045 + 0.035 * move.power, 0.0, 0.14)
+		model.animator.hit_stop = clampf(0.045 + 0.035 * move.power, 0.0, 0.20 if is_last else 0.14)
 		player.controller.camera_controller.kick(randf_range(-0.004, 0.004) * move.power, -0.008 * move.power)
 	context.effects.show_impact(at, way.normalized(), move.power, _is_edged())
 	context.play(&"impact_blade" if _is_edged() else &"impact_blunt", at, clampf(1.15 - 0.10 * move.power, 0.8, 1.1), -4.0 + move.power)
@@ -418,11 +474,35 @@ func _on_guarded(hit: Hit, prevented: float, is_parry: bool) -> void:
 		_reel(&"Hit_Knockback", 0.8, 0.7)
 
 
+## Dodging early costs breath. Dodging at the last moment gives it back, with an opening.
+func _on_evaded(hit: Hit) -> void:
+	if phase != Phase.DODGE or _time > SLIP_SECONDS or _opening_left > OPENING_SECONDS - 0.5:
+		return
+	var vitals := player.combatant.vitals
+	vitals.stamina = minf(vitals.stamina + DODGE_COST, vitals.max_stamina)
+	_opening_left = OPENING_SECONDS
+	context.play(&"parry", player.controller.global_position + Vector3.UP, 1.5, -12.0)
+	if is_instance_valid(hit.source):
+		slipped.emit(hit.source)
+
+
+func _on_climbed() -> void:
+	cancel()
+	var climb := PersonAction.create(&"ClimbUp_1m", 0.02, 0.60, LedgeClimb.SECONDS)
+	climb.is_whole = true
+	climb.fade_in = 0.10
+	climb.fade_out = 0.16
+	player.controller.model.act(climb)
+	context.play(&"roll", player.controller.global_position + Vector3.UP, 1.25, -12.0)
+
+
 # --- Being hurt ---
 
 func _on_hit_taken(amount: float, hit: Hit) -> void:
 	var share := amount / player.combatant.vitals.max_health
 	player.controller.camera_controller.kick(randf_range(-0.02, 0.02), 0.02 + share * 0.08)
+	var model := player.controller.model
+	model.animator.pose.jolt(model.body.skeleton.global_basis.orthonormalized().inverse() * (hit.push * Vector3(1, 0, 1)).normalized() * clampf(share * 5.0, 0.25, 1.0))
 	if not player.combatant.is_alive() or share < 0.05:
 		return
 	# A heavy blow under way is not stopped by a scratch, and neither is a dodge.

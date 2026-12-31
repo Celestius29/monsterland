@@ -28,7 +28,11 @@ poly_wool_herringbone, cotton_jersey, denim_fabric, hessian_230
   project's own.
 - **Hair, beards and clothing patterns:** MakeHuman system assets and community items by Toigo, Cortu,
   Culturalibre and Rehmanpolanski (all CC0), re-cut, repainted and fitted by `tools/people/tailor.py`.
-- **Movement:** [Universal Animation Library](https://quaternius.com) 1 and 2 by Quaternius (CC0). Attack timing,
+- **Walking and running:** recorded from real people. The data used in this project was obtained from
+  [mocap.cs.cmu.edu](http://mocap.cs.cmu.edu), the Carnegie Mellon University motion capture database, which is free
+  for research and commercial projects. The database was created with funding from NSF EIA-0196217. Clips 07_12,
+  35_05, 35_17 and 35_26, in the .bvh conversion by B. Hahne, carried over to our skeleton by `tools/build_gaits.py`.
+- **Other movement:** [Universal Animation Library](https://quaternius.com) 1 and 2 by Quaternius (CC0). Attack timing,
   aiming, guarding, eating, foot placement and stagger are the game's own.
 
 ## Fonts (SIL Open Font License 1.1)

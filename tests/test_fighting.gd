@@ -122,6 +122,79 @@ func test_dodging() -> void:
 	_check(_player.combatant.vitals.get_health_share() < 1.0, "standing still again, it does")
 
 
+## Rolling out from under a blow at the last moment gives the breath back, and an opening.
+func test_a_dodge_at_the_last_moment() -> void:
+	var foe := await _spawn(&"rock_golemlet", 5, 1.9)
+	foe.set_physics_process(false)
+	_give(&"iron_sword", 0)
+	await _ticks(5)
+	var stand := _body.global_position
+	var slips := [0]
+	var note := func(_source: Combatant) -> void: slips[0] += 1
+	_player.fighting.slipped.connect(note)
+	for is_late: bool in [false, true]:
+		_player.combatant.vitals.restore()
+		await _tap(KEY_CTRL)
+		await _until(func() -> bool: return _player.combatant.is_evading, 0.5)
+		var breath := _player.combatant.vitals.stamina
+		if is_late:
+			_player.combatant.take_hit(Hit.create(20.0, Elements.Id.NONE, foe.combatant))
+			_check(_player.combatant.vitals.stamina > breath + 5.0, "the breath comes back")
+		_check_equal(slips[0], 1 if is_late else 0, "only a blow makes it a close call")
+		await _until(func() -> bool: return not _player.fighting.is_busy(), 2.0)
+	_player.fighting.slipped.disconnect(note)
+	_check(_player.fighting._opening_left > 0.0, "an opening is left when the roll ends")
+	_body.teleport(stand)
+	_look_at(foe.combatant.get_aim_point())
+	var blows: Array[Hit] = []
+	var see := func(_amount: float, hit: Hit) -> void: blows.append(hit)
+	foe.combatant.hit_taken.connect(see)
+	for i in 2:
+		await _click_attack()
+		await _until(func() -> bool: return blows.size() > i, 1.5)
+		await _until(func() -> bool: return not _player.fighting.is_busy(), 2.0)
+	foe.combatant.hit_taken.disconnect(see)
+	_check(blows.size() == 2 and blows[0].is_critical, "the next blow finds a weak spot")
+	_check(blows.size() == 2 and not blows[1].is_critical, "the one after does not")
+
+
+func test_finishing_blow() -> void:
+	var foe := await _spawn(&"rock_golemlet", 3, 1.9)
+	foe.set_physics_process(false)
+	_give(&"iron_sword", 0)
+	_look_at(foe.combatant.get_aim_point())
+	await _ticks(5)
+	var ends := [0]
+	var note := func(_struck: Combatant) -> void: ends[0] += 1
+	_player.fighting.finished.connect(note)
+	_player.fighting._style = PlayerFighting.get_style(_player.get_selected_item())
+	_check(not _player.fighting._can_finish(foe.combatant), "someone who stands firm cannot be finished")
+	foe.combatant.is_open = true
+	_check(not _player.fighting._can_finish(foe.combatant), "nor someone in good health")
+	foe.combatant.vitals.health = foe.combatant.vitals.max_health * 0.3
+	_check(_player.fighting._can_finish(foe.combatant), "but someone weak and off balance can")
+	await _click_attack()
+	await _until(func() -> bool: return ends[0] > 0, 2.0)
+	_check_equal(ends[0], 1, "one blow ends it")
+	_player.fighting.finished.disconnect(note)
+
+
+func test_own_arms_in_first_person() -> void:
+	_give(&"iron_sword", 0)
+	_check(not _player.hand_view.visible, "from behind, only the body is seen")
+	_check(not _player.hand_view.arms.limbs.active, "and unseen arms cost nothing")
+	_body.camera_controller.set_mode(CameraController.Mode.FIRST_PERSON)
+	await _ticks(5)
+	_check(_player.hand_view.is_visible_in_tree(), "through their eyes, the arms are seen")
+	_check(_player.hand_view.arms.limbs.active, "and move")
+	_check(_player.hand_view.held_item.get_length() > 0.5, "with the sword in hand")
+	var look := FacePresets.make_default()
+	_player.wear(look)
+	await _ticks(3)
+	_check(_player.hand_view.held_item.is_inside_tree(), "changing clothes leaves it there")
+	_body.camera_controller.set_mode(CameraController.Mode.THIRD_PERSON)
+
+
 func test_guarding() -> void:
 	var foe := await _spawn(&"rock_golemlet", 5, 2.0)
 	foe.set_physics_process(false)
@@ -227,7 +300,8 @@ func test_wolves_hunt_together_after_dark() -> void:
 	await _until(func() -> bool: return pack.all(func(wolf: Creature) -> bool: return (wolf.brain as MobBrain).mode == WildBrain.Mode.FIGHT), 12.0)
 	_check(pack.all(func(wolf: Creature) -> bool: return (wolf.brain as MobBrain).mode == WildBrain.Mode.FIGHT), "one finds you, all of them come")
 	await _until(func() -> bool: return _player.combatant.vitals.get_health_share() < 1.0, 10.0)
-	_check(_player.combatant.vitals.get_health_share() < 1.0, "and they bite")
+	var places := pack.map(func(wolf: Creature) -> String: return "%.1f m" % wolf.global_position.distance_to(_body.global_position))
+	_check(_player.combatant.vitals.get_health_share() < 1.0, "and they bite, from %s" % ", ".join(places))
 
 
 func test_wolves_by_day_wait_for_a_mistake() -> void:

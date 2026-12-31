@@ -73,6 +73,15 @@ static func make_overlay_label(size: int, color: Color = TEXT) -> Label:
 	return label
 
 
+## Gives the keyboard to a control once its screen stands, unless that has closed by then.
+static func focus_soon(control: Control) -> void:
+	var take := func(id: int) -> void:
+		var wanted := instance_from_id(id) as Control
+		if wanted and wanted.is_inside_tree():
+			wanted.grab_focus()
+	take.call_deferred(control.get_instance_id())
+
+
 static func make_button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text

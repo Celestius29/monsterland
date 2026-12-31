@@ -214,7 +214,8 @@ mood only; never copy their designs or assets.
   TerrainGenerator.LATEST_VERSION instead.
 - New saved values are read with a default, so older saves still open.
 - Item, prop, creature and dish data is written by the scripts in tools/. Change it there too,
-  or the next run undoes the change. Run build_food_data.py after build_item_data.py.
+  or the next run undoes the change. Run build_food_data.py after build_item_data.py, and
+  build_gaits.py after build_people.py.
 - Keep collision and interaction apart from how things look.
 
 Later: cooperative multiplayer with an authoritative host.

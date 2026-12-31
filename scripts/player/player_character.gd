@@ -93,10 +93,21 @@ func _physics_process(delta: float) -> void:
 		controller.is_sprint_allowed = false
 	elif vitals.stamina > 25.0:
 		controller.is_sprint_allowed = true
-	hand_view.is_guarding = fighting.is_guarding
+	_guide_hands()
 	for hand: HeldItem in [controller.model.held_item, hand_view.held_item]:
 		if hand.fire and hand.fire.visible == controller.is_swimming:
 			hand.fire.set_burning(not controller.is_swimming)
+
+
+## The hands seen in first person do what the body does.
+func _guide_hands() -> void:
+	var model := controller.model
+	hand_view.is_guarding = fighting.is_guarding
+	hand_view.is_ready = fighting.is_threatened()
+	hand_view.speed = controller.get_horizontal_velocity().length() if controller.is_on_floor() else 0.0
+	hand_view.bow_draw = model.animator.pose.bow_draw
+	hand_view.aim_pitch = model.aim_pitch
+	hand_view.reach_for = model.reach_for
 
 
 func get_selected_item() -> ItemDefinition:
@@ -172,6 +183,7 @@ func apply_level(should_restore: bool = false) -> void:
 func wear(look: Appearance) -> void:
 	appearance = look
 	controller.model.show_person(look)
+	hand_view.show_person(look)
 	controller.camera_controller.eye_height = clampf(controller.model.body.get_eye_height(), 1.45, 1.75)
 
 
@@ -258,7 +270,7 @@ func _update_held_item() -> void:
 		if fighting and fighting.is_busy():
 			fighting.cancel()
 		controller.model.show_item(item)
-		hand_view.held_item.show_item(item)
+		hand_view.show_item(item)
 	selection_changed.emit(selected)
 
 

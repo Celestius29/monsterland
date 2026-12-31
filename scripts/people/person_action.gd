@@ -17,6 +17,8 @@ var fade_in: float = 0.08
 var fade_out: float = 0.22
 ## Stays in its last beat until something else starts, or stop() is called.
 var is_held: bool = false
+## Work done with both hands on a tool, which then leads instead of the clip.
+var stroke: WorkStroke
 ## Repeats the stretch between the first and last beat.
 var is_looped: bool = false
 

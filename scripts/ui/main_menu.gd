@@ -46,11 +46,11 @@ func show_home() -> void:
 	var saves := WorldSave.list(save_root)
 	if not saves.is_empty():
 		var latest := saves[0]
-		_focus(_add_button(column, "Continue %s" % latest.data["name"], func() -> void: world_chosen.emit(latest)))
+		UiTheme.focus_soon(_add_button(column, "Continue %s" % latest.data["name"], func() -> void: world_chosen.emit(latest)))
 		_add_button(column, "Worlds", show_worlds)
 	var fresh := _add_button(column, "New world", show_new_world)
 	if saves.is_empty():
-		_focus(fresh)
+		UiTheme.focus_soon(fresh)
 	_add_button(column, "Settings", show_settings.bind(SettingsPanel.Page.SOUND))
 	_add_button(column, "Controls", show_settings.bind(SettingsPanel.Page.CONTROLS))
 	_add_button(column, "Quit", func() -> void: quit_requested.emit())
@@ -83,7 +83,7 @@ func show_new_world() -> void:
 	creative.toggled.connect(func(is_on: bool) -> void: _is_creative = is_on)
 	column.add_child(creative)
 	column.add_child(UiTheme.make_text("Fly, take any item, and nothing can hurt you. This cannot be changed later.", 420, 18, UiTheme.MUTED))
-	_focus(_add_button(column, "Next: your traveller", func() -> void:
+	UiTheme.focus_soon(_add_button(column, "Next: your traveller", func() -> void:
 		var world_seed := randi_range(1, 999999)
 		var text := seed_edit.text.strip_edges()
 		if not text.is_empty():
@@ -153,10 +153,3 @@ func _add_button(column: VBoxContainer, text: String, action: Callable) -> Butto
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	column.add_child(button)
 	return button
-
-
-func _focus(button: Button) -> void:
-	(func() -> void:
-		# It may have been replaced by another page in the meantime.
-		if button.is_inside_tree():
-			button.grab_focus()).call_deferred()

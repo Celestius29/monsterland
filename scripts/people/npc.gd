@@ -70,7 +70,6 @@ func _ready() -> void:
 	collider.position.y = 0.88
 	add_child(collider)
 	add_child(body)
-	_held.is_in_hand = true
 	_hand.add_child(_held)
 	body.rebuilt.connect(_mount_hand)
 	body.show_person(Appearance.from_data(definition.appearance))
@@ -270,7 +269,8 @@ func _arrive() -> void:
 	body.position.y = how.get("rise", 0.0)
 	animator.pose.is_asleep = how.get("is_asleep", false)
 	_held.show_item(Definitions.items.get(how.get("item", &"")))
-	_until_beat = how.get("beat", 0.0)
+	# Rings when the hammer lands, and not before.
+	_until_beat = action.stroke.contact if action and action.stroke else float(how.get("beat", 0.0))
 
 
 func _stop_activity() -> void:

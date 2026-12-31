@@ -22,5 +22,7 @@ enum Kind { MELEE, CASTING, SHOOTING }
 @export var block_cost: float = 0.9
 ## Sound of a blow through the air.
 @export var swing_sound: StringName = &"swing"
+## How far up the handle the left hand joins in, in metres. Zero is for one hand.
+@export var hands_apart: float = 0.0
 ## Length used without a weapon model, as for fists.
 @export var bare_length: float = 0.12

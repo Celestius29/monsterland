@@ -30,14 +30,14 @@ STYLES = {
         heavy=move("Sword_Attack", .10, .37, .52, .82, .44, .13, .46, power=2.2, stamina=2, push=8, stagger=1.0, step=1.2, swing_pitch=.82),
         dash=move("Sword_Dash", .12, .27, .42, 1.05, .20, .14, .46, power=1.5, stamina=1.4, push=6, stagger=.6, step=2.4, swing_pitch=1.0),
         retreat=move("Sword_Regular_B", .10, .22, .36, .53, .13, .13, .26, power=.9, push=5, step=-1.3, swing_pitch=1.1)),
-    "heavy": dict(name="Heavy weapon", block=.60, parry=0, cost=.7, combo=[
+    "heavy": dict(name="Heavy weapon", apart=.24, block=.60, parry=0, cost=.7, combo=[
         move("Sword_Heavy_Combo", .18, .38, .56, .74, .30, .16, .36, push=6, stagger=.6, step=.8, swing_pitch=.82),
         move("Sword_Heavy_Combo", .82, 1.11, 1.27, 1.44, .30, .16, .38, power=1.1, push=6, stagger=.6, step=.7, swing_pitch=.8),
         move("Sword_Heavy_Combo", 1.52, 1.74, 1.93, 2.08, .32, .17, .50, power=1.4, push=9, stagger=.9, step=1.0, swing_pitch=.76)],
         heavy=move("Sword_Heavy_Combo", 2.24, 2.53, 2.70, 3.30, .58, .14, .70, power=2.5, stamina=2.2, push=10, stagger=1.5, step=1.0, slam_radius=2.1, swing_pitch=.66),
         dash=move("Sword_Heavy_Combo", 1.52, 1.74, 1.93, 2.08, .28, .17, .52, power=1.6, stamina=1.4, push=9, stagger=.9, step=2.2, swing_pitch=.76),
         retreat=move("Sword_Heavy_Combo", .18, .38, .56, .74, .28, .16, .36, push=8, stagger=.6, step=-1.1, swing_pitch=.82)),
-    "axe": dict(name="Tool", block=.45, parry=0, cost=.9, combo=[
+    "axe": dict(name="Tool", apart=.22, block=.45, parry=0, cost=.9, combo=[
         move("TreeChopping", .72, 1.06, 1.18, 1.34, .28, .12, .30, push=4, stagger=.45, step=.7, swing_pitch=.95),
         move("Sword_Regular_B", .06, .22, .36, .53, .22, .14, .34, push=5, stagger=.45, step=.7, swing_pitch=.92)],
         heavy=move("Sword_Attack", .10, .37, .52, .82, .50, .14, .52, power=2.1, stamina=2, push=8, stagger=1.0, step=1.0, swing_pitch=.8),
@@ -86,6 +86,6 @@ for key, style in STYLES.items():
         lines += [f'[sub_resource type="Resource" id="{index + 1}"]', 'script = ExtResource("2")'] + [f"{name} = {text(value)}" for name, value in entry.items()] + [""]
     lines += ["[resource]", 'script = ExtResource("1")', f'id = &"{key}"', f'display_name = "{style["name"]}"', f'kind = {style.get("kind", 0)}',
         f'combo = Array[ExtResource("2")]([{combo}])'] + [f"{name} = {value}" for name, value in single.items()]
-    lines += [f"block_share = {style['block']}", f"parry_window = {style['parry']}", f"block_cost = {style['cost']}", f"bare_length = {style.get('length', .12)}", f'swing_sound = &"{SWINGS.get(key, "swing")}"']
+    lines += [f"block_share = {style['block']}", f"parry_window = {style['parry']}", f"block_cost = {style['cost']}", f"hands_apart = {style.get('apart', 0.0)}", f"bare_length = {style.get('length', .12)}", f'swing_sound = &"{SWINGS.get(key, "swing")}"']
     (folder / f"{key}.tres").write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
 print(len(STYLES), "styles")

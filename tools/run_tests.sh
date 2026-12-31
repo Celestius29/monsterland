@@ -11,7 +11,7 @@ rm -f "$L"/*_[0-9]*.txt
 "$G" --headless --path . --import > "$L/import.log" 2>&1
 export G L
 # Suite and number of parts, the longest first.
-for entry in "opening 4" "fighting 4" "game 5" "screens 2" "creative 1" "player_foundation 3" "rules 2"; do
+for entry in "opening 4" "fighting 4" "game 5" "movement 2" "screens 2" "creative 1" "player_foundation 3" "rules 2"; do
 	set -- $entry
 	for part in $(seq "$2"); do echo "$1 $part $2"; done
 done | xargs -P "$AT_ONCE" -L 1 sh -c '

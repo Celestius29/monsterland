@@ -16,9 +16,9 @@ cooks, visits a village and sets out.
 | --- | --- | --- |
 | 1 | Audit | Done |
 | 2 | Traveller: body, face, hair, clothes, hands; creation screen; saved | Done |
-| 2 | Movement: walk, jog, sprint, crouch, jump, land, roll, swim, foot placement, blending | Done, except climbing and carrying |
+| 2 | Movement: walk, jog, sprint, crouch, jump, land, roll, swim, foot placement, blending | Done, with recorded gaits, sidesteps and ledge climbing. Carrying objects in the arms is open |
 | 2 | Barber and tailor | Part: change your look from the pause menu; nobody in the hamlet does it yet |
-| 3 | Light, heavy, combination, running and retreating blows; dodge, guard, parry, stagger, knockback | Done, except finishers; a second pass on movement and fighting is next |
+| 3 | Light, heavy, combination, running and retreating blows; dodge, guard, parry, stagger, knockback | Done, with finishing blows |
 | 3 | Weapon sets: blade, dagger, axe, hammer, staff, bow, fists. Hits follow the weapon | Done |
 | 3 | Creature attacks by body and element, wind-up, commitment, recovery | Done |
 | 4 | Senses, aggression profiles, pursuit limits, searching, turn-taking, wolf variants, regional levels | Done |
@@ -184,7 +184,7 @@ changes in anatomy when it evolves, not only in size. Forms in **bold** are in t
 | Controller-friendly navigation, tooltips | Open |
 | Weather: clear, rain, heavy rain, fog, thunderstorm, snow, wind, clouds; affects light, sight, sound, creatures and people | Open |
 | Sound for climates, villages, creatures, crafting; distance and surroundings | Done with recordings; judging the mix by ear is open |
-| Dodging, blocking, distinct combat roles, telegraphs | Done; a second pass is next |
+| Dodging, blocking, distinct combat roles, telegraphs | Done, with last-moment dodges and finishing blows |
 
 ## 10. Testing and polish
 

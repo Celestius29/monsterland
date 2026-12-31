@@ -7,7 +7,8 @@ signal progress_changed(share: float)
 const DIG_RADIUS: float = 1.15
 const RAISE_RADIUS: float = 0.95
 const RAISE_COST: int = 2
-## Seconds from one blow to the next, and into each until the tool bites.
+## For work that is no stroke with a tool: seconds from one blow to the next, and into each
+## until it lands.
 const BEAT: float = 0.62
 const CONTACT: float = 0.29
 ## How much faster work goes in creative worlds.
@@ -17,6 +18,9 @@ var context: GameContext
 
 var _work_key: String = ""
 var _work_done: float = 0.0
+## Seconds from one blow to the next with this tool, and until it bites.
+var _beat: float = BEAT
+var _contact: float = CONTACT
 var _beat_time: float = BEAT
 var _has_struck: bool = true
 
@@ -37,24 +41,29 @@ static func get_work_speed(tool: StringName, item: ItemDefinition) -> float:
 	return item.work_speed if item and not tool.is_empty() and item.tool == tool else 1.0
 
 
-## How the body swings at this, once per beat.
+## How the body moves for this, once per beat.
 func make_action(target: TargetFinder.Target, item: ItemDefinition) -> PersonAction:
-	var action := PersonAction.new()
-	var tool := item.tool if item else &""
 	var prop := target.get_prop()
-	if tool.is_empty():
-		var is_soft := prop != null and prop.definition.preferred_tool.is_empty()
-		action.clip = &"PickUp_Table" if is_soft else &"Punch_Cross"
-		action.beats = [Vector2(0.0, 0.05), Vector2(CONTACT, 0.42), Vector2(BEAT, 0.80)] if is_soft \
-				else [Vector2(0.0, 0.05), Vector2(CONTACT, 0.24), Vector2(BEAT, 0.75)]
-	elif tool == &"axe" and prop:
-		action.clip = &"TreeChopping"
-		action.beats = [Vector2(0.0, 0.62), Vector2(0.20, 1.02), Vector2(CONTACT, 1.12), Vector2(BEAT, 1.55)]
-	else:
-		action.clip = &"Sword_Attack"
-		action.beats = [Vector2(0.0, 0.12), Vector2(0.20, 0.36), Vector2(CONTACT, 0.47), Vector2(0.38, 0.52), Vector2(BEAT, 0.88)]
+	var stroke := get_stroke(prop.definition if prop else null, item)
+	if stroke:
+		return stroke.make_action()
+	var action := PersonAction.new()
+	action.clip = &"Punch_Cross"
+	action.beats = [Vector2(0.0, 0.05), Vector2(CONTACT, 0.24), Vector2(BEAT, 0.75)]
 	action.fade_in = 0.10
 	return action
+
+
+## How this is worked with both hands, or null for a plain blow.
+static func get_stroke(prop: PropDefinition, item: ItemDefinition) -> WorkStroke:
+	match item.tool if item else &"":
+		&"shovel":
+			return WorkStroke.get_stroke(&"dig")
+		&"pickaxe":
+			return WorkStroke.get_stroke(&"mine")
+		&"axe":
+			return WorkStroke.get_stroke(&"chop")
+	return WorkStroke.get_stroke(&"pick") if prop and prop.preferred_tool.is_empty() else null
 
 
 ## Works for one tick. Returns true at the start of each blow, so the body can swing. The
@@ -83,17 +92,21 @@ func work(target: TargetFinder.Target, item: ItemDefinition, delta: float) -> bo
 	if key != _work_key:
 		stop()
 		_work_key = key
+		var stroke := get_stroke(prop.definition if prop else null, item)
+		_beat = stroke.length if stroke else BEAT
+		_contact = stroke.contact if stroke else CONTACT
+		_beat_time = _beat
 	_beat_time += delta
-	var is_strike := _beat_time >= BEAT and _has_struck
+	var is_strike := _beat_time >= _beat and _has_struck
 	if is_strike:
 		_beat_time = 0.0
 		_has_struck = false
-	if _has_struck or _beat_time < CONTACT:
+	if _has_struck or _beat_time < _contact:
 		return is_strike
 	_has_struck = true
-	_work_done += speed * BEAT * (1.0 + context.player.nourishment.get_strength(Nourishment.Boost.GATHERING))
+	_work_done += speed * _beat * (1.0 + context.player.nourishment.get_strength(Nourishment.Boost.GATHERING))
 	if context.is_creative:
-		_work_done += speed * BEAT * (CREATIVE_SPEED - 1.0)
+		_work_done += speed * _beat * (CREATIVE_SPEED - 1.0)
 	progress_changed.emit(clampf(_work_done / needed, 0.0, 1.0))
 	_show_strike(target, prop, material)
 	if _work_done >= needed:
@@ -110,7 +123,7 @@ func stop() -> void:
 		return
 	_work_key = ""
 	_work_done = 0.0
-	_beat_time = BEAT
+	_beat_time = _beat
 	_has_struck = true
 	progress_changed.emit(0.0)
 

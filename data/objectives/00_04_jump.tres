@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"lesson_jump"
 title = "Jump twice"
-hint = "{jump} to jump. In water it takes you up."
+hint = "{jump} to jump. Jump at a ledge and keep walking towards it to climb up. In water it takes you up."
 event = &"jumped"
 amount = 2
 experience = 15

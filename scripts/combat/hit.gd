@@ -12,6 +12,8 @@ var push: Vector3
 var status_chance: float = 0.0
 ## Struck someone who was off balance.
 var is_critical: bool = false
+## Strikes an opening, whether or not its target is off balance.
+var is_sure: bool = false
 ## Close blows can be answered by thorns.
 var is_close: bool = false
 ## Wears down the balance of whoever it hits.
